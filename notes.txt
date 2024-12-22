@@ -1,0 +1,12 @@
+YouTube Tutorials:
+CosmicContender RTS Tutorial:
+https://www.youtube.com/watch?v=alJlVFJ6N1M
+
+Game Dev Academy RTS Tutorial:
+https://gamedevacademy.org/godot-rts-tutorial/
+
+Sub-Reddits worth looking at:
+r/godot (Good place to post for feedback? Promotion?)
+
+Pathfinding resources:
+AStar?
