@@ -1,0 +1,14 @@
+extends CharacterBody2D
+
+@export var speed = 100
+var target = null
+
+func _input(event):
+	if event.is_action_pressed("set_target"):
+		target = get_global_mouse_position()
+
+func _physics_process(delta: float) -> void:
+	if target != null:
+		velocity = position.direction_to(target)
+	velocity = velocity.normalized() * speed
+	move_and_collide(velocity * delta)
