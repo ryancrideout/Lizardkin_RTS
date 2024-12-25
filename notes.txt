@@ -2,6 +2,12 @@ YouTube Tutorials:
 CosmicContender RTS Tutorial:
 https://www.youtube.com/watch?v=alJlVFJ6N1M
 
+Coding Quest RTS Playlist:
+https://www.youtube.com/playlist?list=PLPuNhh82sRgljBFnwgASb0x5ZNhBheHY8 
+
+Legion Games Tutorial:
+https://www.youtube.com/watch?v=JXvNOnmBgRg
+
 Game Dev Academy RTS Tutorial:
 https://gamedevacademy.org/godot-rts-tutorial/
 

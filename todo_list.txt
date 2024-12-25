@@ -1,4 +1,0 @@
-Todo list:
-- Create a design document.
-- Flesh out the artistic direction of the game.
-- Story, plot???
