@@ -8,6 +8,8 @@ var selection_rectangle = RectangleShape2D.new()
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
+			# Deselect everything before we issue a new move order.
+			_deselect_all()
 			# If we currently have nothing selected, begin selection.
 			if selected.size() == 0:
 				# Start selection
@@ -31,20 +33,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			selected = space.intersect_shape(physics_shape_query)
 			for item in selected:
 				item.collider.selected = true
-	
+				
 	if event is InputEventMouseMotion and is_selecting:
 		# Actively update the rectangle we're drawing while selecting.
 		queue_redraw()
-		
-	# If we right click, then we want to deselect everything.
+
+
+	# For now, this is the mere move command.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		if event.pressed:
-			# Go through and deselect each item, and reset the selected array.
+			# For every selected unit, move to the position specified.
 			for item in selected:
-				item.collider.selected = false
-			selected = []
-		
+				item.collider.target = event.position
+			# _deselect_all()
+
 func _draw():
 	# Draw the rectangle while we're selecting.
 	if is_selecting:
 		draw_rect(Rect2(selection_start, get_global_mouse_position() - selection_start), Color.AQUA, false, 2.0)
+		
+func _deselect_all():
+	# Go through and deselect each item, and reset the selected array.
+	for item in selected:
+		item.collider.selected = false
+	selected = []
