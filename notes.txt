@@ -14,8 +14,25 @@ https://gamedevacademy.org/godot-rts-tutorial/
 Written RTS Tutorial (Is good, but is also in 3D):
 https://gameidea.org/2024/12/13/how-to-make-an-rts-game-in-godot/
 
+Great Tutorial on Components versus Inheritance. 
+https://www.youtube.com/watch?v=74y6zWZfQKk
+
+State Machine Tutorial, would be great for AI:
+https://www.youtube.com/watch?v=ow_Lum-Agbs
+https://www.youtube.com/watch?v=iElHZhOxGYA - Animation Tree, good for directional animations.
+
+Maybe an ability to add upgrades - HOW TO FILTER UNITS IN AN RTS GAME:
+https://www.youtube.com/watch?v=sZDJJeDNe_M
+
+Object pooling, basically hide projectiles and then reuse them when needed:
+https://www.youtube.com/shorts/bnPZLWi_-dk
+
 Sub-Reddits worth looking at:
 r/godot (Good place to post for feedback? Promotion?)
+
+Good Godot content creators:
+https://www.youtube.com/@Bitlytic
+https://www.youtube.com/@InboundShovel/shorts
 
 Pathfinding resources:
 AStar?
