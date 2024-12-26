@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3 uid="uid://dpka76wxr2jga"]
+[gd_scene load_steps=9 format=3 uid="uid://dpka76wxr2jga"]
 
 [ext_resource type="Script" path="res://unit.gd" id="1_eqkf1"]
 [ext_resource type="Texture2D" uid="uid://dhy0hgtdji60k" path="res://assets/lizardkin/Lizardkin_Spritesheet.png" id="2_bdsnl"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_jsbt7"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j0thh"]
+size = Vector2(12, 24)
 
 [sub_resource type="Animation" id="Animation_3f2gs"]
 resource_name = "Idle"
@@ -61,11 +62,17 @@ _data = {
 "Walking": SubResource("Animation_o7e45")
 }
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8i2r0"]
+size = Vector2(32, 32)
+
 [node name="Unit" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 3
 script = ExtResource("1_eqkf1")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("CircleShape2D_jsbt7")
+position = Vector2(0, 1)
+shape = SubResource("RectangleShape2D_j0thh")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_bdsnl")
@@ -77,3 +84,10 @@ frame = 1
 libraries = {
 "": SubResource("AnimationLibrary_kt5ch")
 }
+
+[node name="MouseDetection" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MouseDetection"]
+shape = SubResource("RectangleShape2D_8i2r0")

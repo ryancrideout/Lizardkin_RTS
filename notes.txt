@@ -11,6 +11,9 @@ https://www.youtube.com/watch?v=JXvNOnmBgRg
 Game Dev Academy RTS Tutorial:
 https://gamedevacademy.org/godot-rts-tutorial/
 
+Written RTS Tutorial (Is good, but is also in 3D):
+https://gameidea.org/2024/12/13/how-to-make-an-rts-game-in-godot/
+
 Sub-Reddits worth looking at:
 r/godot (Good place to post for feedback? Promotion?)
 

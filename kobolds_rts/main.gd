@@ -1,0 +1,50 @@
+extends Node2D
+
+var selected = []
+var is_selecting = false
+var selection_start = Vector2.ZERO
+var selection_rectangle = RectangleShape2D.new()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			# If we currently have nothing selected, begin selection.
+			if selected.size() == 0:
+				# Start selection
+				is_selecting = true
+				selection_start = event.position
+			else:
+				# For every selected unit, move to the position specified.
+				for item in selected:
+					item.collider.target = event.position
+		elif is_selecting:
+			# Selection is currently in progress.
+			is_selecting = false
+			queue_redraw()
+			var selection_end = event.position
+			selection_rectangle.extents = abs(selection_end - selection_start) / 2
+			var space = get_world_2d().direct_space_state
+			var physics_shape_query = PhysicsShapeQueryParameters2D.new()
+			physics_shape_query.shape = selection_rectangle
+			physics_shape_query.collision_mask = 2
+			physics_shape_query.transform = Transform2D(0, (selection_end + selection_start) / 2)
+			selected = space.intersect_shape(physics_shape_query)
+			for item in selected:
+				item.collider.selected = true
+	
+	if event is InputEventMouseMotion and is_selecting:
+		# Actively update the rectangle we're drawing while selecting.
+		queue_redraw()
+		
+	# If we right click, then we want to deselect everything.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			# Go through and deselect each item, and reset the selected array.
+			for item in selected:
+				item.collider.selected = false
+			selected = []
+		
+func _draw():
+	# Draw the rectangle while we're selecting.
+	if is_selecting:
+		draw_rect(Rect2(selection_start, get_global_mouse_position() - selection_start), Color.AQUA, false, 2.0)
