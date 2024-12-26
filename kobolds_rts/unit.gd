@@ -30,11 +30,11 @@ func _physics_process(delta: float) -> void:
 func set_selected(value):
 	selected = value
 	if selected:
-		# Add circle highlight
-		$Sprite2D.self_modulate = Color.AQUA
+		$Selected.visible = true
+		$Sprite2D.z_index = 2
 	else:
-		# Make sure highlight is removed.
-		$Sprite2D.self_modulate = Color.WHITE
+		$Selected.visible = false
+		$Sprite2D.z_index = 1
 
 func set_target(value):
 	target = value
