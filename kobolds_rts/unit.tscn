@@ -1,10 +1,11 @@
-[gd_scene load_steps=9 format=3 uid="uid://dpka76wxr2jga"]
+[gd_scene load_steps=10 format=3 uid="uid://dpka76wxr2jga"]
 
 [ext_resource type="Script" path="res://unit.gd" id="1_eqkf1"]
 [ext_resource type="Texture2D" uid="uid://dhy0hgtdji60k" path="res://assets/lizardkin/Lizardkin_Spritesheet.png" id="2_bdsnl"]
+[ext_resource type="Texture2D" uid="uid://kgt2h17048kx" path="res://assets/Selected_32px.png" id="3_qvojf"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_j0thh"]
-size = Vector2(12, 24)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_n8pey"]
+size = Vector2(20, 16)
 
 [sub_resource type="Animation" id="Animation_3f2gs"]
 resource_name = "Idle"
@@ -71,10 +72,16 @@ collision_mask = 3
 script = ExtResource("1_eqkf1")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, 1)
-shape = SubResource("RectangleShape2D_j0thh")
+position = Vector2(0, 8)
+shape = SubResource("RectangleShape2D_n8pey")
+
+[node name="Selected" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("3_qvojf")
+offset = Vector2(0, 14)
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
+z_index = 1
 texture = ExtResource("2_bdsnl")
 hframes = 8
 vframes = 2
