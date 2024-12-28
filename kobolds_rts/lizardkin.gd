@@ -1,0 +1,46 @@
+extends Unit
+
+#@export var speed = 100
+#var avoidance_vector = Vector2.ZERO
+#var avoid_weight = 0.1
+#var target_radius = 5
+#var selected = false:
+	#set = set_selected
+#var target = null:
+	#set = set_target
+
+#func _physics_process(delta: float) -> void:
+	#velocity = Vector2.ZERO
+	#if target != null:
+		#velocity = position.direction_to(target)
+		#if position.distance_to((target)) < target_radius:
+			#target = null
+	#avoidance_vector = avoid()
+	#velocity = (velocity + avoidance_vector * avoid_weight).normalized() * speed
+	#move_and_collide(velocity * delta)
+	#if velocity != Vector2.ZERO:
+		#$AnimationPlayer.play("Walking")
+	#else:
+		#$AnimationPlayer.play("Idle")
+
+#func set_selected(value):
+	#selected = value
+	#if selected:
+		#$Selected.visible = true
+		#$Sprite2D.z_index = 2
+	#else:
+		#$Selected.visible = false
+		#$Sprite2D.z_index = 1
+
+#func set_target(value):
+	#target = value
+
+## Helper function to help avoid neighbor.
+#func avoid():
+	#var result = Vector2.ZERO
+	#var neighbors = $MouseDetection.get_overlapping_bodies()
+	#if neighbors:
+		#for n in neighbors:
+			#result += n.position.direction_to(position)
+		#result /= neighbors.size()
+	#return result.normalized()

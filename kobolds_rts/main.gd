@@ -31,13 +31,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			physics_shape_query.collision_mask = 2
 			physics_shape_query.transform = Transform2D(0, (selection_end + selection_start) / 2)
 			selected = space.intersect_shape(physics_shape_query)
+			# print(selected) # [{ "rid": RID(4247722655744), "collider_id": 29645341968, "collider": lizardkin:<CharacterBody2D#29645341968>, "shape": 0 }]
 			for item in selected:
 				item.collider.selected = true
 				
 	if event is InputEventMouseMotion and is_selecting:
 		# Actively update the rectangle we're drawing while selecting.
 		queue_redraw()
-
 
 	# For now, this is the mere move command.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
