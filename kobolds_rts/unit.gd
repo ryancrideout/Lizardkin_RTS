@@ -25,10 +25,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		$AnimationPlayer.play("Idle")
 
-# Helper function to help avoid neighbor.
+# Helper function to help avoid neighbors.
 func avoid():
 	var result = Vector2.ZERO
-	var neighbors = $MouseDetection.get_overlapping_bodies()
+	# var neighbors = $UnitDetection.get_overlapping_bodies() # This gets Lizardkins
+	var neighbors = $UnitDetection.get_overlapping_areas() # This is nothing
+	# print(neighbors) # This DOES detect UnitDetection!
 	if neighbors:
 		for n in neighbors:
 			result += n.position.direction_to(position)
