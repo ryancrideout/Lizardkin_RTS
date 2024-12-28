@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://kgt2h17048kx" path="res://assets/Selected_32px.png" id="3_qvojf"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_n8pey"]
-size = Vector2(18, 16)
+size = Vector2(27, 32)
 
 [sub_resource type="Animation" id="Animation_3f2gs"]
 resource_name = "Idle"
@@ -64,14 +64,15 @@ _data = {
 }
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_8i2r0"]
-size = Vector2(32, 32)
+size = Vector2(17, 16)
 
 [node name="lizardkin" type="CharacterBody2D"]
-collision_layer = 3
+collision_mask = 2
 script = ExtResource("1_eqkf1")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(2, 8)
+visible = false
+position = Vector2(-0.5, 0)
 shape = SubResource("RectangleShape2D_n8pey")
 
 [node name="Selected" type="Sprite2D" parent="."]
@@ -91,11 +92,10 @@ libraries = {
 "": SubResource("AnimationLibrary_kt5ch")
 }
 
-[node name="MouseDetection" type="Area2D" parent="."]
-visible = false
+[node name="UnitDetection" type="Area2D" parent="."]
 collision_layer = 2
 collision_mask = 2
 
-[node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection"]
-visible = false
+[node name="UnitCollision" type="CollisionShape2D" parent="UnitDetection"]
+position = Vector2(2.5, 8)
 shape = SubResource("RectangleShape2D_8i2r0")

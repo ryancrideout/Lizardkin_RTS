@@ -28,7 +28,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var space = get_world_2d().direct_space_state
 			var physics_shape_query = PhysicsShapeQueryParameters2D.new()
 			physics_shape_query.shape = selection_rectangle
-			physics_shape_query.collision_mask = 2
+			physics_shape_query.collision_mask = 1
 			physics_shape_query.transform = Transform2D(0, (selection_end + selection_start) / 2)
 			selected = space.intersect_shape(physics_shape_query)
 			# print(selected) # [{ "rid": RID(4247722655744), "collider_id": 29645341968, "collider": lizardkin:<CharacterBody2D#29645341968>, "shape": 0 }]
