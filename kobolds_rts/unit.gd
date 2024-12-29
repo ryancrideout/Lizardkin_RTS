@@ -4,10 +4,43 @@ class_name Unit
 
 var selected = false
 var target = Vector2.ZERO
-# var velocity = Vector2.ZERO
 var movement_speed = 100
 # How far away we stop from the target
-var target_max = 5
+var target_max = 1.0
+# var slide_count = 0
+# How much movement we need to do to determine if we're making progress.
+const movement_threshold = 0.5
+var last_position = Vector2.ZERO
+var last_distance_to_target = Vector2.ZERO
+var current_distance_to_target = Vector2.ZERO
+
+@onready var stop_timer = $StopTimer
+
+func _ready() -> void:
+	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
+	target = position
+
+func _physics_process(_delta: float) -> void:
+	velocity = Vector2.ZERO
+	# Calculate the velocity to target, if applicible.
+	if position.distance_to(target) > target_max:
+		velocity = position.direction_to(target) * movement_speed
+		# Check to see if there are obstacles in the way of the destination, 
+		# If there are and we can't get to the destination after enough elapsed time,
+		# give up.
+		if get_slide_collision_count() and stop_timer.is_stopped():
+			stop_timer.start()
+			last_position = position
+		
+	# TODO: Movement is wonky, fix that later.
+	# I think the problem is once a unit gets to it's destination, it still
+	# has it's original target and will try to get back to it.
+	move_and_slide()
+	
+	if velocity != Vector2.ZERO:
+		$AnimationPlayer.play("Walking")
+	else:
+		$AnimationPlayer.play("Idle")
 
 func move_to(target_position: Vector2):
 	target = target_position
@@ -21,6 +54,11 @@ func deselect():
 	selected = false
 	$Selected.visible = false
 	$Sprite2D.z_index = 1
+	
+func _on_StopTimer_timeout():
+	if get_slide_collision_count():
+		if last_position.distance_to(target) < position.distance_to(target) + movement_threshold:
+			target = position
 
 #var speed = 100
 #var avoidance_vector = Vector2.ZERO

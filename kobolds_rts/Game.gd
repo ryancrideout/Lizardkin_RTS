@@ -8,6 +8,7 @@ var selection_rectangle = RectangleShape2D.new()
 @onready var select_draw = $SelectDraw
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Left click functionality - select units if none selected.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			# Deselect everything before we issue a new move order.
@@ -33,10 +34,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			selected = space.intersect_shape(query)
 			for unit in selected:
 				unit.collider.select()
-				
+	
+	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 	if is_selecting:
 		if event is InputEventMouseMotion:
 			select_draw.update_status(selection_start, event.position, is_selecting)
+			
+	# Right click functionality. For now, this is the mere move command.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			# For every selected unit, move to the position specified.
+			for item in selected:
+				item.collider.move_to(event.position)
 
 #func _unhandled_input(event: InputEvent) -> void:
 	#if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:

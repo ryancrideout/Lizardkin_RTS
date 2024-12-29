@@ -22,3 +22,5 @@ shape = SubResource("RectangleShape2D_a8vbw")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="MouseDetection"]
 shape = SubResource("RectangleShape2D_imqu3")
+
+[node name="StopTimer" type="Timer" parent="."]
