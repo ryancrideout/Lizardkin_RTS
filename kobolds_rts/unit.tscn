@@ -1,13 +1,13 @@
 [gd_scene load_steps=4 format=3 uid="uid://b7ugc3r6o6dyl"]
 
-[ext_resource type="Script" path="res://unit.gd" id="1_eqkf1"]
+[ext_resource type="Script" path="res://Unit.gd" id="1_q6g0w"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a8vbw"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_imqu3"]
 
-[node name="unit" type="CharacterBody2D"]
-script = ExtResource("1_eqkf1")
+[node name="Unit" type="CharacterBody2D"]
+script = ExtResource("1_q6g0w")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_a8vbw")
@@ -22,3 +22,5 @@ shape = SubResource("RectangleShape2D_a8vbw")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="MouseDetection"]
 shape = SubResource("RectangleShape2D_imqu3")
+
+[node name="StopTimer" type="Timer" parent="."]

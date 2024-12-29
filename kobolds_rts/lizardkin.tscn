@@ -1,6 +1,6 @@
 [gd_scene load_steps=10 format=3 uid="uid://dpka76wxr2jga"]
 
-[ext_resource type="Script" path="res://lizardkin.gd" id="1_eqkf1"]
+[ext_resource type="Script" path="res://Lizardkin.gd" id="1_eqkf1"]
 [ext_resource type="Texture2D" uid="uid://dhy0hgtdji60k" path="res://assets/lizardkin/Lizardkin_Spritesheet.png" id="2_bdsnl"]
 [ext_resource type="Texture2D" uid="uid://kgt2h17048kx" path="res://assets/Selected_32px.png" id="3_qvojf"]
 
@@ -10,7 +10,6 @@ size = Vector2(27, 32)
 [sub_resource type="Animation" id="Animation_3f2gs"]
 resource_name = "Idle"
 length = 1.4
-loop_mode = 1
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -66,7 +65,8 @@ _data = {
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_8i2r0"]
 size = Vector2(17, 16)
 
-[node name="lizardkin" type="CharacterBody2D"]
+[node name="Lizardkin" type="CharacterBody2D"]
+collision_layer = 3
 collision_mask = 2
 script = ExtResource("1_eqkf1")
 
@@ -99,3 +99,5 @@ collision_mask = 2
 [node name="UnitCollision" type="CollisionShape2D" parent="UnitDetection"]
 position = Vector2(2.5, 8)
 shape = SubResource("RectangleShape2D_8i2r0")
+
+[node name="StopTimer" type="Timer" parent="."]
