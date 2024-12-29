@@ -36,11 +36,7 @@ func _physics_process(_delta: float) -> void:
 	# I think the problem is once a unit gets to it's destination, it still
 	# has it's original target and will try to get back to it.
 	move_and_slide()
-	
-	if velocity != Vector2.ZERO:
-		$AnimationPlayer.play("Walking")
-	else:
-		$AnimationPlayer.play("Idle")
+	_update_sprite()
 
 func move_to(target_position: Vector2):
 	target = target_position
@@ -48,11 +44,13 @@ func move_to(target_position: Vector2):
 func select():
 	selected = true
 	$Selected.visible = true
+	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 2
 	
 func deselect():
 	selected = false
 	$Selected.visible = false
+	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 1
 	
 func _on_StopTimer_timeout():
@@ -60,15 +58,17 @@ func _on_StopTimer_timeout():
 		if last_position.distance_to(target) < position.distance_to(target) + movement_threshold:
 			target = position
 
-#var speed = 100
-#var avoidance_vector = Vector2.ZERO
-#var avoid_weight = 0.1
-#var target_radius = 5
-#var selected = false:
-	#set = set_selected
-#var target = null:
-	#set = set_target
-#
+func _update_sprite():
+	if velocity.x >= 0:
+		$Sprite2D.flip_h = false
+	elif velocity.x < 0:
+		$Sprite2D.flip_h = true
+		
+	if velocity != Vector2.ZERO:
+		$AnimationPlayer.play("Walking")
+	else:
+		$AnimationPlayer.play("Idle")
+
 #func _physics_process(delta: float) -> void:
 	#velocity = Vector2.ZERO
 	#if target != null:
@@ -94,15 +94,3 @@ func _on_StopTimer_timeout():
 			#result += n.position.direction_to(position)
 		#result /= neighbors.size()
 	#return result.normalized()
-#
-#func set_selected(value) -> void:
-	#selected = value
-	#if selected:
-		#$Selected.visible = true
-		#$Sprite2D.z_index = 2
-	#else:
-		#$Selected.visible = false
-		#$Sprite2D.z_index = 1
-#
-#func set_target(value):
-	#target = value
