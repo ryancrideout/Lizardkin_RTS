@@ -1,6 +1,6 @@
 extends Unit
 
-#@export var speed = 100
+#var speed = 100
 #var avoidance_vector = Vector2.ZERO
 #var avoid_weight = 0.1
 #var target_radius = 5
@@ -8,7 +8,7 @@ extends Unit
 	#set = set_selected
 #var target = null:
 	#set = set_target
-
+#
 #func _physics_process(delta: float) -> void:
 	#velocity = Vector2.ZERO
 	#if target != null:
@@ -22,8 +22,20 @@ extends Unit
 		#$AnimationPlayer.play("Walking")
 	#else:
 		#$AnimationPlayer.play("Idle")
-
-#func set_selected(value):
+#
+## Helper function to help avoid neighbors.
+#func avoid():
+	#var result = Vector2.ZERO
+	## var neighbors = $UnitDetection.get_overlapping_bodies() # This gets Lizardkins
+	#var neighbors = $UnitDetection.get_overlapping_areas() # This is nothing
+	## print(neighbors) # This DOES detect UnitDetection!
+	#if neighbors:
+		#for n in neighbors:
+			#result += n.position.direction_to(position)
+		#result /= neighbors.size()
+	#return result.normalized()
+#
+#func set_selected(value) -> void:
 	#selected = value
 	#if selected:
 		#$Selected.visible = true
@@ -31,16 +43,6 @@ extends Unit
 	#else:
 		#$Selected.visible = false
 		#$Sprite2D.z_index = 1
-
+#
 #func set_target(value):
 	#target = value
-
-## Helper function to help avoid neighbor.
-#func avoid():
-	#var result = Vector2.ZERO
-	#var neighbors = $MouseDetection.get_overlapping_bodies()
-	#if neighbors:
-		#for n in neighbors:
-			#result += n.position.direction_to(position)
-		#result /= neighbors.size()
-	#return result.normalized()
