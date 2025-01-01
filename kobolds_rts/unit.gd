@@ -9,7 +9,7 @@ var movement_speed = 100
 var target_max = 1.0
 # var slide_count = 0
 # How much movement we need to do to determine if we're making progress.
-const movement_threshold = 0.5
+const movement_threshold = 0.1
 var last_position = Vector2.ZERO
 var last_distance_to_target = Vector2.ZERO
 var current_distance_to_target = Vector2.ZERO
@@ -30,7 +30,6 @@ func _physics_process(_delta: float) -> void:
 		# give up.
 		if get_slide_collision_count() and stop_timer.is_stopped():
 			stop_timer.start()
-			last_position = position
 		
 	# TODO: Movement is wonky, fix that later.
 	# I think the problem is once a unit gets to it's destination, it still
@@ -54,8 +53,10 @@ func deselect():
 	$Sprite2D.z_index = 1
 	
 func _on_StopTimer_timeout():
+	last_position = position
 	if get_slide_collision_count():
-		if last_position.distance_to(target) < position.distance_to(target) + movement_threshold:
+		# If there are things in the way, and not enough progress has been made, just stop.
+		if last_position.distance_to(target) < (position.distance_to(target) + movement_threshold):
 			target = position
 
 func _update_sprite():

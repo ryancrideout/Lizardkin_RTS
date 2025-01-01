@@ -24,3 +24,4 @@ shape = SubResource("RectangleShape2D_a8vbw")
 shape = SubResource("RectangleShape2D_imqu3")
 
 [node name="StopTimer" type="Timer" parent="."]
+wait_time = 4.0
