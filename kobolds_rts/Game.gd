@@ -1,6 +1,7 @@
 extends Node2D
 
 var selected = []
+var selected_areas = []
 var is_selecting = false
 var selection_start = Vector2.ZERO
 var selection_rectangle = RectangleShape2D.new()
@@ -30,10 +31,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Specifically look at the world in the area of our selection rectangle.
 			query.set_shape(selection_rectangle)
 			query.transform = Transform2D(0, (selection_end + selection_start) / 2)
+			# Make it so we grab areas and not characters.
+			query.collide_with_bodies = false
+			query.collide_with_areas = true
 			# Any collision shapes in this area are "selected"
-			selected = space.intersect_shape(query)
+			selected_areas = space.intersect_shape(query)
+			for area in selected_areas:
+				# This grabs the parent of the area, which should be a unit, and then adds it.
+				# TODO: This seems error prone. Maybe add a check to see if it has a parent first?
+				selected.append(area.collider.get_parent())
+			# The problem the selected entities are the 2D Areas
 			for unit in selected:
-				unit.collider.select()
+				unit.select()
 	
 	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 	if is_selecting:
@@ -44,11 +53,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		if event.pressed:
 			# For every selected unit, move to the position specified.
-			for item in selected:
-				item.collider.move_to(event.position)
+			for unit in selected:
+				unit.move_to(event.position)
 
 func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
-	for item in selected:
-		item.collider.deselect()
+	for unit in selected:
+		unit.deselect()
 	selected = []
