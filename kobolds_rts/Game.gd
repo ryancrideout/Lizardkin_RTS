@@ -40,11 +40,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				# This grabs the parent of the area, which should be a unit, and then adds it.
 				# TODO: This seems error prone. Maybe add a check to see if it has a parent first?
 				selected.append(area.collider.get_parent())
-			# print(selected)
 			# The problem the selected entities are the 2D Areas
 			for unit in selected:
-				# unit.collider.select()
-				# unit.collider.get_parent().select()
 				unit.select()
 	
 	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
