@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://dpka76wxr2jga"]
+[gd_scene load_steps=12 format=3 uid="uid://b1yghpxjbhqyn"]
 
 [ext_resource type="Script" path="res://Lizardkin.gd" id="1_eqkf1"]
 [ext_resource type="Texture2D" uid="uid://dhy0hgtdji60k" path="res://assets/lizardkin/Lizardkin_Spritesheet.png" id="2_bdsnl"]

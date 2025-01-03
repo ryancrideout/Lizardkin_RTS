@@ -1,5 +1,8 @@
 extends Unit
 
+#@export var unit_owner := 0
+#@export var unit_color := ""
+
 #var speed = 100
 #var avoidance_vector = Vector2.ZERO
 #var avoid_weight = 0.1

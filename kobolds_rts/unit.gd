@@ -2,6 +2,9 @@ extends CharacterBody2D
 
 class_name Unit
 
+@export var unit_owner := 0
+@export var unit_color := ""
+
 var selected = false
 var target = Vector2.ZERO
 var movement_speed = 100

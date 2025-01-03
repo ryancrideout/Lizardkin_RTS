@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=4 uid="uid://bvyua6egym85v"]
+[gd_scene load_steps=8 format=4 uid="uid://bvyua6egym85v"]
 
 [ext_resource type="Script" path="res://Game.gd" id="1_qheh3"]
 [ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="2_6q0w6"]
-[ext_resource type="PackedScene" uid="uid://dpka76wxr2jga" path="res://lizardkin.tscn" id="3_su0e1"]
+[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://lizardkin.tscn" id="3_su0e1"]
+[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://Lizardkin.tscn" id="4_5kc3v"]
 [ext_resource type="Script" path="res://SelectDraw.gd" id="4_jocp0"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_782is"]
@@ -36,6 +37,21 @@ position = Vector2(29, 158)
 
 [node name="lizardkin5" parent="." instance=ExtResource("3_su0e1")]
 position = Vector2(29, 201)
+
+[node name="Lizardkin" parent="." instance=ExtResource("3_su0e1")]
+position = Vector2(443, 31)
+
+[node name="Lizardkin2" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(443, 74)
+
+[node name="Lizardkin3" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(444, 118)
+
+[node name="Lizardkin4" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(443, 164)
+
+[node name="Lizardkin5" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(443, 208)
 
 [node name="SelectDraw" type="Node2D" parent="."]
 script = ExtResource("4_jocp0")
