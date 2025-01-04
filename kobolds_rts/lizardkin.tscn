@@ -117,6 +117,7 @@ offset = Vector2(0, 14)
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 z_index = 1
+use_parent_material = true
 texture = ExtResource("2_bdsnl")
 hframes = 8
 vframes = 4
