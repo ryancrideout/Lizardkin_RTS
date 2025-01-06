@@ -39,7 +39,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			for area in selected_areas:
 				# This grabs the parent of the area, which should be a unit, and then adds it.
 				# TODO: This seems error prone. Maybe add a check to see if it has a parent first?
-				selected.append(area.collider.get_parent())
+				# Only select units if they belong to the player. For now this is just "0", but this
+				# will be expanded later.
+				if area.collider.get_parent().unit_owner == 0:
+					selected.append(area.collider.get_parent())
 			# The problem the selected entities are the 2D Areas
 			for unit in selected:
 				unit.select()
