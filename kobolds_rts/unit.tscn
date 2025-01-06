@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3 uid="uid://b7ugc3r6o6dyl"]
+[gd_scene load_steps=5 format=3 uid="uid://b7ugc3r6o6dyl"]
 
 [ext_resource type="Script" path="res://Unit.gd" id="1_q6g0w"]
+[ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://scripts/UnitStateMachine.tscn" id="2_tcpql"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a8vbw"]
 
@@ -20,8 +21,12 @@ shape = SubResource("RectangleShape2D_a8vbw")
 
 [node name="MouseDetection" type="Area2D" parent="."]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="MouseDetection"]
+[node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection"]
 shape = SubResource("RectangleShape2D_imqu3")
 
 [node name="StopTimer" type="Timer" parent="."]
 wait_time = 4.0
+
+[node name="UnitStateMachine" parent="." instance=ExtResource("2_tcpql")]
+
+[connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]

@@ -6,7 +6,7 @@ class_name Unit
 @export var unit_color := ""
 
 var selected = false
-var target = Vector2.ZERO
+var movement_target = Vector2.ZERO
 var movement_speed = 100
 # How far away we stop from the target
 var target_max = 1.0
@@ -21,27 +21,45 @@ var current_distance_to_target = Vector2.ZERO
 
 func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
-	target = position
+	movement_target = position
 
-func _physics_process(_delta: float) -> void:
+#func _physics_process(_delta: float) -> void:
+	#velocity = Vector2.ZERO
+	## Calculate the velocity to target, if applicible.
+	#if position.distance_to(movement_target) > target_max:
+		#velocity = position.direction_to(movement_target) * movement_speed
+		## Check to see if there are obstacles in the way of the destination, 
+		## If there are and we can't get to the destination after enough elapsed time,
+		## give up.
+		#if get_slide_collision_count() and stop_timer.is_stopped():
+			#stop_timer.start()
+		#
+	## TODO: Movement is wonky, fix that later.
+	## I think the problem is once a unit gets to it's destination, it still
+	## has it's original target and will try to get back to it.
+	#move_and_slide()
+	#_update_sprite()
+
+func move_to_target(delta: float, target_position: Vector2):
+	# movement_target = target_position
 	velocity = Vector2.ZERO
 	# Calculate the velocity to target, if applicible.
-	if position.distance_to(target) > target_max:
-		velocity = position.direction_to(target) * movement_speed
-		# Check to see if there are obstacles in the way of the destination, 
-		# If there are and we can't get to the destination after enough elapsed time,
-		# give up.
-		if get_slide_collision_count() and stop_timer.is_stopped():
-			stop_timer.start()
+	# if position.distance_to(movement_target) > target_max:
+	velocity = position.direction_to(target_position) * movement_speed
+	# Check to see if there are obstacles in the way of the destination, 
+	# If there are and we can't get to the destination after enough elapsed time,
+	# give up.
+	if get_slide_collision_count() and stop_timer.is_stopped():
+		stop_timer.start()
 		
 	# TODO: Movement is wonky, fix that later.
 	# I think the problem is once a unit gets to it's destination, it still
 	# has it's original target and will try to get back to it.
 	move_and_slide()
-	_update_sprite()
+	# _update_sprite()
 
-func move_to(target_position: Vector2):
-	target = target_position
+#func move_to(target_position: Vector2):
+	#movement_target = target_position
 
 func select():
 	selected = true
@@ -55,12 +73,12 @@ func deselect():
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 1
 	
-func _on_StopTimer_timeout():
-	last_position = position
-	if get_slide_collision_count():
-		# If there are things in the way, and not enough progress has been made, just stop.
-		if last_position.distance_to(target) < (position.distance_to(target) + movement_threshold):
-			target = position
+#func _on_StopTimer_timeout():
+	#last_position = position
+	#if get_slide_collision_count():
+		## If there are things in the way, and not enough progress has been made, just stop.
+		#if last_position.distance_to(movement_target) < (position.distance_to(movement_target) + movement_threshold):
+			#movement_target = position
 
 func _update_sprite():
 	if velocity.x >= 0:

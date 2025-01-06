@@ -52,12 +52,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
 			select_draw.update_status(selection_start, event.position, is_selecting)
 			
-	# Right click functionality. For now, this is the mere move command.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-		if event.pressed:
-			# For every selected unit, move to the position specified.
-			for unit in selected:
-				unit.move_to(event.position)
+	## Right click functionality. For now, this is the mere move command.
+	#if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		#if event.pressed:
+			## For every selected unit, move to the position specified.
+			#for unit in selected:
+				#unit.move_to(event.position)
 
 func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.

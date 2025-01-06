@@ -4,7 +4,7 @@ func _ready():
 	if unit_color == "light_blue":
 		material = load("res://materials/light_blue_material.tres")
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
-	target = position
+	movement_target = position
 
 #@export var unit_owner := 0
 #@export var unit_color := ""
