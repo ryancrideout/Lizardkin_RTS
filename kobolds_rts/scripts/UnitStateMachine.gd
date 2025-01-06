@@ -27,6 +27,23 @@ func _state_logic(delta: float):
 		states.dying:
 			pass
 
+func _enter_state(new_state, previous_state):
+	match state:
+		states.idle:
+			parent.animation_player.play("Idle")
+		states.moving:
+			if parent.position.x <= parent.movement_target.x:
+				parent.sprite.flip_h = false
+			elif parent.position.x > parent.movement_target.x:
+				parent.sprite.flip_h = true
+			parent.animation_player.play("Walking")
+		states.engaging:
+			pass
+		states.attacking:
+			pass
+		states.dying:
+			pass
+
 func _on_StopTimer_timeout():
 	parent.last_position = parent.position
 	if parent.get_slide_collision_count():

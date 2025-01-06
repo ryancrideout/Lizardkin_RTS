@@ -18,6 +18,8 @@ var last_distance_to_target = Vector2.ZERO
 var current_distance_to_target = Vector2.ZERO
 
 @onready var stop_timer = $StopTimer
+@onready var sprite = $Sprite2D
+@onready var animation_player = $AnimationPlayer
 
 func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
@@ -80,16 +82,16 @@ func deselect():
 		#if last_position.distance_to(movement_target) < (position.distance_to(movement_target) + movement_threshold):
 			#movement_target = position
 
-func _update_sprite():
-	if velocity.x >= 0:
-		$Sprite2D.flip_h = false
-	elif velocity.x < 0:
-		$Sprite2D.flip_h = true
-		
-	if velocity != Vector2.ZERO:
-		$AnimationPlayer.play("Walking")
-	else:
-		$AnimationPlayer.play("Idle")
+#func _update_sprite():
+	#if velocity.x >= 0:
+		#$Sprite2D.flip_h = false
+	#elif velocity.x < 0:
+		#$Sprite2D.flip_h = true
+		#
+	#if velocity != Vector2.ZERO:
+		#$AnimationPlayer.play("Walking")
+	#else:
+		#$AnimationPlayer.play("Idle")
 
 #func _physics_process(delta: float) -> void:
 	#velocity = Vector2.ZERO
