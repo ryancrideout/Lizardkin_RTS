@@ -44,6 +44,21 @@ func _enter_state(new_state, previous_state):
 		states.dying:
 			pass
 
+func _get_transition(delta):
+	match state:
+		states.idle:
+			pass
+		states.moving:
+			if parent.position.distance_to(parent.movement_target) < parent.target_max:
+				parent.movement_target = parent.position
+				set_state(states.idle)
+		states.engaging:
+			pass
+		states.attacking:
+			pass
+		states.dying:
+			pass
+
 func _on_StopTimer_timeout():
 	parent.last_position = parent.position
 	if parent.get_slide_collision_count():
