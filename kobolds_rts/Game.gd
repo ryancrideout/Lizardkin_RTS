@@ -1,6 +1,7 @@
 extends Node2D
 
 var selected = []
+var weakref_selected = []
 var selected_areas = []
 var is_selecting = false
 var selection_start = Vector2.ZERO
@@ -44,6 +45,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if area.collider.name == "MouseDetection":
 					if area.collider.get_parent().unit_owner == 0:
 						selected.append(area.collider.get_parent())
+						weakref_selected.append(weakref(area.collider.get_parent()))
 			# The problem the selected entities are the 2D Areas
 			for unit in selected:
 				unit.select()
@@ -62,6 +64,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
-	for unit in selected:
-		unit.deselect()
+	for unit in weakref_selected:
+		if unit.get_ref():
+			unit.get_ref().deselect()
 	selected = []

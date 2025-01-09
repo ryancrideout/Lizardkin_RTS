@@ -61,13 +61,16 @@ func _get_transition(_delta):
 		states.engaging:
 			if parent.closest_enemy_within_range() != null:
 				parent.attack_target = weakref(parent.closest_enemy())
-				# if parent.attack_target.get_ref():
-				# 	parent.attack_target.get_ref().take_damage()
 				set_state(states.attacking)
 		states.attacking:
-			pass
+			if !parent.attack_target.get_ref():
+				set_state(states.idle)
+				parent.attack_target = null
 		states.dying:
 			pass
+
+func died():
+	set_state(states.dying)
 
 func _on_StopTimer_timeout():
 	parent.last_position = parent.position
@@ -76,3 +79,20 @@ func _on_StopTimer_timeout():
 		if parent.last_position.distance_to(parent.movement_target) < (parent.position.distance_to(parent.movement_target) + parent.movement_threshold):
 			parent.movement_target = parent.position
 			set_state(states.idle)
+
+
+func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
+	match state:
+		states.attacking:
+			if parent.attack_target.get_ref():
+				if parent.attack_target.get_ref().take_damage(parent.damage):
+					if parent.attack_target_within_range():
+						parent.animation_player.play("Attacking")
+					else:
+						set_state(states.engaging)
+				else:
+					set_state(states.idle)
+			else:
+				set_state(states.idle)
+		states.dying:
+			parent.queue_free()

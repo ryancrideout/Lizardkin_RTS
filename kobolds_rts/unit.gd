@@ -27,6 +27,8 @@ var possible_targets = []
 @onready var stop_timer = $StopTimer
 @onready var sprite = $Sprite2D
 @onready var animation_player = $AnimationPlayer
+@onready var state_machine = $UnitStateMachine
+@onready var collision_shape = $CollisionShape2D
 
 func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
@@ -120,8 +122,18 @@ func closest_enemy_within_range() -> Unit:
 	else:
 		return null
 
-func target_within_range() -> bool:
-	if attack_target.position.distance_to(position) < attack_range:
+func attack_target_within_range() -> bool:
+	if attack_target.get_ref().position.distance_to(position) < attack_range:
 		return true
 	else:
 		return false
+
+# I don't love this returning a bool.
+func take_damage(amount) -> bool:
+	health -= amount
+	if health <= 0:
+		state_machine.died()
+		collision_shape.disabled = true
+		return false
+	else:
+		return true
