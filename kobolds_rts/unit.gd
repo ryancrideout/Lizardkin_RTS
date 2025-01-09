@@ -17,6 +17,13 @@ var last_position = Vector2.ZERO
 var last_distance_to_target = Vector2.ZERO
 var current_distance_to_target = Vector2.ZERO
 
+# Combat Parameters
+var attack_target = null
+var attack_range = 20
+var health = 65
+var damage = 12
+var possible_targets = []
+
 @onready var stop_timer = $StopTimer
 @onready var sprite = $Sprite2D
 @onready var animation_player = $AnimationPlayer
@@ -25,24 +32,7 @@ func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
 
-#func _physics_process(_delta: float) -> void:
-	#velocity = Vector2.ZERO
-	## Calculate the velocity to target, if applicible.
-	#if position.distance_to(movement_target) > target_max:
-		#velocity = position.direction_to(movement_target) * movement_speed
-		## Check to see if there are obstacles in the way of the destination, 
-		## If there are and we can't get to the destination after enough elapsed time,
-		## give up.
-		#if get_slide_collision_count() and stop_timer.is_stopped():
-			#stop_timer.start()
-		#
-	## TODO: Movement is wonky, fix that later.
-	## I think the problem is once a unit gets to it's destination, it still
-	## has it's original target and will try to get back to it.
-	#move_and_slide()
-	#_update_sprite()
-
-func move_to_target(delta: float, target_position: Vector2):
+func move_to_target(_delta: float, target_position: Vector2):
 	# movement_target = target_position
 	velocity = Vector2.ZERO
 	# Calculate the velocity to target, if applicible.
@@ -74,24 +64,6 @@ func deselect():
 	$Selected.visible = false
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 1
-	
-#func _on_StopTimer_timeout():
-	#last_position = position
-	#if get_slide_collision_count():
-		## If there are things in the way, and not enough progress has been made, just stop.
-		#if last_position.distance_to(movement_target) < (position.distance_to(movement_target) + movement_threshold):
-			#movement_target = position
-
-#func _update_sprite():
-	#if velocity.x >= 0:
-		#$Sprite2D.flip_h = false
-	#elif velocity.x < 0:
-		#$Sprite2D.flip_h = true
-		#
-	#if velocity != Vector2.ZERO:
-		#$AnimationPlayer.play("Walking")
-	#else:
-		#$AnimationPlayer.play("Idle")
 
 #func _physics_process(delta: float) -> void:
 	#velocity = Vector2.ZERO
@@ -118,3 +90,38 @@ func deselect():
 			#result += n.position.direction_to(position)
 		#result /= neighbors.size()
 	#return result.normalized()
+
+
+func _on_VisionRange_body_entered(body: Node2D) -> void:
+	if body.is_in_group("Unit"):
+		if body.unit_owner != unit_owner:
+			possible_targets.append(body)
+
+func _on_VisionRange_body_exited(body: Node2D) -> void:
+	if possible_targets.has(body):
+		possible_targets.erase(body)
+
+func _compare_distance(target_a, target_b):
+	if position.distance_to(target_a.position) < position.distance_to(target_b.position):
+		return true
+	else:
+		return false
+
+func closest_enemy() -> Unit:
+	if possible_targets.size() > 0:
+		possible_targets.sort_custom(_compare_distance)
+		return possible_targets[0]
+	else:
+		return null
+
+func closest_enemy_within_range() -> Unit:
+	if closest_enemy().position.distance_to(position) < attack_range:
+		return closest_enemy()
+	else:
+		return null
+
+func target_within_range() -> bool:
+	if attack_target.position.distance_to(position) < attack_range:
+		return true
+	else:
+		return false

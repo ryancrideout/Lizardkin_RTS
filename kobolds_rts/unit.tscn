@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://b7ugc3r6o6dyl"]
+[gd_scene load_steps=6 format=3 uid="uid://b7ugc3r6o6dyl"]
 
 [ext_resource type="Script" path="res://Unit.gd" id="1_q6g0w"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://scripts/UnitStateMachine.tscn" id="2_tcpql"]
@@ -7,7 +7,9 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_imqu3"]
 
-[node name="Unit" type="CharacterBody2D"]
+[sub_resource type="CircleShape2D" id="CircleShape2D_ootur"]
+
+[node name="Unit" type="CharacterBody2D" groups=["Unit"]]
 script = ExtResource("1_q6g0w")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
@@ -29,4 +31,12 @@ wait_time = 4.0
 
 [node name="UnitStateMachine" parent="." instance=ExtResource("2_tcpql")]
 
+[node name="VisionRange" type="Area2D" parent="."]
+visible = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VisionRange"]
+shape = SubResource("CircleShape2D_ootur")
+
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]
+[connection signal="body_entered" from="VisionRange" to="." method="_on_VisionRange_body_entered"]
+[connection signal="body_exited" from="VisionRange" to="." method="_on_VisionRange_body_exited"]
