@@ -2,8 +2,11 @@ extends CharacterBody2D
 
 class_name Unit
 
+@export var unit_owner := 0
+@export var unit_color := ""
+
 var selected = false
-var target = Vector2.ZERO
+var movement_target = Vector2.ZERO
 var movement_speed = 100
 # How far away we stop from the target
 var target_max = 1.0
@@ -14,31 +17,43 @@ var last_position = Vector2.ZERO
 var last_distance_to_target = Vector2.ZERO
 var current_distance_to_target = Vector2.ZERO
 
+# Combat Parameters
+var attack_target = null
+var attack_range = 20
+var health = 65
+var damage = 12
+var possible_targets = []
+
 @onready var stop_timer = $StopTimer
+@onready var sprite = $Sprite2D
+@onready var animation_player = $AnimationPlayer
+@onready var state_machine = $UnitStateMachine
+@onready var collision_shape = $CollisionShape2D
 
 func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
-	target = position
+	movement_target = position
 
-func _physics_process(_delta: float) -> void:
+func move_to_target(_delta: float, target_position: Vector2):
+	# movement_target = target_position
 	velocity = Vector2.ZERO
 	# Calculate the velocity to target, if applicible.
-	if position.distance_to(target) > target_max:
-		velocity = position.direction_to(target) * movement_speed
-		# Check to see if there are obstacles in the way of the destination, 
-		# If there are and we can't get to the destination after enough elapsed time,
-		# give up.
-		if get_slide_collision_count() and stop_timer.is_stopped():
-			stop_timer.start()
+	# if position.distance_to(movement_target) > target_max:
+	velocity = position.direction_to(target_position) * movement_speed
+	# Check to see if there are obstacles in the way of the destination, 
+	# If there are and we can't get to the destination after enough elapsed time,
+	# give up.
+	if get_slide_collision_count() and stop_timer.is_stopped():
+		stop_timer.start()
 		
 	# TODO: Movement is wonky, fix that later.
 	# I think the problem is once a unit gets to it's destination, it still
 	# has it's original target and will try to get back to it.
 	move_and_slide()
-	_update_sprite()
+	# _update_sprite()
 
-func move_to(target_position: Vector2):
-	target = target_position
+#func move_to(target_position: Vector2):
+	#movement_target = target_position
 
 func select():
 	selected = true
@@ -51,24 +66,6 @@ func deselect():
 	$Selected.visible = false
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 1
-	
-func _on_StopTimer_timeout():
-	last_position = position
-	if get_slide_collision_count():
-		# If there are things in the way, and not enough progress has been made, just stop.
-		if last_position.distance_to(target) < (position.distance_to(target) + movement_threshold):
-			target = position
-
-func _update_sprite():
-	if velocity.x >= 0:
-		$Sprite2D.flip_h = false
-	elif velocity.x < 0:
-		$Sprite2D.flip_h = true
-		
-	if velocity != Vector2.ZERO:
-		$AnimationPlayer.play("Walking")
-	else:
-		$AnimationPlayer.play("Idle")
 
 #func _physics_process(delta: float) -> void:
 	#velocity = Vector2.ZERO
@@ -95,3 +92,48 @@ func _update_sprite():
 			#result += n.position.direction_to(position)
 		#result /= neighbors.size()
 	#return result.normalized()
+
+
+func _on_VisionRange_body_entered(body: Node2D) -> void:
+	if body.is_in_group("Unit"):
+		if body.unit_owner != unit_owner:
+			possible_targets.append(body)
+
+func _on_VisionRange_body_exited(body: Node2D) -> void:
+	if possible_targets.has(body):
+		possible_targets.erase(body)
+
+func _compare_distance(target_a, target_b):
+	if position.distance_to(target_a.position) < position.distance_to(target_b.position):
+		return true
+	else:
+		return false
+
+func closest_enemy() -> Unit:
+	if possible_targets.size() > 0:
+		possible_targets.sort_custom(_compare_distance)
+		return possible_targets[0]
+	else:
+		return null
+
+func closest_enemy_within_range() -> Unit:
+	if closest_enemy().position.distance_to(position) < attack_range:
+		return closest_enemy()
+	else:
+		return null
+
+func attack_target_within_range() -> bool:
+	if attack_target.get_ref().position.distance_to(position) < attack_range:
+		return true
+	else:
+		return false
+
+# I don't love this returning a bool.
+func take_damage(amount) -> bool:
+	health -= amount
+	if health <= 0:
+		state_machine.died()
+		collision_shape.disabled = true
+		return false
+	else:
+		return true
