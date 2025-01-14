@@ -24,7 +24,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Ending point of the rectangle selection
 			var selection_end = event.position
 			# Extents means distance from the middle of the rectangle.
-			selection_rectangle.extents = (selection_end - selection_start) / 2
+			selection_rectangle.extents = abs(selection_end - selection_start) / 2
 			# Look at our 2D world.
 			var space = get_world_2d().direct_space_state
 			# Query the world state about the physics we may be interested in.
