@@ -21,7 +21,8 @@ func _state_logic(delta: float):
 		states.moving:
 			parent.move_to_target(delta, parent.movement_target)
 		states.engaging:
-			parent.move_to_target(delta, parent.attack_target.get_ref().position)
+			if parent.attack_target.get_ref():
+				parent.move_to_target(delta, parent.attack_target.get_ref().position)
 		states.attacking:
 			pass
 		states.dying:
@@ -62,6 +63,8 @@ func _get_transition(_delta):
 			if parent.closest_enemy_within_range() != null:
 				parent.attack_target = weakref(parent.closest_enemy())
 				set_state(states.attacking)
+			if parent.attack_target == null:
+				set_state(states.idle)
 		states.attacking:
 			if !parent.attack_target.get_ref():
 				set_state(states.idle)
