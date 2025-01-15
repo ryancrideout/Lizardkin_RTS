@@ -109,16 +109,19 @@ func _compare_distance(target_a, target_b):
 	else:
 		return false
 
-func closest_enemy() -> Unit:
+func closest_enemy():
 	if possible_targets.size() > 0:
 		possible_targets.sort_custom(_compare_distance)
 		return possible_targets[0]
 	else:
 		return null
 
-func closest_enemy_within_range() -> Unit:
-	if closest_enemy().position.distance_to(position) < attack_range:
-		return closest_enemy()
+func closest_enemy_within_range():
+	if closest_enemy():
+		if closest_enemy().position.distance_to(position) < attack_range:
+			return closest_enemy()
+		else:
+			return null
 	else:
 		return null
 
