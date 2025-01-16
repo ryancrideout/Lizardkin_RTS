@@ -1,5 +1,19 @@
 extends StateMachine
 
+enum Commands {
+	NONE,
+	MOVE,
+	ATTACK_MOVE,
+	HOLD
+}
+var command = Commands.NONE
+
+enum CommandModifiers {
+	NONE,
+	ATTACK_MOVE
+}
+var command_modifier = CommandModifiers.NONE
+
 func _ready():
 	add_state("idle")
 	add_state("moving")
@@ -10,9 +24,19 @@ func _ready():
 
 func _input(event):
 	if parent.selected and state != states.dying:
+		if Input.is_action_just_pressed("attack_move"):
+			command_modifier = CommandModifiers.ATTACK_MOVE
+		if Input.is_action_just_pressed("hold"):
+			command = Commands.HOLD
+			set_state(states.idle)
 		if Input.is_action_just_pressed("right_click"):
 			parent.movement_target = event.position
 			set_state(states.moving)
+			match command_modifier:
+				CommandModifiers.NONE:
+					command = Commands.MOVE
+				CommandModifiers.ATTACK_MOVE:
+					command = Commands.ATTACK_MOVE
 
 func _state_logic(delta: float):
 	match state:
@@ -52,13 +76,28 @@ func _enter_state(_new_state, _previous_state):
 func _get_transition(_delta):
 	match state:
 		states.idle:
-			if parent.closest_enemy() != null:
-				parent.attack_target = weakref(parent.closest_enemy())
-				set_state(states.engaging)
+			match command:
+				Commands.HOLD:
+					if parent.closest_enemy_within_range() != null:
+						parent.attack_target = weakref(parent.closest_enemy_within_range())
+						set_state(states.attacking)
+				Commands.ATTACK_MOVE:
+					set_state(states.moving)
+				Commands.NONE:
+					if parent.closest_enemy() != null:
+						parent.attack_target = weakref(parent.closest_enemy())
+						set_state(states.engaging)
+			
 		states.moving:
-			if parent.position.distance_to(parent.movement_target) < parent.target_max:
-				parent.movement_target = parent.position
-				set_state(states.idle)
+			if command == Commands.MOVE:
+				if parent.position.distance_to(parent.movement_target) < parent.target_max:
+					parent.movement_target = parent.position
+					set_state(states.idle)
+					command = Commands.NONE
+			if command == Commands.ATTACK_MOVE:
+				if parent.closest_enemy() != null:
+					parent.attack_target = weakref(parent.closest_enemy())
+					set_state(states.engaging)
 		states.engaging:
 			if parent.closest_enemy_within_range() != null:
 				parent.attack_target = weakref(parent.closest_enemy())
