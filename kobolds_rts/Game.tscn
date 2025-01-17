@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Game.gd" id="1_qheh3"]
 [ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="2_6q0w6"]
-[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://lizardkin.tscn" id="4_5kc3v"]
+[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://Lizardkin.tscn" id="4_5kc3v"]
 [ext_resource type="Script" path="res://SelectDraw.gd" id="4_jocp0"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_782is"]
