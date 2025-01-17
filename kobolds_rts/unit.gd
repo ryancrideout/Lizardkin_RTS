@@ -50,10 +50,6 @@ func move_to_target(_delta: float, target_position: Vector2):
 	# I think the problem is once a unit gets to it's destination, it still
 	# has it's original target and will try to get back to it.
 	move_and_slide()
-	# _update_sprite()
-
-#func move_to(target_position: Vector2):
-	#movement_target = target_position
 
 func select():
 	selected = true
