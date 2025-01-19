@@ -30,7 +30,8 @@ func _input(event):
 			command = Commands.HOLD
 			set_state(states.idle)
 		if Input.is_action_just_pressed("right_click"):
-			parent.movement_target = event.position
+			# parent.movement_target = event.position
+			parent.set_movement_target(event.position)
 			set_state(states.moving)
 			match command_modifier:
 				CommandModifiers.NONE:
@@ -43,7 +44,8 @@ func _state_logic(delta: float):
 		states.idle:
 			pass
 		states.moving:
-			parent.move_to_target(delta, parent.movement_target)
+			# parent.move_to_target(delta, parent.movement_target)
+			parent.move_along_path(delta)
 		states.engaging:
 			if parent.attack_target.get_ref():
 				parent.move_to_target(delta, parent.attack_target.get_ref().position)

@@ -8,14 +8,12 @@ class_name Unit
 var selected = false
 var movement_target = Vector2.ZERO
 var movement_speed = 100
-# How far away we stop from the target
-var target_max = 1.0
-# var slide_count = 0
-# How much movement we need to do to determine if we're making progress.
-const movement_threshold = 0.1
+var target_max = 1.0 # How far away we stop from the target
+const movement_threshold = 0.1 # How much movement we need to do to determine if we're making progress.
 var last_position = Vector2.ZERO
 var last_distance_to_target = Vector2.ZERO
 var current_distance_to_target = Vector2.ZERO
+# var lag_reset_threshold = 9
 
 # Combat Parameters
 var attack_target = null
@@ -29,11 +27,13 @@ var possible_targets = []
 @onready var animation_player = $AnimationPlayer
 @onready var state_machine = $UnitStateMachine
 @onready var collision_shape = $CollisionShape2D
+@onready var navigation_agent = $NavigationAgent2D
 
 func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
 
+# I think this is officially deprecated
 func move_to_target(_delta: float, target_position: Vector2):
 	# movement_target = target_position
 	velocity = Vector2.ZERO
@@ -55,40 +55,28 @@ func select():
 	selected = true
 	$Selected.visible = true
 	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 2
+	$Sprite2D.z_index = 10
 	
 func deselect():
 	selected = false
 	$Selected.visible = false
 	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 1
+	$Sprite2D.z_index = 9
 
-#func _physics_process(delta: float) -> void:
-	#velocity = Vector2.ZERO
-	#if target != null:
-		#velocity = position.direction_to(target)
-		#if position.distance_to((target)) < target_radius:
-			#target = null
-	#avoidance_vector = avoid()
-	#velocity = (velocity + avoidance_vector * avoid_weight).normalized() * speed
-	#move_and_collide(velocity * delta)
-	#if velocity != Vector2.ZERO:
-		#$AnimationPlayer.play("Walking")
-	#else:
-		#$AnimationPlayer.play("Idle")
-#
-## Helper function to help avoid neighbors.
-#func avoid():
-	#var result = Vector2.ZERO
-	## var neighbors = $UnitDetection.get_overlapping_bodies() # This gets Lizardkins
-	#var neighbors = $UnitDetection.get_overlapping_areas() # This is nothing
-	## print(neighbors) # This DOES detect UnitDetection!
-	#if neighbors:
-		#for n in neighbors:
-			#result += n.position.direction_to(position)
-		#result /= neighbors.size()
-	#return result.normalized()
+func move_along_path(delta):
+	if !navigation_agent.is_navigation_finished():
+		var next_path_position = navigation_agent.get_next_path_position()
+		var distance_to_next_point = position.distance_to(next_path_position)
+		# if distance_to_next_point < lag_reset_threshold:
+		velocity = position.direction_to(next_path_position) * movement_speed
+		# Needs to be looked at, but I think the idea is here.
+		#if get_slide_collision_count() and stop_timer.is_stopped():
+			#stop_timer.start()
+		move_and_slide()
 
+func set_movement_target(target):
+	navigation_agent.target_position = target
+	movement_target = target
 
 func _on_VisionRange_body_entered(body: Node2D) -> void:
 	if body.is_in_group("Unit"):
@@ -136,3 +124,29 @@ func take_damage(amount) -> bool:
 		return false
 	else:
 		return true
+
+#func _physics_process(delta: float) -> void:
+	#velocity = Vector2.ZERO
+	#if target != null:
+		#velocity = position.direction_to(target)
+		#if position.distance_to((target)) < target_radius:
+			#target = null
+	#avoidance_vector = avoid()
+	#velocity = (velocity + avoidance_vector * avoid_weight).normalized() * speed
+	#move_and_collide(velocity * delta)
+	#if velocity != Vector2.ZERO:
+		#$AnimationPlayer.play("Walking")
+	#else:
+		#$AnimationPlayer.play("Idle")
+#
+## Helper function to help avoid neighbors.
+#func avoid():
+	#var result = Vector2.ZERO
+	## var neighbors = $UnitDetection.get_overlapping_bodies() # This gets Lizardkins
+	#var neighbors = $UnitDetection.get_overlapping_areas() # This is nothing
+	## print(neighbors) # This DOES detect UnitDetection!
+	#if neighbors:
+		#for n in neighbors:
+			#result += n.position.direction_to(position)
+		#result /= neighbors.size()
+	#return result.normalized()
