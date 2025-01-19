@@ -63,10 +63,11 @@ func deselect():
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 9
 
-func move_along_path(delta):
+func move_along_path(_delta):
 	if !navigation_agent.is_navigation_finished():
 		var next_path_position = navigation_agent.get_next_path_position()
-		var distance_to_next_point = position.distance_to(next_path_position)
+		# This isn't used?
+		# var distance_to_next_point = position.distance_to(next_path_position)
 		# if distance_to_next_point < lag_reset_threshold:
 		velocity = position.direction_to(next_path_position) * movement_speed
 		# Needs to be looked at, but I think the idea is here.
