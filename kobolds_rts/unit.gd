@@ -8,14 +8,12 @@ class_name Unit
 var selected = false
 var movement_target = Vector2.ZERO
 var movement_speed = 100
-# How far away we stop from the target
-var target_max = 1.0
-# var slide_count = 0
-# How much movement we need to do to determine if we're making progress.
-const movement_threshold = 0.1
+var target_max = 6.0 # How far away we stop from the target
+const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
 var last_position = Vector2.ZERO
 var last_distance_to_target = Vector2.ZERO
 var current_distance_to_target = Vector2.ZERO
+var movement_group = []
 
 # Combat Parameters
 var attack_target = null
@@ -29,11 +27,16 @@ var possible_targets = []
 @onready var animation_player = $AnimationPlayer
 @onready var state_machine = $UnitStateMachine
 @onready var collision_shape = $CollisionShape2D
+@onready var navigation_agent = $NavigationAgent2D
+@onready var rays = $Rays
+@onready var ray_front = $Rays/RayFront
+@onready var game = get_node("/root/Game")
 
 func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
 
+# I think this is officially deprecated
 func move_to_target(_delta: float, target_position: Vector2):
 	# movement_target = target_position
 	velocity = Vector2.ZERO
@@ -43,52 +46,67 @@ func move_to_target(_delta: float, target_position: Vector2):
 	# Check to see if there are obstacles in the way of the destination, 
 	# If there are and we can't get to the destination after enough elapsed time,
 	# give up.
-	if get_slide_collision_count() and stop_timer.is_stopped():
-		stop_timer.start()
-		
-	# TODO: Movement is wonky, fix that later.
-	# I think the problem is once a unit gets to it's destination, it still
-	# has it's original target and will try to get back to it.
-	move_and_slide()
+	#if get_slide_collision_count() and stop_timer.is_stopped():
+		#stop_timer.start()
+		#
+	#move_and_slide()
+	move_with_avoidance()
 
 func select():
 	selected = true
 	$Selected.visible = true
 	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 2
+	$Sprite2D.z_index = 10
 	
 func deselect():
 	selected = false
 	$Selected.visible = false
 	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 1
+	$Sprite2D.z_index = 9
 
-#func _physics_process(delta: float) -> void:
-	#velocity = Vector2.ZERO
-	#if target != null:
-		#velocity = position.direction_to(target)
-		#if position.distance_to((target)) < target_radius:
-			#target = null
-	#avoidance_vector = avoid()
-	#velocity = (velocity + avoidance_vector * avoid_weight).normalized() * speed
-	#move_and_collide(velocity * delta)
-	#if velocity != Vector2.ZERO:
-		#$AnimationPlayer.play("Walking")
-	#else:
-		#$AnimationPlayer.play("Idle")
-#
-## Helper function to help avoid neighbors.
-#func avoid():
-	#var result = Vector2.ZERO
-	## var neighbors = $UnitDetection.get_overlapping_bodies() # This gets Lizardkins
-	#var neighbors = $UnitDetection.get_overlapping_areas() # This is nothing
-	## print(neighbors) # This DOES detect UnitDetection!
-	#if neighbors:
-		#for n in neighbors:
-			#result += n.position.direction_to(position)
-		#result /= neighbors.size()
-	#return result.normalized()
+func move_along_path(_delta):
+	if !navigation_agent.is_navigation_finished():
+		var next_path_position = navigation_agent.get_next_path_position()
+		# This isn't used?
+		# var distance_to_next_point = position.distance_to(next_path_position)
+		# if distance_to_next_point < lag_reset_threshold:
+		velocity = position.direction_to(next_path_position) * movement_speed
+		# Needs to be looked at, but I think the idea is here.
+		#if get_slide_collision_count() and stop_timer.is_stopped():
+			#stop_timer.start()
+		# move_and_slide()
+		move_with_avoidance()
+		check_for_colliders_reaching_target()
 
+# This could possibly go inside the State Machine?
+func check_for_colliders_reaching_target():
+	if stop_timer.is_stopped():
+		# Might be better to do a check to see what the final position is, and if far enough away, 
+		# Try to get closer.
+		for i in get_slide_collision_count():
+			var collider = get_slide_collision(i).get_collider()
+			for unit in movement_group:
+				if unit.get_ref():
+					if unit.get_ref() == collider:
+						if collider.reached_target():
+							stop_timer.start()
+							# state_machine.set_state(state_machine.states.idle)
+							# movement_target = position
+
+func reached_target() -> bool:
+	return movement_target == position
+
+func set_movement_target(target):
+	# Don't want units 'giving up' while they're still moving to their target.
+	stop_timer.stop()
+	# This might need to be changed so that we look at the "movement queue" instead, and 
+	# when a unit in that group reaches the destination, then we're good. 
+	movement_group = game.get_movement_group()
+	navigation_agent.target_position = target
+	movement_target = target
+	
+func recalculate_path():
+	navigation_agent.target_position = movement_target
 
 func _on_VisionRange_body_entered(body: Node2D) -> void:
 	if body.is_in_group("Unit"):
@@ -136,3 +154,50 @@ func take_damage(amount) -> bool:
 		return false
 	else:
 		return true
+
+# Does this need "target" to be passed in?
+func move_with_avoidance():
+	rays.rotation = velocity.angle()
+	if _obstacle_ahead():
+		var viable_ray = _get_viable_ray()
+		if viable_ray:
+			velocity = Vector2.RIGHT.rotated(rays.rotation + viable_ray.rotation) * movement_speed
+	move_and_slide()
+
+func _obstacle_ahead() -> bool:
+	return ray_front.is_colliding()
+	
+func _get_viable_ray() -> RayCast2D:
+	for ray in rays.get_children():
+		if !ray.is_colliding():
+			return ray
+	return null
+
+func is_dying() -> bool:
+	return state_machine.state == state_machine.states.dying
+
+#func _physics_process(delta: float) -> void:
+	#velocity = Vector2.ZERO
+	#if target != null:
+		#velocity = position.direction_to(target)
+		#if position.distance_to((target)) < target_radius:
+			#target = null
+	#avoidance_vector = avoid()
+	#velocity = (velocity + avoidance_vector * avoid_weight).normalized() * speed
+	#move_and_collide(velocity * delta)
+	#if velocity != Vector2.ZERO:
+		#$AnimationPlayer.play("Walking")
+	#else:
+		#$AnimationPlayer.play("Idle")
+#
+## Helper function to help avoid neighbors.
+#func avoid():
+	#var result = Vector2.ZERO
+	## var neighbors = $UnitDetection.get_overlapping_bodies() # This gets Lizardkins
+	#var neighbors = $UnitDetection.get_overlapping_areas() # This is nothing
+	## print(neighbors) # This DOES detect UnitDetection!
+	#if neighbors:
+		#for n in neighbors:
+			#result += n.position.direction_to(position)
+		#result /= neighbors.size()
+	#return result.normalized()

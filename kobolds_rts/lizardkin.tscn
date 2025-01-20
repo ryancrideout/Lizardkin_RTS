@@ -5,8 +5,8 @@
 [ext_resource type="Texture2D" uid="uid://kgt2h17048kx" path="res://assets/Selected_32px.png" id="3_qvojf"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://scripts/UnitStateMachine.tscn" id="4_ixvd3"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_n8pey"]
-size = Vector2(17, 16)
+[sub_resource type="CircleShape2D" id="CircleShape2D_ep50m"]
+radius = 7.5
 
 [sub_resource type="Animation" id="Animation_j8gnk"]
 resource_name = "Attacking"
@@ -105,20 +105,22 @@ size = Vector2(27, 31)
 radius = 100.0
 
 [node name="Lizardkin" type="CharacterBody2D" groups=["Unit"]]
+motion_mode = 1
+wall_min_slide_angle = 0.0
 script = ExtResource("1_eqkf1")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-visible = false
 position = Vector2(2.5, 8)
-shape = SubResource("RectangleShape2D_n8pey")
+shape = SubResource("CircleShape2D_ep50m")
 
 [node name="Selected" type="Sprite2D" parent="."]
 visible = false
+z_index = 8
 texture = ExtResource("3_qvojf")
 offset = Vector2(0, 14)
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
-z_index = 1
+z_index = 9
 use_parent_material = true
 texture = ExtResource("2_bdsnl")
 hframes = 8
@@ -134,6 +136,7 @@ collision_layer = 2
 collision_mask = 2
 
 [node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection"]
+visible = false
 position = Vector2(-0.5, 0.5)
 shape = SubResource("RectangleShape2D_8i2r0")
 
@@ -143,9 +146,43 @@ wait_time = 3.0
 [node name="UnitStateMachine" parent="." instance=ExtResource("4_ixvd3")]
 
 [node name="VisionRange" type="Area2D" parent="."]
+visible = false
 
 [node name="VisionCollision" type="CollisionShape2D" parent="VisionRange"]
 shape = SubResource("CircleShape2D_rr76l")
+
+[node name="NavigationAgent2D" type="NavigationAgent2D" parent="."]
+target_desired_distance = 5.0
+path_max_distance = 200.0
+navigation_layers = 256
+path_postprocessing = 1
+
+[node name="Rays" type="Node2D" parent="."]
+position = Vector2(2.5, 8)
+
+[node name="RayFront" type="RayCast2D" parent="Rays"]
+target_position = Vector2(40, 0)
+collision_mask = 2
+
+[node name="RayRight2" type="RayCast2D" parent="Rays"]
+rotation = 1.0472
+target_position = Vector2(40, 0)
+collision_mask = 2
+
+[node name="RayRight" type="RayCast2D" parent="Rays"]
+rotation = 0.523599
+target_position = Vector2(40, 0)
+collision_mask = 2
+
+[node name="RayLeft2" type="RayCast2D" parent="Rays"]
+rotation = -1.0472
+target_position = Vector2(40, 0)
+collision_mask = 2
+
+[node name="RayLeft" type="RayCast2D" parent="Rays"]
+rotation = -0.523599
+target_position = Vector2(40, 0)
+collision_mask = 2
 
 [connection signal="animation_finished" from="AnimationPlayer" to="UnitStateMachine" method="_on_AnimationPlayer_animation_finished"]
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]

@@ -30,7 +30,8 @@ func _input(event):
 			command = Commands.HOLD
 			set_state(states.idle)
 		if Input.is_action_just_pressed("right_click"):
-			parent.movement_target = event.position
+			# parent.movement_target = event.position
+			parent.set_movement_target(event.position)
 			set_state(states.moving)
 			match command_modifier:
 				CommandModifiers.NONE:
@@ -43,7 +44,8 @@ func _state_logic(delta: float):
 		states.idle:
 			pass
 		states.moving:
-			parent.move_to_target(delta, parent.movement_target)
+			# parent.move_to_target(delta, parent.movement_target)
+			parent.move_along_path(delta)
 		states.engaging:
 			if parent.attack_target.get_ref():
 				parent.move_to_target(delta, parent.attack_target.get_ref().position)
@@ -54,7 +56,7 @@ func _state_logic(delta: float):
 		states.dying:
 			pass
 
-func _enter_state(_new_state, _previous_state):
+func update_sprite():
 	match state:
 		states.idle:
 			parent.animation_player.play("Idle")
@@ -75,6 +77,15 @@ func _enter_state(_new_state, _previous_state):
 		states.dying:
 			parent.animation_player.play("Death")
 
+func _enter_state(new_state, _previous_state):
+	update_sprite()
+	# This current implementation causes moving units to circle around idle ones.
+	# Note: Collision Layer 2 is for the rays.
+	if [states.idle, states.attacking].has(new_state):
+		parent.set_collision_layer_value(2, true)
+	if [states.moving, states.engaging].has(new_state):
+		parent.set_collision_layer_value(2, false)
+
 func _get_transition(_delta):
 	match state:
 		states.idle:
@@ -84,6 +95,7 @@ func _get_transition(_delta):
 						parent.attack_target = weakref(parent.closest_enemy_within_range())
 						set_state(states.attacking)
 				Commands.ATTACK_MOVE:
+					parent.recalculate_path()
 					set_state(states.moving)
 				Commands.NONE:
 					if parent.closest_enemy() != null:
@@ -110,8 +122,12 @@ func _get_transition(_delta):
 				set_state(states.attacking)
 			if parent.attack_target == null:
 				set_state(states.idle)
+			if parent.attack_target.get_ref().is_dying():
+				set_state(states.idle)
+				parent.attack_target = null
 		states.attacking:
-			if !parent.attack_target.get_ref():
+			if parent.attack_target.get_ref().is_dying():
+				# if !parent.attack_target.get_ref():
 				set_state(states.idle)
 				parent.attack_target = null
 		states.dying:
@@ -122,13 +138,18 @@ func died():
 
 func _on_StopTimer_timeout():
 	if state != states.dying:
-		parent.last_position = parent.position
-		if parent.get_slide_collision_count():
-			# If there are things in the way, and not enough progress has been made, just stop.
-			if parent.last_position.distance_to(parent.movement_target) < (parent.position.distance_to(parent.movement_target) + parent.movement_threshold):
-				parent.movement_target = parent.position
-				set_state(states.idle)
-				command = Commands.NONE
+		set_state(states.idle)
+		parent.movement_target = parent.position
+		command = Commands.NONE
+		
+	#if state != states.dying:
+		#parent.last_position = parent.position
+		#if parent.get_slide_collision_count():
+			## If there are things in the way, and not enough progress has been made, just stop.
+			#if parent.last_position.distance_to(parent.movement_target) < (parent.position.distance_to(parent.movement_target) + parent.movement_threshold):
+				#parent.movement_target = parent.position
+				#set_state(states.idle)
+				#command = Commands.NONE
 
 
 func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
