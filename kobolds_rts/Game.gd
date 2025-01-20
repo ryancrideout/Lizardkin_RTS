@@ -37,7 +37,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			query.collide_with_bodies = false
 			query.collide_with_areas = true
 			# Any collision shapes in this area are "selected"
-			selected_areas = space.intersect_shape(query)
+			selected_areas = space.intersect_shape(query, 255)
 			for area in selected_areas:
 				# This grabs the parent of the area, which should be a unit, and then adds it.
 				# TODO: This seems error prone. Maybe add a check to see if it has a parent first?
