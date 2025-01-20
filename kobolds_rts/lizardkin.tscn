@@ -105,10 +105,11 @@ size = Vector2(27, 31)
 radius = 100.0
 
 [node name="Lizardkin" type="CharacterBody2D" groups=["Unit"]]
+motion_mode = 1
+wall_min_slide_angle = 0.0
 script = ExtResource("1_eqkf1")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-visible = false
 position = Vector2(2.5, 8)
 shape = SubResource("CircleShape2D_ep50m")
 
@@ -155,6 +156,34 @@ target_desired_distance = 5.0
 path_max_distance = 200.0
 navigation_layers = 256
 path_postprocessing = 1
+debug_enabled = true
+
+[node name="Rays" type="Node2D" parent="."]
+position = Vector2(2.5, 8)
+
+[node name="RayFront" type="RayCast2D" parent="Rays"]
+target_position = Vector2(40, 0)
+collision_mask = 2
+
+[node name="RayRight2" type="RayCast2D" parent="Rays"]
+rotation = 1.0472
+target_position = Vector2(40, 0)
+collision_mask = 2
+
+[node name="RayRight" type="RayCast2D" parent="Rays"]
+rotation = 0.523599
+target_position = Vector2(40, 0)
+collision_mask = 2
+
+[node name="RayLeft2" type="RayCast2D" parent="Rays"]
+rotation = -1.0472
+target_position = Vector2(40, 0)
+collision_mask = 2
+
+[node name="RayLeft" type="RayCast2D" parent="Rays"]
+rotation = -0.523599
+target_position = Vector2(40, 0)
+collision_mask = 2
 
 [connection signal="animation_finished" from="AnimationPlayer" to="UnitStateMachine" method="_on_AnimationPlayer_animation_finished"]
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]

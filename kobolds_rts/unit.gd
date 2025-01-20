@@ -8,8 +8,8 @@ class_name Unit
 var selected = false
 var movement_target = Vector2.ZERO
 var movement_speed = 100
-var target_max = 1.0 # How far away we stop from the target
-const movement_threshold = 0.1 # How much movement we need to do to determine if we're making progress.
+var target_max = 6.0 # How far away we stop from the target
+const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
 var last_position = Vector2.ZERO
 var last_distance_to_target = Vector2.ZERO
 var current_distance_to_target = Vector2.ZERO
@@ -28,6 +28,8 @@ var possible_targets = []
 @onready var state_machine = $UnitStateMachine
 @onready var collision_shape = $CollisionShape2D
 @onready var navigation_agent = $NavigationAgent2D
+@onready var rays = $Rays
+@onready var ray_front = $Rays/RayFront
 
 func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
@@ -73,7 +75,8 @@ func move_along_path(_delta):
 		# Needs to be looked at, but I think the idea is here.
 		#if get_slide_collision_count() and stop_timer.is_stopped():
 			#stop_timer.start()
-		move_and_slide()
+		# move_and_slide()
+		move_with_avoidance(next_path_position)
 
 func set_movement_target(target):
 	navigation_agent.target_position = target
@@ -125,6 +128,24 @@ func take_damage(amount) -> bool:
 		return false
 	else:
 		return true
+
+# Does this need "target" to be passed in?
+func move_with_avoidance(_target):
+	rays.rotation = velocity.angle()
+	if _obstacle_ahead():
+		var viable_ray = _get_viable_ray()
+		if viable_ray:
+			velocity = Vector2.RIGHT.rotated(rays.rotation + viable_ray.rotation) * movement_speed
+	move_and_slide()
+
+func _obstacle_ahead() -> bool:
+	return ray_front.is_colliding()
+	
+func _get_viable_ray() -> RayCast2D:
+	for ray in rays.get_children():
+		if !ray.is_colliding():
+			return ray
+	return null
 
 #func _physics_process(delta: float) -> void:
 	#velocity = Vector2.ZERO
