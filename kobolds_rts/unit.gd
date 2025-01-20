@@ -13,7 +13,7 @@ const movement_threshold = 0.5 # How much movement we need to do to determine if
 var last_position = Vector2.ZERO
 var last_distance_to_target = Vector2.ZERO
 var current_distance_to_target = Vector2.ZERO
-# var lag_reset_threshold = 9
+var movement_group = []
 
 # Combat Parameters
 var attack_target = null
@@ -30,6 +30,7 @@ var possible_targets = []
 @onready var navigation_agent = $NavigationAgent2D
 @onready var rays = $Rays
 @onready var ray_front = $Rays/RayFront
+@onready var game = get_node("/root/Game")
 
 func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
@@ -77,8 +78,26 @@ func move_along_path(_delta):
 			#stop_timer.start()
 		# move_and_slide()
 		move_with_avoidance(next_path_position)
+		check_for_colliders_reaching_target()
+
+# This could possibly go inside the State Machine?
+func check_for_colliders_reaching_target():
+	for i in get_slide_collision_count():
+		var collider = get_slide_collision(i).get_collider()
+		for unit in movement_group:
+			if unit.get_ref():
+				if unit.get_ref() == collider:
+					if collider.reached_target():
+						state_machine.set_state(state_machine.states.idle)
+						movement_target = position
+
+func reached_target() -> bool:
+	return movement_target == position
 
 func set_movement_target(target):
+	# This might need to be changed so that we look at the "movement queue" instead, and 
+	# when a unit in that group reaches the destination, then we're good. 
+	movement_group = game.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
 

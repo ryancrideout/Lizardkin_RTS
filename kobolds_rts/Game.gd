@@ -66,3 +66,6 @@ func _deselect_all():
 		if unit.get_ref():
 			unit.get_ref().deselect()
 	selected = []
+
+func get_movement_group():
+	return weakref_selected
