@@ -46,13 +46,11 @@ func move_to_target(_delta: float, target_position: Vector2):
 	# Check to see if there are obstacles in the way of the destination, 
 	# If there are and we can't get to the destination after enough elapsed time,
 	# give up.
-	if get_slide_collision_count() and stop_timer.is_stopped():
-		stop_timer.start()
-		
-	# TODO: Movement is wonky, fix that later.
-	# I think the problem is once a unit gets to it's destination, it still
-	# has it's original target and will try to get back to it.
-	move_and_slide()
+	#if get_slide_collision_count() and stop_timer.is_stopped():
+		#stop_timer.start()
+		#
+	#move_and_slide()
+	move_with_avoidance()
 
 func select():
 	selected = true
@@ -77,29 +75,38 @@ func move_along_path(_delta):
 		#if get_slide_collision_count() and stop_timer.is_stopped():
 			#stop_timer.start()
 		# move_and_slide()
-		move_with_avoidance(next_path_position)
+		move_with_avoidance()
 		check_for_colliders_reaching_target()
 
 # This could possibly go inside the State Machine?
 func check_for_colliders_reaching_target():
-	for i in get_slide_collision_count():
-		var collider = get_slide_collision(i).get_collider()
-		for unit in movement_group:
-			if unit.get_ref():
-				if unit.get_ref() == collider:
-					if collider.reached_target():
-						state_machine.set_state(state_machine.states.idle)
-						movement_target = position
+	if stop_timer.is_stopped():
+		# Might be better to do a check to see what the final position is, and if far enough away, 
+		# Try to get closer.
+		for i in get_slide_collision_count():
+			var collider = get_slide_collision(i).get_collider()
+			for unit in movement_group:
+				if unit.get_ref():
+					if unit.get_ref() == collider:
+						if collider.reached_target():
+							stop_timer.start()
+							# state_machine.set_state(state_machine.states.idle)
+							# movement_target = position
 
 func reached_target() -> bool:
 	return movement_target == position
 
 func set_movement_target(target):
+	# Don't want units 'giving up' while they're still moving to their target.
+	stop_timer.stop()
 	# This might need to be changed so that we look at the "movement queue" instead, and 
 	# when a unit in that group reaches the destination, then we're good. 
 	movement_group = game.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
+	
+func recalculate_path():
+	navigation_agent.target_position = movement_target
 
 func _on_VisionRange_body_entered(body: Node2D) -> void:
 	if body.is_in_group("Unit"):
@@ -149,7 +156,7 @@ func take_damage(amount) -> bool:
 		return true
 
 # Does this need "target" to be passed in?
-func move_with_avoidance(_target):
+func move_with_avoidance():
 	rays.rotation = velocity.angle()
 	if _obstacle_ahead():
 		var viable_ray = _get_viable_ray()
@@ -165,6 +172,9 @@ func _get_viable_ray() -> RayCast2D:
 		if !ray.is_colliding():
 			return ray
 	return null
+
+func is_dying() -> bool:
+	return state_machine.state == state_machine.states.dying
 
 #func _physics_process(delta: float) -> void:
 	#velocity = Vector2.ZERO
