@@ -1,6 +1,6 @@
 [gd_scene load_steps=6 format=3 uid="uid://b7ugc3r6o6dyl"]
 
-[ext_resource type="Script" path="res://Unit.gd" id="1_q6g0w"]
+[ext_resource type="Script" path="res://unit_classes/Unit.gd" id="1_q6g0w"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://scripts/UnitStateMachine.tscn" id="2_tcpql"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a8vbw"]

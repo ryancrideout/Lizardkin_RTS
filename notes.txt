@@ -39,7 +39,7 @@ AStar?
 https://www.youtube.com/watch?v=-xlxp19QFio
 https://gamedev.stackexchange.com/questions/160400/rts-pathfinding
 https://stackoverflow.com/questions/4059403/how-does-pathfinding-in-rts-video-games-work
-https://www.youtube.com/watch?v=yT22SXYpoYM - Video Tutorial
+https://www.youtube.com/watch?v=yT22SXYpoYM - Video Tutorial - Avoidance Layers
 
 Godot Tilemap Tutorial:
 https://www.youtube.com/watch?v=ZutpG0_CYrQ
