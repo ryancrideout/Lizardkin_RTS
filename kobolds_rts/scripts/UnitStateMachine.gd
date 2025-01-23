@@ -1,5 +1,12 @@
 extends StateMachine
 
+@onready var game = get_node("/root/Game")
+# @onready var camera = get_node("/root/Game/Camera")
+# @onready var camera = $"../Camera2D"
+# 
+
+var camera_adjustment = Vector2(240.0, 135.0)
+
 enum Commands {
 	NONE,
 	MOVE,
@@ -30,8 +37,12 @@ func _input(event):
 			command = Commands.HOLD
 			set_state(states.idle)
 		if Input.is_action_just_pressed("right_click"):
-			# parent.movement_target = event.position
-			parent.set_movement_target(event.position)
+			# Very hacky, need to change
+			var event_position = (event.position + game.find_child("Camera2D").position - camera_adjustment)
+			# print(event_position)
+			# parent.set_movement_target(event.position)
+			# print(game.find_child("Camera2D").position)
+			parent.set_movement_target(event_position)
 			set_state(states.moving)
 			match command_modifier:
 				CommandModifiers.NONE:
@@ -150,7 +161,6 @@ func _on_StopTimer_timeout():
 				#parent.movement_target = parent.position
 				#set_state(states.idle)
 				#command = Commands.NONE
-
 
 func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:

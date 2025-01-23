@@ -8,6 +8,9 @@ var selection_start = Vector2.ZERO
 var selection_rectangle = RectangleShape2D.new()
 
 @onready var select_draw = $SelectDraw
+@onready var camera = $Camera2D
+
+var camera_adjustment = Vector2(240.0, 135.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Left click functionality - select units if none selected.
@@ -18,12 +21,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			weakref_selected = []
 			is_selecting = true
 			# Starting point of the rectangle selection
-			selection_start = event.position
+			selection_start = (event.position + camera.position - camera_adjustment)
 		elif is_selecting:
 			is_selecting = false
-			select_draw.update_status(selection_start, event.position, is_selecting)
+			select_draw.update_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
 			# Ending point of the rectangle selection
-			var selection_end = event.position
+			var selection_end = (event.position + camera.position - camera_adjustment)
 			# Extents means distance from the middle of the rectangle.
 			selection_rectangle.extents = abs(selection_end - selection_start) / 2
 			# Look at our 2D world.
@@ -54,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 	if is_selecting:
 		if event is InputEventMouseMotion:
-			select_draw.update_status(selection_start, event.position, is_selecting)
+			select_draw.update_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
 			
 	## This is how / where we could implement cursor animations.
 	#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:
