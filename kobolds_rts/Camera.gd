@@ -9,18 +9,44 @@ var camera_height := 270
 var mouse_start_position
 var screen_start_position
 
+var threshold = 10
+var step = 10
+@onready var viewport_size = get_viewport().size
+
 var panning = false
 
 func _physics_process(delta: float) -> void:
-	if Input.is_action_pressed("ui_right") and position.x < (limit_right - camera_width / 2):
-		position.x += 10
-	if Input.is_action_pressed("ui_left") and position.x > (limit_left + camera_width / 2):
-		position.x -= 10
-	if Input.is_action_pressed("ui_up") and position.y > (limit_top + camera_height / 2):
-		position.y -= 10
-	if Input.is_action_pressed("ui_down") and position.y < (limit_bottom - camera_height / 2):
-		position.y += 10
-		
+	# Move camera with WASD or Arrow Keys
+	if Input.is_action_pressed("ui_right") or Input.is_key_label_pressed(KEY_D):
+		if position.x < (limit_right - camera_width / 2):
+			position.x += step
+	if Input.is_action_pressed("ui_left") or Input.is_key_label_pressed(KEY_A):
+		if position.x > (limit_left + camera_width / 2):
+			position.x -= step
+	if Input.is_action_pressed("ui_up") or Input.is_key_label_pressed(KEY_W):
+		if position.y > (limit_top + camera_height / 2):
+			position.y -= step
+	if Input.is_action_pressed("ui_down") or Input.is_key_label_pressed(KEY_S):
+		if position.y < (limit_bottom - camera_height / 2):
+			position.y += step
+	
+	## Edge scrolling when the mouse gets close to the edge
+	## This works... but there's oddities with it. 
+	## (0,0) seems to be the center?
+	#var local_mouse_position = get_local_mouse_position()
+	#if local_mouse_position.x < threshold:
+		#if position.x > (limit_left + camera_width / 2):
+			#position.x -= step
+	#if local_mouse_position.x > viewport_size.x - threshold:
+		#if position.x < (limit_right - camera_width / 2):
+			#position.x += step
+	#if local_mouse_position.y < threshold:
+		#if position.y > (limit_top + camera_height / 2):
+			#position.y -= step
+	#if local_mouse_position.y > viewport_size.y - threshold:
+		#if position.y < (limit_bottom - camera_height / 2):
+			#position.y += step
+	
 	# Reset the camera position if it ever goes out of bounds.
 	fix_out_of_bounds_camera()
 
@@ -34,6 +60,7 @@ func _input(event):
 			panning = false
 	elif event is InputEventMouseMotion and panning:
 		position = zoom * (mouse_start_position - event.position) + screen_start_position
+
 
 func fix_out_of_bounds_camera():
 	# A check for, whenever the camera goes out of bounds, put it back in bounds.
