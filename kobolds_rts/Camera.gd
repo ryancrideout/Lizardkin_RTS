@@ -19,32 +19,36 @@ var panning = false
 
 func _physics_process(_delta: float) -> void:
 	# Move camera with WASD or Arrow Keys
-	if Input.is_action_pressed("ui_right") or Input.is_key_label_pressed(KEY_D):
-		if position.x < (limit_right - camera_width / 2):
+	# if Input.is_action_pressed("ui_right") or Input.is_key_label_pressed(KEY_D):
+	if Input.is_action_pressed("ui_right"):
+		if position.x < (limit_right - camera_width / 2.0):
 			position.x += keyboard_step
-	if Input.is_action_pressed("ui_left") or Input.is_key_label_pressed(KEY_A):
-		if position.x > (limit_left + camera_width / 2):
+	# if Input.is_action_pressed("ui_left") or Input.is_key_label_pressed(KEY_A):
+	if Input.is_action_pressed("ui_left"):
+		if position.x > (limit_left + camera_width / 2.0):
 			position.x -= keyboard_step
-	if Input.is_action_pressed("ui_up") or Input.is_key_label_pressed(KEY_W):
-		if position.y > (limit_top + camera_height / 2):
+	# if Input.is_action_pressed("ui_up") or Input.is_key_label_pressed(KEY_W):
+	if Input.is_action_pressed("ui_up"):
+		if position.y > (limit_top + camera_height / 2.0):
 			position.y -= keyboard_step
-	if Input.is_action_pressed("ui_down") or Input.is_key_label_pressed(KEY_S):
-		if position.y < (limit_bottom - camera_height / 2):
+	# if Input.is_action_pressed("ui_down") or Input.is_key_label_pressed(KEY_S):
+	if Input.is_action_pressed("ui_down"):
+		if position.y < (limit_bottom - camera_height / 2.0):
 			position.y += keyboard_step
 	
 	# Edge scrolling when the mouse gets close to the edge
 	var local_mouse_position = get_viewport().get_mouse_position()
 	if local_mouse_position.x < threshold:
-		if position.x > (limit_left + camera_width / 2):
+		if position.x > (limit_left + camera_width / 2.0):
 			position.x -= mouse_step
 	if local_mouse_position.x > viewport_size.x - threshold:
-		if position.x < (limit_right - camera_width / 2):
+		if position.x < (limit_right - camera_width / 2.0):
 			position.x += mouse_step
 	if local_mouse_position.y < threshold:
-		if position.y > (limit_top + camera_height / 2):
+		if position.y > (limit_top + camera_height / 2.0):
 			position.y -= mouse_step
 	if local_mouse_position.y > viewport_size.y - threshold:
-		if position.y < (limit_bottom - camera_height / 2):
+		if position.y < (limit_bottom - camera_height / 2.0):
 			position.y += mouse_step
 	
 	# Reset the camera position if it ever goes out of bounds.
@@ -64,14 +68,14 @@ func _input(event):
 
 func fix_out_of_bounds_camera():
 	# A check for, whenever the camera goes out of bounds, put it back in bounds.
-	if position.x > (limit_right - camera_width / 2):
-		position.x = (limit_right - camera_width / 2)
-	if position.x < (limit_left + camera_width / 2):
-		position.x = (limit_left + camera_width / 2)
-	if position.y < (limit_top + camera_height / 2):
-		position.y = (limit_top + camera_height / 2)
-	if position.y > (limit_bottom - camera_height / 2):
-		position.y = (limit_bottom - camera_height / 2)
+	if position.x > (limit_right - camera_width / 2.0):
+		position.x = (limit_right - camera_width / 2.0)
+	if position.x < (limit_left + camera_width / 2.0):
+		position.x = (limit_left + camera_width / 2.0)
+	if position.y < (limit_top + camera_height / 2.0):
+		position.y = (limit_top + camera_height / 2.0)
+	if position.y > (limit_bottom - camera_height / 2.0):
+		position.y = (limit_bottom - camera_height / 2.0)
 	
 # TODO:
 # Issue commands through camera (DONE)

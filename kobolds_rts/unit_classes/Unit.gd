@@ -61,7 +61,7 @@ func select():
 	selected = true
 	$Selected.visible = true
 	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 10
+	$Sprite2D.z_index = 9
 	
 func deselect():
 	selected = false

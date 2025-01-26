@@ -18,7 +18,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			# Deselect everything before we issue a new move order.
 			_deselect_all()
-			weakref_selected = []
+			# weakref_selected = []
 			is_selecting = true
 			# Starting point of the rectangle selection
 			selection_start = (event.position + camera.position - camera_adjustment)
@@ -52,7 +52,10 @@ func _unhandled_input(event: InputEvent) -> void:
 						weakref_selected.append(weakref(area.collider.get_parent()))
 			# The problem the selected entities are the 2D Areas
 			for unit in selected:
-				unit.select()
+				# Catch for if a unit dies in-between the split second of the selection rectangle 
+				# being drawn and being selected.
+				if unit:
+					unit.select()
 	
 	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 	if is_selecting:
@@ -68,8 +71,12 @@ func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
 	for unit in weakref_selected:
 		if unit.get_ref():
-			unit.get_ref().deselect()
-	selected = []
+			# Only deselect units that don't have the "Attack Move" modifier.
+			if !(unit.get_ref().state_machine.command_modifier == unit.get_ref().state_machine.CommandModifiers.ATTACK_MOVE):
+				unit.get_ref().deselect()
+				selected.erase(unit.get_ref())
+				weakref_selected.erase(unit.get_ref())
+	# selected = []
 
 func get_movement_group():
 	return weakref_selected
