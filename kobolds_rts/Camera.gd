@@ -11,13 +11,13 @@ var keyboard_step = 10
 var mouse_start_position
 var screen_start_position
 
-var threshold = 10
+var threshold = 5
 var mouse_step = 5
 @onready var viewport_size = get_viewport().size
 
 var panning = false
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	# Move camera with WASD or Arrow Keys
 	if Input.is_action_pressed("ui_right") or Input.is_key_label_pressed(KEY_D):
 		if position.x < (limit_right - camera_width / 2):
