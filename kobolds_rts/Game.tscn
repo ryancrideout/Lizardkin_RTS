@@ -79,18 +79,23 @@ script = ExtResource("4_1d8jm")
 
 [node name="lizardkin" parent="." instance=ExtResource("4_5kc3v")]
 position = Vector2(30, 29)
+unit_color = "orange"
 
 [node name="lizardkin2" parent="." instance=ExtResource("4_5kc3v")]
 position = Vector2(30, 70)
+unit_color = "orange"
 
 [node name="lizardkin3" parent="." instance=ExtResource("4_5kc3v")]
 position = Vector2(29, 114)
+unit_color = "orange"
 
 [node name="lizardkin4" parent="." instance=ExtResource("4_5kc3v")]
-position = Vector2(29, 158)
+position = Vector2(29, 160)
+unit_color = "orange"
 
 [node name="lizardkin5" parent="." instance=ExtResource("4_5kc3v")]
 position = Vector2(29, 201)
+unit_color = "orange"
 
 [node name="Lizardkin" parent="." instance=ExtResource("4_5kc3v")]
 position = Vector2(443, 31)
