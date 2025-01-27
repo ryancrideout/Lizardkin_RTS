@@ -14,7 +14,8 @@ var command = Commands.NONE
 
 enum CommandModifiers {
 	NONE,
-	ATTACK_MOVE
+	ATTACK_MOVE,
+	AWAITING_COMMAND
 }
 var command_modifier = CommandModifiers.NONE
 
@@ -55,6 +56,8 @@ func _input(event):
 				set_state(states.moving)
 				command = Commands.ATTACK_MOVE
 				# Command has been issued, reset the command modifier
+				command_modifier = CommandModifiers.AWAITING_COMMAND
+			else:
 				command_modifier = CommandModifiers.NONE
 
 func _state_logic(delta: float):
@@ -184,3 +187,6 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 				set_state(states.idle)
 		states.dying:
 			parent.queue_free()
+			# Set the parent object to be null as it can still techncially exist after a
+			# queue_free call.
+			parent = null
