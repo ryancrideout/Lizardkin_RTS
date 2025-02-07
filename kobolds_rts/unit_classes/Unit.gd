@@ -18,7 +18,7 @@ var movement_group = []
 # Combat Parameters
 var attack_target = null
 var attack_range = 20
-var health = 65
+# var health = 65
 var damage = 12
 var possible_targets = []
 
@@ -26,6 +26,7 @@ var possible_targets = []
 @onready var sprite = $Sprite2D
 @onready var animation_player = $AnimationPlayer
 @onready var state_machine = $UnitStateMachine
+@onready var health_component = $HealthComponent
 @onready var collision_shape = $CollisionShape2D
 @onready var navigation_agent = $NavigationAgent2D
 @onready var rays = $Rays
@@ -152,8 +153,8 @@ func attack_target_within_range() -> bool:
 
 # I don't love this returning a bool.
 func take_damage(amount) -> bool:
-	health -= amount
-	if health <= 0:
+	health_component.receive_damage(amount)
+	if health_component.current_health <= 0:
 		state_machine.died()
 		collision_shape.disabled = true
 		return false

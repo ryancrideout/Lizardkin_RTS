@@ -1,7 +1,8 @@
-[gd_scene load_steps=7 format=3 uid="uid://b7ugc3r6o6dyl"]
+[gd_scene load_steps=8 format=3 uid="uid://b7ugc3r6o6dyl"]
 
 [ext_resource type="Script" path="res://unit_classes/Unit.gd" id="1_q6g0w"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://scripts/UnitStateMachine.tscn" id="2_tcpql"]
+[ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://components/HealthComponent.tscn" id="3_koxk3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a8vbw"]
 
@@ -34,6 +35,8 @@ shape = SubResource("RectangleShape2D_imqu3")
 wait_time = 4.0
 
 [node name="UnitStateMachine" parent="." instance=ExtResource("2_tcpql")]
+
+[node name="HealthComponent" parent="." instance=ExtResource("3_koxk3")]
 
 [node name="VisionRange" type="Area2D" parent="."]
 visible = false
