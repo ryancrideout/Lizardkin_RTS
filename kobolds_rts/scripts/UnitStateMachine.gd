@@ -8,13 +8,15 @@ enum Commands {
 	NONE,
 	MOVE,
 	ATTACK_MOVE,
-	HOLD
+	HOLD,
+	PATROL
 }
 var command = Commands.NONE
 
 enum CommandModifiers {
 	NONE,
 	ATTACK_MOVE,
+	PATROL,
 	AWAITING_COMMAND
 }
 var command_modifier = CommandModifiers.NONE
@@ -31,6 +33,8 @@ func _input(event):
 	if parent.selected and state != states.dying:
 		if Input.is_action_just_pressed("attack_move"):
 			command_modifier = CommandModifiers.ATTACK_MOVE
+		if Input.is_action_just_pressed("patrol"):
+			command_modifier = CommandModifiers.PATROL
 		if Input.is_action_just_pressed("hold"):
 			command = Commands.HOLD
 			set_state(states.idle)
@@ -46,26 +50,38 @@ func _input(event):
 					command = Commands.MOVE
 				CommandModifiers.ATTACK_MOVE:
 					command = Commands.ATTACK_MOVE
+				CommandModifiers.PATROL:
+					command = Commands.PATROL
+					parent.set_previous_movement_target(parent.position)
 			# Command has been issued, reset the command modifier
 			command_modifier = CommandModifiers.NONE
 		if Input.is_action_just_pressed("left_click"):
 			# This command should only fire off if they're in "attack move" state.
-			if command_modifier == CommandModifiers.ATTACK_MOVE:
-				var event_position = (event.position + camera.position - camera_adjustment)
-				parent.set_movement_target(event_position)
-				set_state(states.moving)
-				command = Commands.ATTACK_MOVE
-				# Command has been issued, reset the command modifier
-				command_modifier = CommandModifiers.AWAITING_COMMAND
-			else:
-				command_modifier = CommandModifiers.NONE
+			match command_modifier:
+				CommandModifiers.ATTACK_MOVE:
+					var event_position = (event.position + camera.position - camera_adjustment)
+					parent.set_movement_target(event_position)
+					set_state(states.moving)
+					command = Commands.ATTACK_MOVE
+					# Command has been issued, reset the command modifier
+					command_modifier = CommandModifiers.AWAITING_COMMAND
+				CommandModifiers.PATROL:
+					var event_position = (event.position + camera.position - camera_adjustment)
+					parent.set_movement_target(event_position)
+					parent.set_previous_movement_target(parent.position)
+					set_state(states.moving)
+					command = Commands.PATROL
+					# There could be an arugment to make this "AWAITING COMMAND"
+					command_modifier = CommandModifiers.NONE
+				_: # The "Default" case
+					command_modifier = CommandModifiers.NONE
+
 
 func _state_logic(delta: float):
 	match state:
 		states.idle:
 			pass
 		states.moving:
-			# parent.move_to_target(delta, parent.movement_target)
 			parent.move_along_path(delta)
 		states.engaging:
 			if parent.attack_target.get_ref():
@@ -118,6 +134,9 @@ func _get_transition(_delta):
 				Commands.ATTACK_MOVE:
 					parent.recalculate_path()
 					set_state(states.moving)
+				Commands.PATROL:
+					parent.recalculate_path()
+					set_state(states.moving)
 				Commands.NONE:
 					if parent.closest_enemy() != null:
 						parent.attack_target = weakref(parent.closest_enemy())
@@ -129,14 +148,22 @@ func _get_transition(_delta):
 					#parent.movement_target = parent.position
 					#set_state(states.idle)
 					#command = Commands.NONE
-			if command == Commands.ATTACK_MOVE:
+			if (command == Commands.ATTACK_MOVE) or (command == Commands.PATROL):
 				if parent.closest_enemy() != null:
 					parent.attack_target = weakref(parent.closest_enemy())
 					set_state(states.engaging)
 			if parent.position.distance_to(parent.movement_target) < parent.target_max:
-				parent.movement_target = parent.position
-				set_state(states.idle)
-				command = Commands.NONE
+				if command == Commands.PATROL:
+					var temp_movement_target = parent.movement_target
+					parent.set_movement_target(parent.previous_movement_target)
+					parent.set_previous_movement_target(temp_movement_target)
+					# Technically we're issuing a new movement command,
+					# So set the state to be moving so the sprite updates.
+					set_state(states.moving)
+				else:
+					parent.movement_target = parent.position
+					set_state(states.idle)
+					command = Commands.NONE
 		states.engaging:
 			if parent.closest_enemy_within_range() != null:
 				parent.attack_target = weakref(parent.closest_enemy())
@@ -162,15 +189,6 @@ func _on_StopTimer_timeout():
 		set_state(states.idle)
 		parent.movement_target = parent.position
 		command = Commands.NONE
-		
-	#if state != states.dying:
-		#parent.last_position = parent.position
-		#if parent.get_slide_collision_count():
-			## If there are things in the way, and not enough progress has been made, just stop.
-			#if parent.last_position.distance_to(parent.movement_target) < (parent.position.distance_to(parent.movement_target) + parent.movement_threshold):
-				#parent.movement_target = parent.position
-				#set_state(states.idle)
-				#command = Commands.NONE
 
 func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:
