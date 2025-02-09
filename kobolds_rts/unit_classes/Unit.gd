@@ -7,18 +7,15 @@ class_name Unit
 
 var selected = false
 var movement_target = Vector2.ZERO
+var previous_movement_target = Vector2.ZERO
 var movement_speed = 100
 var target_max = 6.0 # How far away we stop from the target
 const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
-var last_position = Vector2.ZERO
-var last_distance_to_target = Vector2.ZERO
-var current_distance_to_target = Vector2.ZERO
 var movement_group = []
 
 # Combat Parameters
 var attack_target = null
 var attack_range = 20
-# var health = 65
 var damage = 12
 var possible_targets = []
 
@@ -41,21 +38,13 @@ func _ready() -> void:
 		
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
+	previous_movement_target = position
 
-# I think this is officially deprecated
+# Note - this is NOT deprecated.
 func move_to_target(_delta: float, target_position: Vector2):
-	# movement_target = target_position
 	velocity = Vector2.ZERO
 	# Calculate the velocity to target, if applicible.
-	# if position.distance_to(movement_target) > target_max:
 	velocity = position.direction_to(target_position) * movement_speed
-	# Check to see if there are obstacles in the way of the destination, 
-	# If there are and we can't get to the destination after enough elapsed time,
-	# give up.
-	#if get_slide_collision_count() and stop_timer.is_stopped():
-		#stop_timer.start()
-		#
-	#move_and_slide()
 	move_with_avoidance()
 
 func select():
@@ -96,8 +85,6 @@ func check_for_colliders_reaching_target():
 					if unit.get_ref() == collider:
 						if collider.reached_target():
 							stop_timer.start()
-							# state_machine.set_state(state_machine.states.idle)
-							# movement_target = position
 
 func reached_target() -> bool:
 	return movement_target == position
@@ -110,6 +97,9 @@ func set_movement_target(target):
 	movement_group = game.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
+	
+func set_previous_movement_target(target):
+	previous_movement_target = target
 	
 func recalculate_path():
 	navigation_agent.target_position = movement_target
