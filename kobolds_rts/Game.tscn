@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=4 uid="uid://bvyua6egym85v"]
+[gd_scene load_steps=17 format=4 uid="uid://bvyua6egym85v"]
 
 [ext_resource type="Script" path="res://Game.gd" id="1_qheh3"]
 [ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="2_6q0w6"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://TileMapLayer.gd" id="4_1d8jm"]
 [ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://unit_classes/lizardkin/Lizardkin.tscn" id="4_5kc3v"]
 [ext_resource type="Script" path="res://SelectDraw.gd" id="4_jocp0"]
+[ext_resource type="PackedScene" uid="uid://2xhguqk2sfe0" path="res://ui/PauseMenu.tscn" id="8_hlhum"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_gcgbl"]
 vertices = PackedVector2Array(974.93, -10, 971.063, 549.008, -16.9297, 550.969, -13.0625, -10.9922)
@@ -125,3 +126,7 @@ unit_color = "light_blue"
 
 [node name="SelectDraw" type="Node2D" parent="."]
 script = ExtResource("4_jocp0")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("8_hlhum")]
