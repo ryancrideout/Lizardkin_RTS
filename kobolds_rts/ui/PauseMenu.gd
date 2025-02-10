@@ -12,6 +12,7 @@ func _on_restart_pressed() -> void:
 	get_tree().reload_current_scene()
 
 func _on_exit_to_main_menu_pressed() -> void:
+	resume()
 	get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
 
 func _on_exit_game_pressed() -> void:
