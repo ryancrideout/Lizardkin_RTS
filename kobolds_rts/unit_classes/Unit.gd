@@ -28,7 +28,7 @@ var possible_targets = []
 @onready var navigation_agent = $NavigationAgent2D
 @onready var rays = $Rays
 @onready var ray_front = $Rays/RayFront
-@onready var game = get_node("/root/Game")
+var active_commander
 
 func _ready() -> void:
 	if unit_color == "light_blue":
@@ -55,6 +55,7 @@ func select():
 	
 func deselect():
 	selected = false
+	active_commander = null
 	$Selected.visible = false
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 9
@@ -94,7 +95,7 @@ func set_movement_target(target):
 	stop_timer.stop()
 	# This might need to be changed so that we look at the "movement queue" instead, and 
 	# when a unit in that group reaches the destination, then we're good. 
-	movement_group = game.get_movement_group()
+	movement_group = active_commander.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
 	
@@ -141,9 +142,8 @@ func attack_target_within_range() -> bool:
 	else:
 		return false
 
-# I don't love this returning a bool.
-func take_damage(amount) -> bool:
-	health_component.receive_damage(amount)
+# Checks if the unit is alive, and if not, kills them.
+func is_alive() -> bool:
 	if health_component.current_health <= 0:
 		state_machine.died()
 		collision_shape.disabled = true
