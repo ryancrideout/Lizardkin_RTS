@@ -141,9 +141,8 @@ func attack_target_within_range() -> bool:
 	else:
 		return false
 
-# I don't love this returning a bool.
-func take_damage(amount) -> bool:
-	health_component.receive_damage(amount)
+# Checks if the unit is alive, and if not, kills them.
+func is_alive() -> bool:
 	if health_component.current_health <= 0:
 		state_machine.died()
 		collision_shape.disabled = true
