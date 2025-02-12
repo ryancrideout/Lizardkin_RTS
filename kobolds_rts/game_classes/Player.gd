@@ -20,7 +20,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			# Deselect everything before we issue a new move order.
 			_deselect_all()
-			# weakref_selected = []
 			is_selecting = true
 			# Starting point of the rectangle selection
 			selection_start = (event.position + camera.position - camera_adjustment)

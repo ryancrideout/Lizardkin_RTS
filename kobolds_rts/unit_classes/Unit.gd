@@ -95,7 +95,6 @@ func set_movement_target(target):
 	stop_timer.stop()
 	# This might need to be changed so that we look at the "movement queue" instead, and 
 	# when a unit in that group reaches the destination, then we're good. 
-	# movement_group = game.get_movement_group()
 	movement_group = active_commander.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
