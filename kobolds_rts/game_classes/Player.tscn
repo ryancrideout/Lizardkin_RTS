@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3 uid="uid://dxr4whnlyg4qg"]
+
+[ext_resource type="Script" path="res://game_classes/Camera.gd" id="1_87oi0"]
+[ext_resource type="Script" path="res://game_classes/Player.gd" id="1_kl6od"]
+
+[node name="Player" type="Node2D"]
+script = ExtResource("1_kl6od")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+script = ExtResource("1_87oi0")

@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://Game.gd" id="1_qheh3"]
 [ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="2_6q0w6"]
-[ext_resource type="Script" path="res://Camera.gd" id="2_nr8hc"]
+[ext_resource type="Script" path="res://game_classes/Camera.gd" id="2_nr8hc"]
 [ext_resource type="Texture2D" uid="uid://bx13n5l3fag1i" path="res://assets/boulder.png" id="3_ps4gn"]
 [ext_resource type="Script" path="res://TileMapLayer.gd" id="4_1d8jm"]
 [ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://unit_classes/lizardkin/Lizardkin.tscn" id="4_5kc3v"]
-[ext_resource type="Script" path="res://SelectDraw.gd" id="4_jocp0"]
+[ext_resource type="Script" path="res://game_classes/SelectDraw.gd" id="4_jocp0"]
 [ext_resource type="PackedScene" uid="uid://2xhguqk2sfe0" path="res://ui/PauseMenu.tscn" id="8_hlhum"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_gcgbl"]
