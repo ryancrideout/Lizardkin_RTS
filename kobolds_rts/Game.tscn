@@ -1,12 +1,10 @@
-[gd_scene load_steps=17 format=4 uid="uid://bvyua6egym85v"]
+[gd_scene load_steps=15 format=4 uid="uid://bvyua6egym85v"]
 
-[ext_resource type="Script" path="res://Game.gd" id="1_qheh3"]
+[ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://game_classes/Player.tscn" id="1_vq1qa"]
 [ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="2_6q0w6"]
-[ext_resource type="Script" path="res://game_classes/Camera.gd" id="2_nr8hc"]
 [ext_resource type="Texture2D" uid="uid://bx13n5l3fag1i" path="res://assets/boulder.png" id="3_ps4gn"]
 [ext_resource type="Script" path="res://TileMapLayer.gd" id="4_1d8jm"]
 [ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://unit_classes/lizardkin/Lizardkin.tscn" id="4_5kc3v"]
-[ext_resource type="Script" path="res://game_classes/SelectDraw.gd" id="4_jocp0"]
 [ext_resource type="PackedScene" uid="uid://2xhguqk2sfe0" path="res://ui/PauseMenu.tscn" id="8_hlhum"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_gcgbl"]
@@ -54,16 +52,8 @@ sources/1 = SubResource("TileSetAtlasSource_o0jcp")
 
 [node name="Game" type="Node2D"]
 y_sort_enabled = true
-script = ExtResource("1_qheh3")
 
-[node name="Camera2D" type="Camera2D" parent="."]
-position = Vector2(240, 135)
-limit_left = 0
-limit_top = 0
-limit_right = 928
-limit_bottom = 512
-position_smoothing_enabled = true
-script = ExtResource("2_nr8hc")
+[node name="Player" parent="." instance=ExtResource("1_vq1qa")]
 
 [node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
 navigation_polygon = SubResource("NavigationPolygon_gcgbl")
@@ -123,9 +113,6 @@ unit_color = "light_blue"
 position = Vector2(443, 208)
 unit_owner = 1
 unit_color = "light_blue"
-
-[node name="SelectDraw" type="Node2D" parent="."]
-script = ExtResource("4_jocp0")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 

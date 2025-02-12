@@ -49,6 +49,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				# Only select units if they belong to the player. For now this is just "0", but this
 				# will be expanded later.
 				if area.collider.name == "MouseDetection":
+					# Could change this to be a check to see if it matches Player ID. 
+					# Will think on this.
 					if area.collider.get_parent().unit_owner == 0:
 						selected.append(area.collider.get_parent())
 						weakref_selected.append(weakref(area.collider.get_parent()))
@@ -56,6 +58,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			for unit in selected:
 				if unit != null:
 					unit.select()
+					unit.active_commander = self
 	
 	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 	if is_selecting:
