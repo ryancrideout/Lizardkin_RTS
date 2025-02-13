@@ -1,5 +1,11 @@
 extends Node2D
 
+# Player ID should be a value that gets updated on initialization.
+# Should also think about exporting the value.
+var player_id = 0
+var player_color = "orange"
+
+# Helper variables for Player actions
 var selected = []
 var weakref_selected = []
 var selected_areas = []
@@ -7,6 +13,7 @@ var is_selecting = false
 var selection_start = Vector2.ZERO
 var selection_rectangle = RectangleShape2D.new()
 
+# This could maybe be changed later, it really isn't a player variable.
 var unit_command_modifier
 
 @onready var select_draw = $SelectDraw
@@ -50,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if area.collider.name == "MouseDetection":
 					# Could change this to be a check to see if it matches Player ID. 
 					# Will think on this.
-					if area.collider.get_parent().unit_owner == 0:
+					if area.collider.get_parent().valid_commanders.has(player_id):
 						selected.append(area.collider.get_parent())
 						weakref_selected.append(weakref(area.collider.get_parent()))
 			# The problem the selected entities are the 2D Areas

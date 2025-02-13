@@ -2,8 +2,13 @@ extends CharacterBody2D
 
 class_name Unit
 
-@export var unit_owner := 0
+# The problem with how this is implemented is that ALL units have the 
+# same unit owner. Could maybe have a function "set_unit_owner".
+# @onready var unit_owner = $Player
+var unit_owner
+@export var unit_owner_id := 0
 @export var unit_color := ""
+@export var valid_commanders := []
 
 var selected = false
 var movement_target = Vector2.ZERO
@@ -31,14 +36,25 @@ var possible_targets = []
 var active_commander
 
 func _ready() -> void:
-	if unit_color == "light_blue":
-		material = load("res://materials/light_blue_material.tres")
-	if unit_color == "orange":
-		material = load("res://materials/orange_material.tres")
+	var player_location = "/root/Game/Player_%s" % unit_owner_id
+	unit_owner = get_node(player_location)
+	
+	if unit_owner:
+		var material_location = "res://materials/%s_material.tres" % unit_owner.player_color
+		material = load(material_location)
+	# Will have to remove this in the future.
+	else:
+		if unit_color == "light_blue":
+			material = load("res://materials/light_blue_material.tres")
+		if unit_color == "orange":
+			material = load("res://materials/orange_material.tres")
 		
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
 	previous_movement_target = position
+
+func set_unit_owner(player_node):
+	unit_owner = player_node
 
 # Note - this is NOT deprecated.
 func move_to_target(_delta: float, target_position: Vector2):
