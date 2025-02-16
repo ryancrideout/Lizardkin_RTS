@@ -24,6 +24,10 @@ var command_list = []
 var camera_adjustment = Vector2(240.0, 135.0)
 
 func _process(_some_float) -> void:
+	# print(command_list)
+	if command_list != []:
+		var command_to_issue = command_list.pop_front()
+		# print(command_to_issue) # This also works.
 	# Note that _physics_process() runs at a fixed rate that doesn't change, we might
 	# be interested in using that.
 	
@@ -56,6 +60,11 @@ func _process(_some_float) -> void:
 	# emit_signal("bleh")
 	# For command in commands_to_issue:
 	#	issue commands
+	
+	# We might need to have a function where weakref_selected gets updated based on selection,
+	# Or we need to pass that as a multiplayer variable.
+	
+	# Might be worth it to remember the previous 5 commands?
 	pass
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -112,6 +121,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	#
 	# I think we capture the command here?
 	# Only if selected != [] though.
+	if selected != [] and event is not InputEventMouseMotion:
+		# TODO: Translate the codes to actual inputs, maybe string inputs?
+		if event is InputEventKey:
+			# print(event.keycode)
+			command_issued = [selected, event.keycode, null, Time.get_ticks_msec()]
+			command_list.append(command_issued)
+			# Send signal?
+			# print(event.position) # event.position doesn't exist for keycodes.
+		elif event is InputEventMouseButton:
+			# print(event.button_index) # This was 1? 1 == left click, 2 == right click
+			# print(event.position) # (35, 202)
+			command_issued = [selected, event.button_index, event.position, Time.get_ticks_msec()]
+			command_list.append(command_issued)
+			# Send signal?
+		# print(command_issued) # This works
 	
 	## This is how / where we could implement cursor animations.
 	#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:

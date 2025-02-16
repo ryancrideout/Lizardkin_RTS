@@ -29,6 +29,11 @@ func _ready():
 	add_state("dying")
 	call_deferred("set_state", states.idle)
 
+# I think we have a "process_command" function here that looks very similar
+# To the input command. 
+func process_command():
+	pass
+
 func _input(event):
 	if parent.selected and state != states.dying:
 		if Input.is_action_just_pressed("attack_move"):
