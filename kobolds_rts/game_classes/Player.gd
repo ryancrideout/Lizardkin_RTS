@@ -15,11 +15,44 @@ var selection_rectangle = RectangleShape2D.new()
 
 # This could maybe be changed later, it really isn't a player variable.
 var unit_command_modifier
+var command_issued
+var command_list = []
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
 
 var camera_adjustment = Vector2(240.0, 135.0)
+
+func _process(_some_float) -> void:
+	# Note that _physics_process() runs at a fixed rate that doesn't change, we might
+	# be interested in using that.
+	
+	# Maybe we don't do this on "process", maybe we do this on "input"
+	
+	# Need to issue commands to units.
+	# What we need:
+	# Selected Units
+	# Event Position
+	# Key captured
+	"""
+	# Maybe make this an array to make this smaller?
+	# This will also have to work for deselection.
+		# Maybe it's that units only get commands if selected, I think technically
+		# we don't have to care if a unit is selected or not.
+	var command = {
+		"units": [],
+		"position": [], # Could be null, could be setting the command
+		"input": [], # Could be key captures
+		"id": Time.get_ticks_msec(), # We need some way to identify commands, to see if they exist in the list.
+	}
+	"""
+
+	# if command != null and not in commands to issue:
+	# put it in list
+	
+	# For command in commands_to_issue:
+	#	issue commands
+	pass
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Left click functionality - select units if none selected.
@@ -70,7 +103,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_selecting:
 		if event is InputEventMouseMotion:
 			select_draw.update_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
-			
+	
+	#
+	#
+	# I think we capture the command here?
+	# Only if selected != [] though.
+	
 	## This is how / where we could implement cursor animations.
 	#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:
 		#$MoveAnimation.position = event.position
