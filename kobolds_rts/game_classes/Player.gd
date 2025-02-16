@@ -50,6 +50,10 @@ func _process(_some_float) -> void:
 	# if command != null and not in commands to issue:
 	# put it in list
 	
+	# NOTE: Make this a signal!
+	# When new element enters array, do command.
+	# https://forum.godotengine.org/t/how-to-create-custom-signals-for-when-variable-value-changes/5189
+	# emit_signal("bleh")
 	# For command in commands_to_issue:
 	#	issue commands
 	pass
