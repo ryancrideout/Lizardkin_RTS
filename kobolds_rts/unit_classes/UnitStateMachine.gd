@@ -31,55 +31,101 @@ func _ready():
 
 # I think we have a "process_command" function here that looks very similar
 # To the input command. 
-func process_command():
-	pass
-
-func _input(event):
+func process_command(command_name, command_position):
+	# NOTE: command_position can be null
 	if parent.selected and state != states.dying:
-		if Input.is_action_just_pressed("attack_move"):
-			command_modifier = CommandModifiers.ATTACK_MOVE
-		if Input.is_action_just_pressed("patrol"):
-			command_modifier = CommandModifiers.PATROL
-		if Input.is_action_just_pressed("hold"):
-			command = Commands.HOLD
-			set_state(states.idle)
-		if Input.is_action_just_pressed("stop"):
-			command = Commands.NONE
-			set_state(states.idle)
-		if Input.is_action_just_pressed("right_click"):
-			var event_position = (event.position + camera.position - camera_adjustment)
-			parent.set_movement_target(event_position)
-			set_state(states.moving)
-			match command_modifier:
-				CommandModifiers.NONE:
-					command = Commands.MOVE
-				CommandModifiers.ATTACK_MOVE:
-					command = Commands.ATTACK_MOVE
-				CommandModifiers.PATROL:
-					command = Commands.PATROL
-					parent.set_previous_movement_target(parent.position)
-			# Command has been issued, reset the command modifier
-			command_modifier = CommandModifiers.NONE
-		if Input.is_action_just_pressed("left_click"):
-			# This command should only fire off if they're in "attack move" state.
-			match command_modifier:
-				CommandModifiers.ATTACK_MOVE:
-					var event_position = (event.position + camera.position - camera_adjustment)
-					parent.set_movement_target(event_position)
-					set_state(states.moving)
-					command = Commands.ATTACK_MOVE
-					# Command has been issued, reset the command modifier
-					command_modifier = CommandModifiers.AWAITING_COMMAND
-				CommandModifiers.PATROL:
-					var event_position = (event.position + camera.position - camera_adjustment)
-					parent.set_movement_target(event_position)
-					parent.set_previous_movement_target(parent.position)
-					set_state(states.moving)
-					command = Commands.PATROL
-					# There could be an arugment to make this "AWAITING COMMAND"
-					command_modifier = CommandModifiers.NONE
-				_: # The "Default" case
-					command_modifier = CommandModifiers.NONE
+		match command_name:
+			"attack_move":
+				command_modifier = CommandModifiers.ATTACK_MOVE
+			"patrol":
+				command_modifier = CommandModifiers.PATROL
+			"hold":
+				command = Commands.HOLD
+				set_state(states.idle)
+			"stop":
+				command = Commands.NONE
+				set_state(states.idle)
+			"right_click":
+				var event_position = (command_position + camera.position - camera_adjustment)
+				parent.set_movement_target(event_position)
+				set_state(states.moving)
+				match command_modifier:
+					CommandModifiers.NONE:
+						command = Commands.MOVE
+					CommandModifiers.ATTACK_MOVE:
+						command = Commands.ATTACK_MOVE
+					CommandModifiers.PATROL:
+						command = Commands.PATROL
+						parent.set_previous_movement_target(parent.position)
+				# Command has been issued, reset the command modifier
+				command_modifier = CommandModifiers.NONE
+			"left_click":
+				# This command should only fire off if they're in "attack move" state.
+				match command_modifier:
+					CommandModifiers.ATTACK_MOVE:
+						var event_position = (command_position + camera.position - camera_adjustment)
+						parent.set_movement_target(event_position)
+						set_state(states.moving)
+						command = Commands.ATTACK_MOVE
+						# Command has been issued, reset the command modifier
+						command_modifier = CommandModifiers.AWAITING_COMMAND
+					CommandModifiers.PATROL:
+						var event_position = (command_position + camera.position - camera_adjustment)
+						parent.set_movement_target(event_position)
+						parent.set_previous_movement_target(parent.position)
+						set_state(states.moving)
+						command = Commands.PATROL
+						# There could be an arugment to make this "AWAITING COMMAND"
+						command_modifier = CommandModifiers.NONE
+					_: # The "Default" case
+						command_modifier = CommandModifiers.NONE
+
+#func _input(event):
+	#if parent.selected and state != states.dying:
+		#if Input.is_action_just_pressed("attack_move"):
+			#command_modifier = CommandModifiers.ATTACK_MOVE
+		#if Input.is_action_just_pressed("patrol"):
+			#command_modifier = CommandModifiers.PATROL
+		#if Input.is_action_just_pressed("hold"):
+			#command = Commands.HOLD
+			#set_state(states.idle)
+		#if Input.is_action_just_pressed("stop"):
+			#command = Commands.NONE
+			#set_state(states.idle)
+		#if Input.is_action_just_pressed("right_click"):
+			#var event_position = (event.position + camera.position - camera_adjustment)
+			#parent.set_movement_target(event_position)
+			#set_state(states.moving)
+			#match command_modifier:
+				#CommandModifiers.NONE:
+					#command = Commands.MOVE
+				#CommandModifiers.ATTACK_MOVE:
+					#command = Commands.ATTACK_MOVE
+				#CommandModifiers.PATROL:
+					#command = Commands.PATROL
+					#parent.set_previous_movement_target(parent.position)
+			## Command has been issued, reset the command modifier
+			#command_modifier = CommandModifiers.NONE
+		#if Input.is_action_just_pressed("left_click"):
+			## This command should only fire off if they're in "attack move" state.
+			#match command_modifier:
+				#CommandModifiers.ATTACK_MOVE:
+					#var event_position = (event.position + camera.position - camera_adjustment)
+					#parent.set_movement_target(event_position)
+					#set_state(states.moving)
+					#command = Commands.ATTACK_MOVE
+					## Command has been issued, reset the command modifier
+					#command_modifier = CommandModifiers.AWAITING_COMMAND
+				#CommandModifiers.PATROL:
+					#var event_position = (event.position + camera.position - camera_adjustment)
+					#parent.set_movement_target(event_position)
+					#parent.set_previous_movement_target(parent.position)
+					#set_state(states.moving)
+					#command = Commands.PATROL
+					## There could be an arugment to make this "AWAITING COMMAND"
+					#command_modifier = CommandModifiers.NONE
+				#_: # The "Default" case
+					#command_modifier = CommandModifiers.NONE
 
 
 func _state_logic(delta: float):

@@ -24,42 +24,27 @@ var command_list = []
 var camera_adjustment = Vector2(240.0, 135.0)
 
 func _process(_some_float) -> void:
-	# print(command_list)
+	# Issue our commands if we have them.
 	if command_list != []:
+		# Command to issue structure looks like this:
+		# [selected, "left_click", event.position, Time.get_ticks_msec()]
 		var command_to_issue = command_list.pop_front()
-		# print(command_to_issue) # This also works.
+		var units = command_to_issue[0]
+		for unit in units:
+			# Issue command here.
+			var command_name = command_to_issue[1]
+			var command_position = command_to_issue[2]
+			unit.state_machine.process_command(command_name, command_position)
+
 	# Note that _physics_process() runs at a fixed rate that doesn't change, we might
 	# be interested in using that.
 	
 	# Maybe we don't do this on "process", maybe we do this on "input"
 	
-	# Need to issue commands to units.
-	# What we need:
-	# Selected Units
-	# Event Position
-	# Key captured
-	"""
-	# Maybe make this an array to make this smaller?
-	# This will also have to work for deselection.
-		# Maybe it's that units only get commands if selected, I think technically
-		# we don't have to care if a unit is selected or not.
-	var command = {
-		"units": [],
-		"position": [], # Could be null, could be setting the command
-		"input": [], # Could be key captures
-		"id": Time.get_ticks_msec(), # We need some way to identify commands, to see if they exist in the list.
-	}
-	"""
-
-	# if command != null and not in commands to issue:
-	# put it in list
-	
-	# NOTE: Make this a signal!
+	# NOTE: Make this a signal! ...maybe?
 	# When new element enters array, do command.
 	# https://forum.godotengine.org/t/how-to-create-custom-signals-for-when-variable-value-changes/5189
 	# emit_signal("bleh")
-	# For command in commands_to_issue:
-	#	issue commands
 	
 	# We might need to have a function where weakref_selected gets updated based on selection,
 	# Or we need to pass that as a multiplayer variable.
@@ -124,16 +109,30 @@ func _unhandled_input(event: InputEvent) -> void:
 	if selected != [] and event is not InputEventMouseMotion:
 		# TODO: Translate the codes to actual inputs, maybe string inputs?
 		if event is InputEventKey:
-			# print(event.keycode)
-			command_issued = [selected, event.keycode, null, Time.get_ticks_msec()]
-			command_list.append(command_issued)
+			match event.keycode:
+				KEY_A:
+					command_issued = [selected, "attack_move", null, Time.get_ticks_msec()]
+					command_list.append(command_issued)
+				KEY_P:
+					command_issued = [selected, "patrol", null, Time.get_ticks_msec()]
+					command_list.append(command_issued)
+				KEY_H:
+					command_issued = [selected, "hold", null, Time.get_ticks_msec()]
+					command_list.append(command_issued)
+				KEY_S:
+					command_issued = [selected, "stop", null, Time.get_ticks_msec()]
+					command_list.append(command_issued)
 			# Send signal?
-			# print(event.position) # event.position doesn't exist for keycodes.
+
 		elif event is InputEventMouseButton:
-			# print(event.button_index) # This was 1? 1 == left click, 2 == right click
-			# print(event.position) # (35, 202)
-			command_issued = [selected, event.button_index, event.position, Time.get_ticks_msec()]
-			command_list.append(command_issued)
+			match event.button_index:
+				MOUSE_BUTTON_LEFT:
+					command_issued = [selected, "left_click", event.position, Time.get_ticks_msec()]
+					command_list.append(command_issued)
+				MOUSE_BUTTON_RIGHT:
+					command_issued = [selected, "right_click", event.position, Time.get_ticks_msec()]
+					command_list.append(command_issued)
+		
 			# Send signal?
 		# print(command_issued) # This works
 	

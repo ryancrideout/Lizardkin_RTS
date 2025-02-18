@@ -71,7 +71,9 @@ func select():
 	
 func deselect():
 	selected = false
-	active_commander = null
+	# We could issue a patrol command and then left click, I don't know if we want to set this
+	# to null.
+	# active_commander = null
 	$Selected.visible = false
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 9
@@ -111,6 +113,8 @@ func set_movement_target(target):
 	stop_timer.stop()
 	# This might need to be changed so that we look at the "movement queue" instead, and 
 	# when a unit in that group reaches the destination, then we're good. 
+	# NOTE: This might need to be changed, I don't know how well this will play with the 
+	#		Patrol command
 	movement_group = active_commander.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
