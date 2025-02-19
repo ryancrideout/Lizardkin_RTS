@@ -34,6 +34,8 @@ func _process(_some_float) -> void:
 			# Issue command here.
 			var command_name = command_to_issue[1]
 			var command_position = command_to_issue[2]
+			# Maybe here we handle shift commands?
+			# No, I don't think so because we need to overwrite it if we need to.
 			unit.state_machine.process_command(command_name, command_position)
 
 	# Note that _physics_process() runs at a fixed rate that doesn't change, we might
@@ -134,7 +136,30 @@ func _unhandled_input(event: InputEvent) -> void:
 					command_list.append(command_issued)
 		
 			# Send signal?
-		# print(command_issued) # This works
+		# So the trick with the shift key is:
+		# It automatically starts as soon as the first command is issued.
+		
+		# It displays flags as a waypoint marker
+		
+		# Only when the commands are complete does the next one start.
+		
+		# In every other scenario, issuing a new command overwrites the old one.
+		
+		# Note that we hold down shift to issue commands, but when we release we wait 
+		# For said commands to finish.
+		
+		# Shift should work with every other command. (Move, attack move, etc.)
+		
+		# I think if we press shift, then commands will have an extra field of "shift"
+		# And then we have to listen for a signal for when the command is complete before
+		# we release the next command.
+		
+		# Maybe the shift command is an array of arrays?
+		
+		# I think units need a current command, so then that way they can execute it
+		# and if it's a shift command, then they can work on it until complete.
+		
+		# So we need to send signals when the command is completed.
 	
 	## This is how / where we could implement cursor animations.
 	#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:

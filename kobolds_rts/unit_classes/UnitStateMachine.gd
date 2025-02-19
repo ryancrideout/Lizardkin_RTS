@@ -3,6 +3,7 @@ extends StateMachine
 @onready var camera = get_node("/root/Game").find_child("Camera2D")
 
 var camera_adjustment = Vector2(240.0, 135.0)
+var current_command
 
 enum Commands {
 	NONE,
@@ -34,6 +35,16 @@ func _ready():
 func process_command(command_name, command_position):
 	# NOTE: command_position can be null
 	if parent.selected and state != states.dying:
+		# Is THIS where we can save the current command?
+		current_command = [command_name, command_position]
+		# If list:
+			# while not empty
+			# pop command
+			# wait until signal (await signal - https://gdscript.com/solutions/coroutines-and-yield/)
+			# continue
+
+		# I think we do a while loop - while list not empty, call process command.
+		# When we get the signal, pop from the front, call process_command.
 		match command_name:
 			"attack_move":
 				command_modifier = CommandModifiers.ATTACK_MOVE
@@ -214,6 +225,7 @@ func _get_transition(_delta):
 				else:
 					parent.movement_target = parent.position
 					set_state(states.idle)
+					# Send a signal here?
 					command = Commands.NONE
 		states.engaging:
 			if parent.closest_enemy_within_range() != null:
