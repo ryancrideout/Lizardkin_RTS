@@ -103,12 +103,32 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_selecting:
 		if event is InputEventMouseMotion:
 			select_draw.update_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
-	
+
+	#
+	# Handle Shift Logic here.
+	# if selected != [] and Input.is_action_just_pressed("shift"):
+	var command_name_list = []
+	var command_position_list = []
+	if selected != [] and Input.is_action_pressed("shift"):
+		# Make this a function, "handle shift pressed"
+		# Also fudge I gotta draw the lines.
+		print("Shoryuken!")
+		
+	# Excellent, this works. The second half of the shift logic.
+	if selected != [] and Input.is_action_just_released("shift"):
+		# MAke this a function, "handle shift released"
+		print("YA HA!")
+		command_issued = [selected, command_name_list, command_position_list, Time.get_ticks_msec()]
+		command_list.append(command_issued)
+		# Reset the command_name_list and command_position_list
+		command_name_list.clear()
+		command_position_list.clear()
+		
 	#
 	#
 	# I think we capture the command here?
 	# Only if selected != [] though.
-	if selected != [] and event is not InputEventMouseMotion:
+	if selected != [] and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
 		# TODO: Translate the codes to actual inputs, maybe string inputs?
 		if event is InputEventKey:
 			match event.keycode:

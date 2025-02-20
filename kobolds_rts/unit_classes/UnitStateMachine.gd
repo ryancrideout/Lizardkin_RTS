@@ -37,6 +37,8 @@ func process_command(command_name, command_position):
 	if parent.selected and state != states.dying:
 		# Is THIS where we can save the current command?
 		current_command = [command_name, command_position]
+		if type_string(typeof(command_name)) == "Array":
+			pass
 		# If list:
 			# while not empty
 			# pop command
