@@ -36,8 +36,10 @@ func _ready():
 func process_command(command_name, command_position):
 	# NOTE: command_position can be null
 	if parent.selected and state != states.dying:
-		# Is THIS where we can save the current command?
 		current_command = [command_name, command_position]
+		# Essentially, if we're working with a shift command, perform the commands one by one.
+		# TODO: Make sure issuing a new command overwrites the shift command. 
+		#       I think that's solveable with just an if - else block.
 		if type_string(typeof(command_name)) == "Array":
 			while command_name.size() != 0:
 				var command_name_element = command_name.pop_front()
@@ -45,15 +47,7 @@ func process_command(command_name, command_position):
 				process_command(command_name_element, command_position_element)
 				await Signal(self, "command_completed")
 				
-				
-		# If list:
-			# while not empty
-			# pop command
-			# wait until signal (await signal - https://gdscript.com/solutions/coroutines-and-yield/)
-			# continue
-
-		# I think we do a while loop - while list not empty, call process command.
-		# When we get the signal, pop from the front, call process_command.
+		# If we're not working with a shift command, proceed as normal.
 		match command_name:
 			"attack_move":
 				command_modifier = CommandModifiers.ATTACK_MOVE
@@ -234,10 +228,9 @@ func _get_transition(_delta):
 				else:
 					parent.movement_target = parent.position
 					set_state(states.idle)
-					# Send a signal here?
-					command_completed.emit()
-					# print("signal emitted") # Seems to work
 					command = Commands.NONE
+					# Send a signal that the command has completed.
+					command_completed.emit()
 		states.engaging:
 			if parent.closest_enemy_within_range() != null:
 				parent.attack_target = weakref(parent.closest_enemy())
@@ -249,7 +242,6 @@ func _get_transition(_delta):
 				parent.attack_target = null
 		states.attacking:
 			if parent.attack_target.get_ref().is_dying():
-				# if !parent.attack_target.get_ref():
 				set_state(states.idle)
 				parent.attack_target = null
 		states.dying:
