@@ -4,6 +4,7 @@ extends StateMachine
 
 var camera_adjustment = Vector2(240.0, 135.0)
 var current_command
+signal command_completed
 
 enum Commands {
 	NONE,
@@ -38,7 +39,13 @@ func process_command(command_name, command_position):
 		# Is THIS where we can save the current command?
 		current_command = [command_name, command_position]
 		if type_string(typeof(command_name)) == "Array":
-			pass
+			while command_name.size() != 0:
+				var command_name_element = command_name.pop_front()
+				var command_position_element = command_position.pop_front()
+				process_command(command_name_element, command_position_element)
+				await Signal(self, "command_completed")
+				
+				
 		# If list:
 			# while not empty
 			# pop command
@@ -228,6 +235,8 @@ func _get_transition(_delta):
 					parent.movement_target = parent.position
 					set_state(states.idle)
 					# Send a signal here?
+					command_completed.emit()
+					# print("signal emitted") # Seems to work
 					command = Commands.NONE
 		states.engaging:
 			if parent.closest_enemy_within_range() != null:

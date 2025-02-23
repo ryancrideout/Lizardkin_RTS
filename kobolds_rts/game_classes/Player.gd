@@ -9,6 +9,8 @@ var player_color = "orange"
 var selected = []
 var weakref_selected = []
 var selected_areas = []
+var command_name_list = []
+var command_position_list = []
 var is_selecting = false
 var selection_start = Vector2.ZERO
 var selection_rectangle = RectangleShape2D.new()
@@ -107,24 +109,43 @@ func _unhandled_input(event: InputEvent) -> void:
 	#
 	# Handle Shift Logic here.
 	# if selected != [] and Input.is_action_just_pressed("shift"):
-	var command_name_list = []
-	var command_position_list = []
 	if selected != [] and Input.is_action_pressed("shift"):
 		# Make this a function, "handle shift pressed"
 		# Also fudge I gotta draw the lines.
-		print("Shoryuken!")
+		# print("Shoryuken!")
+		if event is InputEventKey:
+			match event.keycode:
+				KEY_A:
+					command_name_list.append("attack_move")
+					command_position_list.append(null)
+				KEY_P:
+					command_name_list.append("patrol")
+					command_position_list.append(null)
+				KEY_H:
+					command_name_list.append("hold")
+					command_position_list.append(null)
+				KEY_S:
+					command_name_list.append("stop")
+					command_position_list.append(null)
+
+		elif event is InputEventMouseButton:
+			match event.button_index:
+				MOUSE_BUTTON_LEFT:
+					command_name_list.append("left_click")
+					command_position_list.append(event.position)
+				MOUSE_BUTTON_RIGHT:
+					command_name_list.append("right_click")
+					command_position_list.append(event.position)
 		
 	# Excellent, this works. The second half of the shift logic.
 	if selected != [] and Input.is_action_just_released("shift"):
-		# MAke this a function, "handle shift released"
-		print("YA HA!")
-		command_issued = [selected, command_name_list, command_position_list, Time.get_ticks_msec()]
+		# Make this a function, "handle shift released"
+		command_issued = [selected, command_name_list.duplicate(), command_position_list.duplicate(), Time.get_ticks_msec()]
 		command_list.append(command_issued)
 		# Reset the command_name_list and command_position_list
 		command_name_list.clear()
 		command_position_list.clear()
 		
-	#
 	#
 	# I think we capture the command here?
 	# Only if selected != [] though.
@@ -185,6 +206,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:
 		#$MoveAnimation.position = event.position
 		#$MoveAnimation.frame = 0
+
 
 func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
