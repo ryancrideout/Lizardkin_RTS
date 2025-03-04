@@ -39,6 +39,9 @@ func _process(_some_float) -> void:
 			var is_shift_command = false
 			if type_string(typeof(command_name)) == "Array":
 				is_shift_command = true
+				# New shift command, clear out the old shift command.
+				unit.command_name_list.clear()
+				unit.command_position_list.clear()
 			unit.state_machine.process_command(command_name, command_position, is_shift_command)
 
 func _unhandled_input(event: InputEvent) -> void:
