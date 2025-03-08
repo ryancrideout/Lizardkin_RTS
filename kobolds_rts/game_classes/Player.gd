@@ -19,6 +19,7 @@ var selection_rectangle = RectangleShape2D.new()
 var unit_command_modifier
 var command_issued
 var command_list = []
+var previous_mouse_location = null
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
@@ -40,8 +41,8 @@ func _process(_some_float) -> void:
 			if type_string(typeof(command_name)) == "Array":
 				is_shift_command = true
 				# New shift command, clear out the old shift command.
-				unit.command_name_list.clear()
-				unit.command_position_list.clear()
+				unit.state_machine.command_name_list.clear()
+				unit.state_machine.command_position_list.clear()
 			unit.state_machine.process_command(command_name, command_position, is_shift_command)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -55,7 +56,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			selection_start = (event.position + camera.position - camera_adjustment)
 		elif is_selecting:
 			is_selecting = false
-			select_draw.update_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
+			select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
 			# Ending point of the rectangle selection
 			var selection_end = (event.position + camera.position - camera_adjustment)
 			# Extents means distance from the middle of the rectangle.
@@ -92,7 +93,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 	if is_selecting:
 		if event is InputEventMouseMotion:
-			select_draw.update_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
+			select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
 
 	# Handle Shift Logic here. When we first press shift, collect commands.
 	if selected != [] and Input.is_action_pressed("shift"):
@@ -111,16 +112,28 @@ func _unhandled_input(event: InputEvent) -> void:
 					command_name_list.append("stop")
 					command_position_list.append(null)
 		elif event is InputEventMouseButton:
+			# Do we draw lines here based on event.position?
+			# Need to do a for loop of the units, and then the previous command.
+			if previous_mouse_location == null:
+				for unit in selected:
+					select_draw.draw_shift_line(unit.position, event.position)
+			else:
+				select_draw.draw_shift_line(previous_mouse_location, event.position)
 			match event.button_index:
 				MOUSE_BUTTON_LEFT:
 					command_name_list.append("left_click")
 					command_position_list.append(event.position)
+					previous_mouse_location = event.position
 				MOUSE_BUTTON_RIGHT:
 					command_name_list.append("right_click")
 					command_position_list.append(event.position)
+					previous_mouse_location = event.position
 		
 	# The second half of the shift logic. When we release the shift key, send off commands.
 	if selected != [] and Input.is_action_just_released("shift"):
+		# Clear the canvas of the shift lines, and clean up previous variables.
+		previous_mouse_location = null
+		select_draw.clear_canvas()
 		command_issued = [selected, command_name_list.duplicate(), command_position_list.duplicate(), Time.get_ticks_msec()]
 		command_list.append(command_issued)
 		# Reset the command_name_list and command_position_list
