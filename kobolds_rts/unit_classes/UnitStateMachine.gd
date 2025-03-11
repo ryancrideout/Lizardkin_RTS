@@ -4,6 +4,8 @@ extends StateMachine
 
 var camera_adjustment = Vector2(240.0, 135.0)
 var current_command
+var command_name_list = []
+var command_position_list = []
 signal command_completed
 
 enum Commands {
@@ -33,72 +35,81 @@ func _ready():
 
 # I think we have a "process_command" function here that looks very similar
 # To the input command. 
-func process_command(command_name, command_position):
+func process_command(command_name, command_position, is_shift_command):
+	# If NOT a shift command, clear the shift queue - 
+	if !is_shift_command:
+		command_name_list.clear()
+		command_position_list.clear()
 	# NOTE: command_position can be null
 	if parent.selected and state != states.dying:
-		# Is THIS where we can save the current command?
 		current_command = [command_name, command_position]
+		# print(current_command)
+		# Essentially, if we're working with a shift command, perform the commands one by one.
+		# TODO: Make sure issuing a new command overwrites the shift command. 
+		#       I think that's solveable with just an if - else block.
 		if type_string(typeof(command_name)) == "Array":
-			while command_name.size() != 0:
-				var command_name_element = command_name.pop_front()
-				var command_position_element = command_position.pop_front()
-				process_command(command_name_element, command_position_element)
+			command_name_list = command_name
+			command_position_list = command_position
+			while command_name_list.size() != 0:
+				# Maybe make the commands global variables? Hrrm...
+				var command_name_element = command_name_list.pop_front()
+				var command_position_element = command_position_list.pop_front()
+				# I think this keeps firing even when we get new commands.
+				# Okay the right click command is acting weird.
+				# Okay I think new commands get sandwiched in-between the existing 
+				# shift commands. Or like, maybe it takes precedent and then resumes it.
+				# Hmm...
+				process_command(command_name_element, command_position_element, true)
 				await Signal(self, "command_completed")
+				# print("SHIFT COMMAND COMPLETE") # This works!
 				
-				
-		# If list:
-			# while not empty
-			# pop command
-			# wait until signal (await signal - https://gdscript.com/solutions/coroutines-and-yield/)
-			# continue
-
-		# I think we do a while loop - while list not empty, call process command.
-		# When we get the signal, pop from the front, call process_command.
-		match command_name:
-			"attack_move":
-				command_modifier = CommandModifiers.ATTACK_MOVE
-			"patrol":
-				command_modifier = CommandModifiers.PATROL
-			"hold":
-				command = Commands.HOLD
-				set_state(states.idle)
-			"stop":
-				command = Commands.NONE
-				set_state(states.idle)
-			"right_click":
-				var event_position = (command_position + camera.position - camera_adjustment)
-				parent.set_movement_target(event_position)
-				set_state(states.moving)
-				match command_modifier:
-					CommandModifiers.NONE:
-						command = Commands.MOVE
-					CommandModifiers.ATTACK_MOVE:
-						command = Commands.ATTACK_MOVE
-					CommandModifiers.PATROL:
-						command = Commands.PATROL
-						parent.set_previous_movement_target(parent.position)
-				# Command has been issued, reset the command modifier
-				command_modifier = CommandModifiers.NONE
-			"left_click":
-				# This command should only fire off if they're in "attack move" state.
-				match command_modifier:
-					CommandModifiers.ATTACK_MOVE:
-						var event_position = (command_position + camera.position - camera_adjustment)
-						parent.set_movement_target(event_position)
-						set_state(states.moving)
-						command = Commands.ATTACK_MOVE
-						# Command has been issued, reset the command modifier
-						command_modifier = CommandModifiers.AWAITING_COMMAND
-					CommandModifiers.PATROL:
-						var event_position = (command_position + camera.position - camera_adjustment)
-						parent.set_movement_target(event_position)
-						parent.set_previous_movement_target(parent.position)
-						set_state(states.moving)
-						command = Commands.PATROL
-						# There could be an arugment to make this "AWAITING COMMAND"
-						command_modifier = CommandModifiers.NONE
-					_: # The "Default" case
-						command_modifier = CommandModifiers.NONE
+		else:
+			# If we're not working with a shift command, proceed as normal.
+			match command_name:
+				"attack_move":
+					command_modifier = CommandModifiers.ATTACK_MOVE
+				"patrol":
+					command_modifier = CommandModifiers.PATROL
+				"hold":
+					command = Commands.HOLD
+					set_state(states.idle)
+				"stop":
+					command = Commands.NONE
+					set_state(states.idle)
+				"right_click":
+					var event_position = (command_position + camera.position - camera_adjustment)
+					parent.set_movement_target(event_position)
+					set_state(states.moving)
+					match command_modifier:
+						CommandModifiers.NONE:
+							command = Commands.MOVE
+						CommandModifiers.ATTACK_MOVE:
+							command = Commands.ATTACK_MOVE
+						CommandModifiers.PATROL:
+							command = Commands.PATROL
+							parent.set_previous_movement_target(parent.position)
+					# Command has been issued, reset the command modifier
+					command_modifier = CommandModifiers.NONE
+				"left_click":
+					# This command should only fire off if they're in "attack move" state.
+					match command_modifier:
+						CommandModifiers.ATTACK_MOVE:
+							var event_position = (command_position + camera.position - camera_adjustment)
+							parent.set_movement_target(event_position)
+							set_state(states.moving)
+							command = Commands.ATTACK_MOVE
+							# Command has been issued, reset the command modifier
+							command_modifier = CommandModifiers.AWAITING_COMMAND
+						CommandModifiers.PATROL:
+							var event_position = (command_position + camera.position - camera_adjustment)
+							parent.set_movement_target(event_position)
+							parent.set_previous_movement_target(parent.position)
+							set_state(states.moving)
+							command = Commands.PATROL
+							# There could be an arugment to make this "AWAITING COMMAND"
+							command_modifier = CommandModifiers.NONE
+						_: # The "Default" case
+							command_modifier = CommandModifiers.NONE
 
 #func _input(event):
 	#if parent.selected and state != states.dying:
@@ -234,10 +245,9 @@ func _get_transition(_delta):
 				else:
 					parent.movement_target = parent.position
 					set_state(states.idle)
-					# Send a signal here?
-					command_completed.emit()
-					# print("signal emitted") # Seems to work
 					command = Commands.NONE
+					# Send a signal that the command has completed.
+					command_completed.emit()
 		states.engaging:
 			if parent.closest_enemy_within_range() != null:
 				parent.attack_target = weakref(parent.closest_enemy())
@@ -249,7 +259,6 @@ func _get_transition(_delta):
 				parent.attack_target = null
 		states.attacking:
 			if parent.attack_target.get_ref().is_dying():
-				# if !parent.attack_target.get_ref():
 				set_state(states.idle)
 				parent.attack_target = null
 		states.dying:
