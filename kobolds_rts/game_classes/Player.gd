@@ -116,9 +116,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Need to do a for loop of the units, and then the previous command.
 			if previous_mouse_location == null:
 				for unit in selected:
-					select_draw.draw_shift_line(unit.position, event.position)
+					select_draw.queue_shift_line(unit.position, event.position)
+					select_draw.draw_shift_lines()
 			else:
-				select_draw.draw_shift_line(previous_mouse_location, event.position)
+				select_draw.queue_shift_line(previous_mouse_location, event.position)
+				select_draw.draw_shift_lines()
 			match event.button_index:
 				MOUSE_BUTTON_LEFT:
 					command_name_list.append("left_click")
