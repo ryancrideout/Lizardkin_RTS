@@ -43,28 +43,19 @@ func process_command(command_name, command_position, is_shift_command):
 	# NOTE: command_position can be null
 	if parent.selected and state != states.dying:
 		current_command = [command_name, command_position]
-		# print(current_command)
 		# Essentially, if we're working with a shift command, perform the commands one by one.
-		# TODO: Make sure issuing a new command overwrites the shift command. 
-		#       I think that's solveable with just an if - else block.
 		if type_string(typeof(command_name)) == "Array":
 			command_name_list = command_name
 			command_position_list = command_position
+			# Handle our shift commands, keep going until they're completed.
 			while command_name_list.size() != 0:
-				# Maybe make the commands global variables? Hrrm...
 				var command_name_element = command_name_list.pop_front()
 				var command_position_element = command_position_list.pop_front()
-				# I think this keeps firing even when we get new commands.
-				# Okay the right click command is acting weird.
-				# Okay I think new commands get sandwiched in-between the existing 
-				# shift commands. Or like, maybe it takes precedent and then resumes it.
-				# Hmm...
 				process_command(command_name_element, command_position_element, true)
 				await Signal(self, "command_completed")
-				# print("SHIFT COMMAND COMPLETE") # This works!
-				
+		
+		# If we're not working with a shift command, proceed as normal.
 		else:
-			# If we're not working with a shift command, proceed as normal.
 			match command_name:
 				"attack_move":
 					command_modifier = CommandModifiers.ATTACK_MOVE
@@ -268,6 +259,7 @@ func died():
 	set_state(states.dying)
 
 func _on_StopTimer_timeout():
+	# We're going to need more logic to handle shift commands.
 	if state != states.dying:
 		set_state(states.idle)
 		parent.movement_target = parent.position

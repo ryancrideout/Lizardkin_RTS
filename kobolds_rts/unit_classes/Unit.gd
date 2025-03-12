@@ -56,13 +56,6 @@ func _ready() -> void:
 func set_unit_owner(player_node):
 	unit_owner = player_node
 
-# Note - this is NOT deprecated.
-func move_to_target(_delta: float, target_position: Vector2):
-	velocity = Vector2.ZERO
-	# Calculate the velocity to target, if applicible.
-	velocity = position.direction_to(target_position) * movement_speed
-	move_with_avoidance()
-
 func select():
 	selected = true
 	$Selected.visible = true
@@ -78,19 +71,23 @@ func deselect():
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 9
 
+# Note - this is NOT deprecated.
+func move_to_target(_delta: float, target_position: Vector2):
+	velocity = Vector2.ZERO
+	# Calculate the velocity to target, if applicible.
+	velocity = position.direction_to(target_position) * movement_speed
+	move_with_avoidance()
+
 func move_along_path(_delta):
 	if !navigation_agent.is_navigation_finished():
 		var next_path_position = navigation_agent.get_next_path_position()
-		# This isn't used?
-		# var distance_to_next_point = position.distance_to(next_path_position)
-		# if distance_to_next_point < lag_reset_threshold:
 		velocity = position.direction_to(next_path_position) * movement_speed
 		# Needs to be looked at, but I think the idea is here.
 		#if get_slide_collision_count() and stop_timer.is_stopped():
 			#stop_timer.start()
-		# move_and_slide()
 		move_with_avoidance()
 		check_for_colliders_reaching_target()
+		# New function - check_for_movement_progress()
 
 # This could possibly go inside the State Machine?
 func check_for_colliders_reaching_target():
@@ -115,9 +112,19 @@ func set_movement_target(target):
 	# when a unit in that group reaches the destination, then we're good. 
 	# NOTE: This might need to be changed, I don't know how well this will play with the 
 	#		Patrol command
+	# NOTE: We'll probably add flocking behaviour here?
 	movement_group = active_commander.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
+	
+# Does this need "target" to be passed in?
+func move_with_avoidance():
+	rays.rotation = velocity.angle()
+	if _obstacle_ahead():
+		var viable_ray = _get_viable_ray()
+		if viable_ray:
+			velocity = Vector2.RIGHT.rotated(rays.rotation + viable_ray.rotation) * movement_speed
+	move_and_slide()
 	
 func set_previous_movement_target(target):
 	previous_movement_target = target
@@ -170,15 +177,6 @@ func is_alive() -> bool:
 		return false
 	else:
 		return true
-
-# Does this need "target" to be passed in?
-func move_with_avoidance():
-	rays.rotation = velocity.angle()
-	if _obstacle_ahead():
-		var viable_ray = _get_viable_ray()
-		if viable_ray:
-			velocity = Vector2.RIGHT.rotated(rays.rotation + viable_ray.rotation) * movement_speed
-	move_and_slide()
 
 func _obstacle_ahead() -> bool:
 	return ray_front.is_colliding()
