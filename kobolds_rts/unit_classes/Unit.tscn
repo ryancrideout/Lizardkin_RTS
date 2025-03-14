@@ -34,6 +34,9 @@ shape = SubResource("RectangleShape2D_imqu3")
 [node name="StopTimer" type="Timer" parent="."]
 wait_time = 4.0
 
+[node name="CommandTimer" type="Timer" parent="."]
+wait_time = 2.0
+
 [node name="UnitStateMachine" parent="." instance=ExtResource("2_tcpql")]
 
 [node name="HealthComponent" parent="." instance=ExtResource("3_koxk3")]
@@ -75,5 +78,6 @@ target_position = Vector2(40, 0)
 collision_mask = 2
 
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]
+[connection signal="timeout" from="CommandTimer" to="UnitStateMachine" method="_on_CommandTimer_timeout"]
 [connection signal="body_entered" from="VisionRange" to="." method="_on_VisionRange_body_entered"]
 [connection signal="body_exited" from="VisionRange" to="." method="_on_VisionRange_body_exited"]

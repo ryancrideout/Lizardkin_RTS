@@ -265,6 +265,18 @@ func _on_StopTimer_timeout():
 		parent.movement_target = parent.position
 		command = Commands.NONE
 
+# Timer signal that runs when it has been determined that a command should clock out.
+func _on_CommandTimer_timeout() -> void:
+	if state != states.dying:
+		# If the array isn't empty, we're working with a shift command and want to move 
+		# onto the next command.
+		if command_name_list.size() != 0:
+			command_completed.emit()
+		else:
+			set_state(states.idle)
+			parent.movement_target = parent.position
+			command = Commands.NONE
+
 func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:
 		states.attacking:

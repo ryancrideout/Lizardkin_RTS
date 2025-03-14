@@ -144,6 +144,9 @@ shape = SubResource("RectangleShape2D_8i2r0")
 [node name="StopTimer" type="Timer" parent="."]
 wait_time = 3.0
 
+[node name="CommandTimer" type="Timer" parent="."]
+wait_time = 2.0
+
 [node name="UnitStateMachine" parent="." instance=ExtResource("4_ixvd3")]
 
 [node name="HealthComponent" parent="." instance=ExtResource("5_nuyb3")]
@@ -189,5 +192,6 @@ collision_mask = 2
 
 [connection signal="animation_finished" from="AnimationPlayer" to="UnitStateMachine" method="_on_AnimationPlayer_animation_finished"]
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]
+[connection signal="timeout" from="CommandTimer" to="UnitStateMachine" method="_on_CommandTimer_timeout"]
 [connection signal="body_entered" from="VisionRange" to="." method="_on_VisionRange_body_entered"]
 [connection signal="body_exited" from="VisionRange" to="." method="_on_VisionRange_body_exited"]

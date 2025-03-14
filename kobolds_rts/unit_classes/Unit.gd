@@ -25,6 +25,7 @@ var damage = 12
 var possible_targets = []
 
 @onready var stop_timer = $StopTimer
+@onready var command_timer = $CommandTimer
 @onready var sprite = $Sprite2D
 @onready var animation_player = $AnimationPlayer
 @onready var state_machine = $UnitStateMachine
@@ -78,7 +79,7 @@ func move_to_target(_delta: float, target_position: Vector2):
 	velocity = position.direction_to(target_position) * movement_speed
 	move_with_avoidance()
 
-func move_along_path(_delta):
+func move_along_path(delta):
 	if !navigation_agent.is_navigation_finished():
 		var next_path_position = navigation_agent.get_next_path_position()
 		velocity = position.direction_to(next_path_position) * movement_speed
@@ -87,10 +88,29 @@ func move_along_path(_delta):
 			#stop_timer.start()
 		move_with_avoidance()
 		check_for_colliders_reaching_target()
-		# New function - check_for_movement_progress()
+		check_for_movement_progress(delta)
+
+func check_for_movement_progress(delta: float):
+	# movement_threshold
+	if (state_machine.state == state_machine.states.moving or 
+		state_machine.state == state_machine.states.engaging):
+		# movement_speed
+		if command_timer.is_stopped():
+			if velocity == Vector2.ZERO:
+				# This could work for now.
+				# Could do abs(vector.x) + abs(vector.y) < movement_threshold?
+				command_timer.start()
+		pass
+
+	# Okay so if we're moving or engaging...
+	# add_state("moving")
+	# add_state("engaging")
+	# velocity < movement_thresold, start timer?
+	pass
 
 # This could possibly go inside the State Machine?
 func check_for_colliders_reaching_target():
+	# TODO: Change this to be compatible with shift commands.
 	if stop_timer.is_stopped():
 		# Might be better to do a check to see what the final position is, and if far enough away, 
 		# Try to get closer.
