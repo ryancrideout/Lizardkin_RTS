@@ -47,6 +47,8 @@ https://www.youtube.com/watch?v=yT22SXYpoYM - Video Tutorial - Avoidance Layers
 Boids:
 https://www.youtube.com/watch?v=oFnIlNW_p10
 https://github.com/sergioabreu-g/boids/tree/main
+https://godotengine.org/asset-library/asset/488
+https://godotengine.org/asset-library/asset/3284
 
 Godot Tilemap Tutorial:
 https://www.youtube.com/watch?v=ZutpG0_CYrQ
