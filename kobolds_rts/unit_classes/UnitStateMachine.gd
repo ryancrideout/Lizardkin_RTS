@@ -43,28 +43,19 @@ func process_command(command_name, command_position, is_shift_command):
 	# NOTE: command_position can be null
 	if parent.selected and state != states.dying:
 		current_command = [command_name, command_position]
-		# print(current_command)
 		# Essentially, if we're working with a shift command, perform the commands one by one.
-		# TODO: Make sure issuing a new command overwrites the shift command. 
-		#       I think that's solveable with just an if - else block.
 		if type_string(typeof(command_name)) == "Array":
 			command_name_list = command_name
 			command_position_list = command_position
+			# Handle our shift commands, keep going until they're completed.
 			while command_name_list.size() != 0:
-				# Maybe make the commands global variables? Hrrm...
 				var command_name_element = command_name_list.pop_front()
 				var command_position_element = command_position_list.pop_front()
-				# I think this keeps firing even when we get new commands.
-				# Okay the right click command is acting weird.
-				# Okay I think new commands get sandwiched in-between the existing 
-				# shift commands. Or like, maybe it takes precedent and then resumes it.
-				# Hmm...
 				process_command(command_name_element, command_position_element, true)
 				await Signal(self, "command_completed")
-				# print("SHIFT COMMAND COMPLETE") # This works!
-				
+		
+		# If we're not working with a shift command, proceed as normal.
 		else:
-			# If we're not working with a shift command, proceed as normal.
 			match command_name:
 				"attack_move":
 					command_modifier = CommandModifiers.ATTACK_MOVE
@@ -204,6 +195,9 @@ func _enter_state(new_state, _previous_state):
 		parent.set_collision_layer_value(2, true)
 	if [states.moving, states.engaging].has(new_state):
 		parent.set_collision_layer_value(2, false)
+	if [states.idle, states.attacking, states.dying].has(new_state):
+		# Stop movement command timer as we're no longer in a movement command.
+		parent.movement_command_timer.stop()
 
 func _get_transition(_delta):
 	match state:
@@ -268,10 +262,32 @@ func died():
 	set_state(states.dying)
 
 func _on_StopTimer_timeout():
+	# We're going to need more logic to handle shift commands.
 	if state != states.dying:
 		set_state(states.idle)
 		parent.movement_target = parent.position
 		command = Commands.NONE
+
+# Timer signal that runs when it has been determined that a command should clock out.
+func _on_MovementCommandTimer_timeout() -> void:
+	if state != states.dying:
+		if parent.previous_distance_to_target != null:
+			var current_distance_to_target = parent.position.distance_to(parent.movement_target)
+			if abs(current_distance_to_target - parent.previous_distance_to_target) < parent.movement_threshold:
+				# If the array isn't empty, we're working with a shift command and want to move 
+				# onto the next command.
+				if command_name_list.size() != 0:
+					command_completed.emit()
+				# In this case, array is empty so we DON'T have a shift command, it's regular.
+				else:
+					set_state(states.idle)
+					parent.movement_target = parent.position
+					command = Commands.NONE
+				# Clear this value in order to sanitize it.
+				# parent.previous_distance_to_target = null
+			else:
+				# Reset the previous position.
+				parent.previous_distance_to_target = parent.position.distance_to(parent.movement_target)
 
 func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:

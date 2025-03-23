@@ -15,6 +15,7 @@ var movement_target = Vector2.ZERO
 var previous_movement_target = Vector2.ZERO
 var movement_speed = 100
 var target_max = 6.0 # How far away we stop from the target
+var previous_distance_to_target
 const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
 var movement_group = []
 
@@ -25,6 +26,7 @@ var damage = 12
 var possible_targets = []
 
 @onready var stop_timer = $StopTimer
+@onready var movement_command_timer = $MovementCommandTimer
 @onready var sprite = $Sprite2D
 @onready var animation_player = $AnimationPlayer
 @onready var state_machine = $UnitStateMachine
@@ -56,13 +58,6 @@ func _ready() -> void:
 func set_unit_owner(player_node):
 	unit_owner = player_node
 
-# Note - this is NOT deprecated.
-func move_to_target(_delta: float, target_position: Vector2):
-	velocity = Vector2.ZERO
-	# Calculate the velocity to target, if applicible.
-	velocity = position.direction_to(target_position) * movement_speed
-	move_with_avoidance()
-
 func select():
 	selected = true
 	$Selected.visible = true
@@ -78,22 +73,42 @@ func deselect():
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 9
 
-func move_along_path(_delta):
+# Note - this is NOT deprecated.
+func move_to_target(_delta: float, target_position: Vector2):
+	velocity = Vector2.ZERO
+	# Calculate the velocity to target, if applicible.
+	velocity = position.direction_to(target_position) * movement_speed
+	move_with_avoidance()
+
+func move_along_path(delta):
 	if !navigation_agent.is_navigation_finished():
 		var next_path_position = navigation_agent.get_next_path_position()
-		# This isn't used?
-		# var distance_to_next_point = position.distance_to(next_path_position)
-		# if distance_to_next_point < lag_reset_threshold:
 		velocity = position.direction_to(next_path_position) * movement_speed
 		# Needs to be looked at, but I think the idea is here.
 		#if get_slide_collision_count() and stop_timer.is_stopped():
 			#stop_timer.start()
-		# move_and_slide()
 		move_with_avoidance()
 		check_for_colliders_reaching_target()
+		check_for_movement_progress(delta)
+
+func check_for_movement_progress(_delta: float):
+	if (state_machine.state == state_machine.states.moving or 
+		state_machine.state == state_machine.states.engaging):
+		if movement_command_timer.is_stopped(): # Hmm... this happens every tick. That's bad.
+			previous_distance_to_target = position.distance_to(movement_target)
+			# Does this go on continually?
+			movement_command_timer.start()
+			#print(velocity) # Fudge I need to get the distance.
+			#if (abs(velocity.x) + abs(velocity.y)) < movement_threshold:
+				## if velocity == Vector2.ZERO:
+				## This could work for now.
+				## Could do abs(vector.x) + abs(vector.y) < movement_threshold?
+				#command_timer.start()
+
 
 # This could possibly go inside the State Machine?
 func check_for_colliders_reaching_target():
+	# TODO: Change this to be compatible with shift commands.
 	if stop_timer.is_stopped():
 		# Might be better to do a check to see what the final position is, and if far enough away, 
 		# Try to get closer.
@@ -115,9 +130,19 @@ func set_movement_target(target):
 	# when a unit in that group reaches the destination, then we're good. 
 	# NOTE: This might need to be changed, I don't know how well this will play with the 
 	#		Patrol command
+	# NOTE: We'll probably add flocking behaviour here?
 	movement_group = active_commander.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
+	
+# Does this need "target" to be passed in?
+func move_with_avoidance():
+	rays.rotation = velocity.angle()
+	if _obstacle_ahead():
+		var viable_ray = _get_viable_ray()
+		if viable_ray:
+			velocity = Vector2.RIGHT.rotated(rays.rotation + viable_ray.rotation) * movement_speed
+	move_and_slide()
 	
 func set_previous_movement_target(target):
 	previous_movement_target = target
@@ -170,15 +195,6 @@ func is_alive() -> bool:
 		return false
 	else:
 		return true
-
-# Does this need "target" to be passed in?
-func move_with_avoidance():
-	rays.rotation = velocity.angle()
-	if _obstacle_ahead():
-		var viable_ray = _get_viable_ray()
-		if viable_ray:
-			velocity = Vector2.RIGHT.rotated(rays.rotation + viable_ray.rotation) * movement_speed
-	move_and_slide()
 
 func _obstacle_ahead() -> bool:
 	return ray_front.is_colliding()
