@@ -27,6 +27,9 @@ https://www.youtube.com/watch?v=sZDJJeDNe_M
 Object pooling, basically hide projectiles and then reuse them when needed:
 https://www.youtube.com/shorts/bnPZLWi_-dk
 
+Base Building, Grid Snapping:
+https://www.youtube.com/watch?v=CJz4Oo3ISy4
+
 Sub-Reddits worth looking at:
 r/godot (Good place to post for feedback? Promotion?)
 
@@ -40,6 +43,10 @@ https://www.youtube.com/watch?v=-xlxp19QFio
 https://gamedev.stackexchange.com/questions/160400/rts-pathfinding
 https://stackoverflow.com/questions/4059403/how-does-pathfinding-in-rts-video-games-work
 https://www.youtube.com/watch?v=yT22SXYpoYM - Video Tutorial - Avoidance Layers
+
+Boids:
+https://www.youtube.com/watch?v=oFnIlNW_p10
+https://github.com/sergioabreu-g/boids/tree/main
 
 Godot Tilemap Tutorial:
 https://www.youtube.com/watch?v=ZutpG0_CYrQ
