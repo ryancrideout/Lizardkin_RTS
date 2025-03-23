@@ -35,8 +35,6 @@ func _process(_some_float) -> void:
 		var units = command_to_issue[0]
 		# Okay if "units" is a size greater than one and we're doing a move command,
 		# Then I think we implement the "boid" logic.
-		# https://ap011y0n.github.io/Group-Movement/
-		# https://howtorts.github.io/2014/01/03/steering-flocking.html
 		for unit in units:
 			# Issue command here.
 			var command_name = command_to_issue[1]
