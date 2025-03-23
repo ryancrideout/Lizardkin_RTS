@@ -195,6 +195,9 @@ func _enter_state(new_state, _previous_state):
 		parent.set_collision_layer_value(2, true)
 	if [states.moving, states.engaging].has(new_state):
 		parent.set_collision_layer_value(2, false)
+	if [states.idle, states.attacking, states.dying].has(new_state):
+		# Stop movement command timer as we're no longer in a movement command.
+		parent.movement_command_timer.stop()
 
 func _get_transition(_delta):
 	match state:
@@ -266,22 +269,16 @@ func _on_StopTimer_timeout():
 		command = Commands.NONE
 
 # Timer signal that runs when it has been determined that a command should clock out.
-func _on_CommandTimer_timeout() -> void:
-	#
-	#
-	# Need to see if I can STOP the timer somewhere... need to figure that out.
-	# Also, need to test this more.
-	#
-	#
+func _on_MovementCommandTimer_timeout() -> void:
 	if state != states.dying:
 		if parent.previous_distance_to_target != null:
 			var current_distance_to_target = parent.position.distance_to(parent.movement_target)
-			# print("Timer timeout.") # Okay this needs to be stopped.
 			if abs(current_distance_to_target - parent.previous_distance_to_target) < parent.movement_threshold:
 				# If the array isn't empty, we're working with a shift command and want to move 
 				# onto the next command.
 				if command_name_list.size() != 0:
 					command_completed.emit()
+				# In this case, array is empty so we DON'T have a shift command, it's regular.
 				else:
 					set_state(states.idle)
 					parent.movement_target = parent.position

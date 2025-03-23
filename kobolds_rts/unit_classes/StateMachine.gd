@@ -12,6 +12,8 @@ func _physics_process(delta: float) -> void:
 	if state != null:
 		_state_logic(delta)
 		var transition = _get_transition(delta)
+		#print(transition) # This is <nil>. Always.
+		# This could be scrutinized for optimization, later.
 		if transition != null:
 			set_state(transition)
 
