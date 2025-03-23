@@ -267,15 +267,30 @@ func _on_StopTimer_timeout():
 
 # Timer signal that runs when it has been determined that a command should clock out.
 func _on_CommandTimer_timeout() -> void:
+	#
+	#
+	# Need to see if I can STOP the timer somewhere... need to figure that out.
+	# Also, need to test this more.
+	#
+	#
 	if state != states.dying:
-		# If the array isn't empty, we're working with a shift command and want to move 
-		# onto the next command.
-		if command_name_list.size() != 0:
-			command_completed.emit()
-		else:
-			set_state(states.idle)
-			parent.movement_target = parent.position
-			command = Commands.NONE
+		if parent.previous_distance_to_target != null:
+			var current_distance_to_target = parent.position.distance_to(parent.movement_target)
+			# print("Timer timeout.") # Okay this needs to be stopped.
+			if abs(current_distance_to_target - parent.previous_distance_to_target) < parent.movement_threshold:
+				# If the array isn't empty, we're working with a shift command and want to move 
+				# onto the next command.
+				if command_name_list.size() != 0:
+					command_completed.emit()
+				else:
+					set_state(states.idle)
+					parent.movement_target = parent.position
+					command = Commands.NONE
+				# Clear this value in order to sanitize it.
+				# parent.previous_distance_to_target = null
+			else:
+				# Reset the previous position.
+				parent.previous_distance_to_target = parent.position.distance_to(parent.movement_target)
 
 func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:

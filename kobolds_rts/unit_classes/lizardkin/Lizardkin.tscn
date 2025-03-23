@@ -145,7 +145,6 @@ shape = SubResource("RectangleShape2D_8i2r0")
 wait_time = 3.0
 
 [node name="CommandTimer" type="Timer" parent="."]
-wait_time = 2.0
 
 [node name="UnitStateMachine" parent="." instance=ExtResource("4_ixvd3")]
 

@@ -15,6 +15,7 @@ var movement_target = Vector2.ZERO
 var previous_movement_target = Vector2.ZERO
 var movement_speed = 100
 var target_max = 6.0 # How far away we stop from the target
+var previous_distance_to_target
 const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
 var movement_group = []
 
@@ -95,11 +96,16 @@ func check_for_movement_progress(delta: float):
 	if (state_machine.state == state_machine.states.moving or 
 		state_machine.state == state_machine.states.engaging):
 		# movement_speed
-		if command_timer.is_stopped():
-			if velocity == Vector2.ZERO:
-				# This could work for now.
-				# Could do abs(vector.x) + abs(vector.y) < movement_threshold?
-				command_timer.start()
+		if command_timer.is_stopped(): # Hmm... this happens every tick. That's bad.
+			previous_distance_to_target = position.distance_to(movement_target)
+			# Does this go on continually?
+			command_timer.start()
+			#print(velocity) # Fudge I need to get the distance.
+			#if (abs(velocity.x) + abs(velocity.y)) < movement_threshold:
+				## if velocity == Vector2.ZERO:
+				## This could work for now.
+				## Could do abs(vector.x) + abs(vector.y) < movement_threshold?
+				#command_timer.start()
 		pass
 
 	# Okay so if we're moving or engaging...

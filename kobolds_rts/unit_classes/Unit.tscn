@@ -35,7 +35,6 @@ shape = SubResource("RectangleShape2D_imqu3")
 wait_time = 4.0
 
 [node name="CommandTimer" type="Timer" parent="."]
-wait_time = 2.0
 
 [node name="UnitStateMachine" parent="." instance=ExtResource("2_tcpql")]
 
