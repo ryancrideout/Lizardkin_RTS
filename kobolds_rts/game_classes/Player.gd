@@ -35,6 +35,27 @@ func _process(_some_float) -> void:
 		var units = command_to_issue[0]
 		# Okay if "units" is a size greater than one and we're doing a move command,
 		# Then I think we implement the "boid" logic.
+		#
+		# Okay... so our options are:
+		# 1) Do group movement, and then do movement in a circle for group selection.
+		#    a) This might be the best way to get the most accurate movement?
+		#    b) So if length of units != 1, and we have a movement command, then
+		#       take the size of a unit and then extrapolate? This could get messy with 
+		#       units of different sizes.
+		#    c) I think this is the best approach though.
+		#    d) For each unit though, take the unit size (by pixels), take the circumerence,
+		#       and using that, adjust the positions. 
+		#       - So if the first unit has a "size" of 128, he gets the original location.
+		#       - Then the next set of positions would "rotate" around the original unit
+		#         - Maybe factor in the other unit sizes as well, so that could help for the
+		#           the rotation around the first big unit
+		#       - Once we get a full rotation, go "further out" and then do a rotation again.
+		#       - Might want to do averages for this, but this should be okay. Maybe we
+		#         sort by size and go by biggest to smallest?
+		# 2) Could also do it that the unit moves independently of the others (so the
+		#    units in a group would have the same "move to location" coordinate), but
+		#    if they detect a unit in that spot, then they stop moving.
+		#       a) Problem with this is that this would be a congo line.
 		for unit in units:
 			# Issue command here.
 			var command_name = command_to_issue[1]
