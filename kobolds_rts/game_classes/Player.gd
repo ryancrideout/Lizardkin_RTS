@@ -60,7 +60,8 @@ func _process(_some_float) -> void:
 		# Implement "generate circle" logic here.
 		# Please, please put this into a function later.
 		var position_modifier = []
-		if units.size() > 1:
+		# Don't know if we need an if statement here.
+		if units.size() > 0:
 			# TODO: We may need to sort this based on unit size.
 			# Caution! This assumes all unit collision boxes are circles.
 			var unit_radius = units[0].collision_shape.shape.get_radius()
@@ -78,8 +79,8 @@ func _process(_some_float) -> void:
 			for unit in units:
 				# First we add the new position offset
 				var position_offset = Vector2.ZERO
-				position_offset.x += x_offset
-				position_offset.y += y_offset
+				position_offset.x += (x_offset * movement_target_offset)
+				position_offset.y += (y_offset * movement_target_offset)
 				position_modifier.append(position_offset)
 				# Then we do the logic to determine the next offset.
 				
@@ -132,20 +133,28 @@ func _process(_some_float) -> void:
 							depth_layer += 1
 							y_offset = 0
 							x_offset = depth_layer
-			print(position_modifier)
+			# print(position_modifier)
 		
+		var unit_index = 0
 		for unit in units:
 			# Issue command here.
 			var command_name = command_to_issue[1]
 			# Go through here and add the location modifier to every element in this list.
 			var command_position = command_to_issue[2]
+			# print(command_position + position_modifier[unit_index])
 			var is_shift_command = false
 			if type_string(typeof(command_name)) == "Array":
 				is_shift_command = true
+				# For every element in the array, add the offsets:
+				# for position in command_position...
+				#     position + position_modifier[unit_index]
 				# New shift command, clear out the old shift command.
 				unit.state_machine.command_name_list.clear()
 				unit.state_machine.command_position_list.clear()
+			else:
+				command_position += position_modifier[unit_index]
 			unit.state_machine.process_command(command_name, command_position, is_shift_command)
+			unit_index += 1
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Left click functionality - select units if none selected.
