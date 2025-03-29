@@ -33,17 +33,37 @@ func _process(_some_float) -> void:
 		# [selected, "left_click", event.position, Time.get_ticks_msec()]
 		var command_to_issue = command_list.pop_front()
 		var units = command_to_issue[0]
+		# Okay if "units" is a size greater than one and we're doing a move command,
+		# Then I think we implement the "boid" logic.
+		
+		# NOTE - can we modify this so we only do these calculations when we
+		# select units? No I think we might need it here for the sake of networking.
+		var position_modifier = []
+		if units.size() > 0:
+			position_modifier = flock_movement(units, position_modifier)
+		
+		var unit_index = 0
 		for unit in units:
 			# Issue command here.
 			var command_name = command_to_issue[1]
+			# Go through here and add the location modifier to every element in this list.
 			var command_position = command_to_issue[2]
+			# print(command_position + position_modifier[unit_index])
 			var is_shift_command = false
 			if type_string(typeof(command_name)) == "Array":
 				is_shift_command = true
+				# For every element in the array, add the offsets:
+				# for position in command_position...
+				#     position + position_modifier[unit_index]
+				
 				# New shift command, clear out the old shift command.
 				unit.state_machine.command_name_list.clear()
 				unit.state_machine.command_position_list.clear()
+			else:
+				if command_position != null:
+					command_position += position_modifier[unit_index]
 			unit.state_machine.process_command(command_name, command_position, is_shift_command)
+			unit_index += 1
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Left click functionality - select units if none selected.
@@ -188,3 +208,76 @@ func _deselect_all():
 
 func get_movement_group():
 	return weakref_selected
+
+func flock_movement(units, position_modifier):
+	# TODO: We may need to sort this based on unit size.
+	# Caution! This assumes all unit collision boxes are circles.
+	var unit_radius = units[0].collision_shape.shape.get_radius()
+	var movement_target_offset = unit_radius * 2
+	# This will have to increase as we add more units.
+	var depth_layer = 1
+			
+	# First unit will always have original coordinates
+	position_modifier.append(Vector2.ZERO)
+			
+	# Start working on the next units in the set.
+	var x_offset = 1
+	var y_offset = 0
+	for unit in units:
+		# First we add the new position offset
+		var position_offset = Vector2.ZERO
+		position_offset.x += (x_offset * movement_target_offset)
+		position_offset.y += (y_offset * movement_target_offset)
+		position_modifier.append(position_offset)
+		# Then we do the logic to determine the next offset.
+				
+		# NOTE: If the y_offset is less than the depth layer,
+		#       Then we only need to do the X values on the edges.
+		#       If the y_offset is equal to the depth layer, then
+		#       we need to do the entire top and bottom row.
+				
+		if abs(y_offset) < depth_layer:
+			# If positive, then always do negative next.
+			if x_offset > 0:
+				x_offset *= -1
+			elif x_offset < 0:
+				# Make the x_offset positive again.
+				x_offset *= -1
+				# Move up or down a y-layer as appropriate. 
+				if y_offset == 0:
+					y_offset += 1
+					# Check to see if we go to the top layer next
+					if y_offset == depth_layer:
+						x_offset = 0
+				elif y_offset > 0:
+					y_offset *= -1
+				elif y_offset < 0:
+					y_offset *= -1
+					y_offset += 1
+					# If we're going to the top layer next, set
+					# x_offset to be zero to help with future logic.
+					if y_offset == depth_layer:
+						x_offset = 0
+		# Now we work on the top/bottom layer.
+		elif abs(y_offset) == depth_layer:
+			# Check to see if we're putting in the cordinate at the last position.
+			if x_offset != (-1 * depth_layer):
+				if x_offset == 0:
+					x_offset += 1
+				elif x_offset > 0:
+					x_offset *= -1
+				elif x_offset < 0:
+					x_offset *= -1
+					x_offset += 1
+			elif x_offset == (-1 * depth_layer):
+				# If we're at the top layer, go to the bottom layer
+				if y_offset > 0:
+					x_offset = 0
+					y_offset *= -1
+				elif y_offset < 0:
+					# Increase the depth layer
+					depth_layer += 1
+					y_offset = 0
+					x_offset = depth_layer
+					
+	return position_modifier

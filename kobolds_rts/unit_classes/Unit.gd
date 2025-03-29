@@ -105,7 +105,6 @@ func check_for_movement_progress(_delta: float):
 				## Could do abs(vector.x) + abs(vector.y) < movement_threshold?
 				#command_timer.start()
 
-
 # This could possibly go inside the State Machine?
 func check_for_colliders_reaching_target():
 	# TODO: Change this to be compatible with shift commands.

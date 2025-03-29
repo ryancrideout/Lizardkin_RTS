@@ -32,7 +32,6 @@ use_parent_material = true
 shape = SubResource("RectangleShape2D_imqu3")
 
 [node name="StopTimer" type="Timer" parent="."]
-wait_time = 4.0
 
 [node name="MovementCommandTimer" type="Timer" parent="."]
 
