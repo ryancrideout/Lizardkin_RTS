@@ -48,13 +48,18 @@ func _process(_some_float) -> void:
 			var command_name = command_to_issue[1]
 			# Go through here and add the location modifier to every element in this list.
 			var command_position = command_to_issue[2]
-			# print(command_position + position_modifier[unit_index])
 			var is_shift_command = false
 			if type_string(typeof(command_name)) == "Array":
 				is_shift_command = true
 				# For every element in the array, add the offsets:
-				# for position in command_position...
-				#     position + position_modifier[unit_index]
+				for single_position in command_position:
+					if single_position != null:
+						single_position += position_modifier[unit_index]
+				
+				# Make a copy of the lists so that units processing commands
+				# doesn't mess the commands for other units.
+				command_name = command_name.duplicate()
+				command_position = command_position.duplicate()
 				
 				# New shift command, clear out the old shift command.
 				unit.state_machine.command_name_list.clear()
