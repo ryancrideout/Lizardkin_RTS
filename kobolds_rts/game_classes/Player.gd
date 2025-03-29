@@ -35,105 +35,12 @@ func _process(_some_float) -> void:
 		var units = command_to_issue[0]
 		# Okay if "units" is a size greater than one and we're doing a move command,
 		# Then I think we implement the "boid" logic.
-		#
-		# Okay... so our options are:
-		# 1) Do group movement, and then do movement in a circle for group selection.
-		#    a) This might be the best way to get the most accurate movement?
-		#    b) So if length of units != 1, and we have a movement command, then
-		#       take the size of a unit and then extrapolate? This could get messy with 
-		#       units of different sizes.
-		#    c) I think this is the best approach though.
-		#    d) For each unit though, take the unit size (by pixels), take the circumerence,
-		#       and using that, adjust the positions. 
-		#       - So if the first unit has a "size" of 128, he gets the original location.
-		#       - Then the next set of positions would "rotate" around the original unit
-		#         - Maybe factor in the other unit sizes as well, so that could help for the
-		#           the rotation around the first big unit
-		#       - Once we get a full rotation, go "further out" and then do a rotation again.
-		#       - Might want to do averages for this, but this should be okay. Maybe we
-		#         sort by size and go by biggest to smallest?
-		# 2) Could also do it that the unit moves independently of the others (so the
-		#    units in a group would have the same "move to location" coordinate), but
-		#    if they detect a unit in that spot, then they stop moving.
-		#       a) Problem with this is that this would be a congo line.
 		
-		# Implement "generate circle" logic here.
-		# Please, please put this into a function later.
+		# NOTE - can we modify this so we only do these calculations when we
+		# select units? No I think we might need it here for the sake of networking.
 		var position_modifier = []
-		# Don't know if we need an if statement here.
 		if units.size() > 0:
-			# TODO: We may need to sort this based on unit size.
-			# Caution! This assumes all unit collision boxes are circles.
-			var unit_radius = units[0].collision_shape.shape.get_radius()
-			var movement_target_offset = unit_radius * 2
-			# This will have to increase as we add more units.
-			# var unit_depth = 1
-			var depth_layer = 1
-			
-			# First unit will always have original coordinates
-			position_modifier.append(Vector2.ZERO)
-			
-			# Start working on the next units in the set.
-			var x_offset = 1
-			var y_offset = 0
-			for unit in units:
-				# First we add the new position offset
-				var position_offset = Vector2.ZERO
-				position_offset.x += (x_offset * movement_target_offset)
-				position_offset.y += (y_offset * movement_target_offset)
-				position_modifier.append(position_offset)
-				# Then we do the logic to determine the next offset.
-				
-				# NOTE: If the y_offset is less than the depth layer,
-				#       Then we only need to do the X values on the edges.
-				#       If the y_offset is equal to the depth layer, then
-				#       we need to do the entire top and bottom row.
-				
-				# Make this a while loop? Maybe.
-				if abs(y_offset) < depth_layer:
-					# If positive, then always do negative next.
-					if x_offset > 0:
-						x_offset *= -1
-					elif x_offset < 0:
-						# Make the x_offset positive again.
-						x_offset *= -1
-						# Move up or down a y-layer as appropriate. 
-						if y_offset == 0:
-							y_offset += 1
-							# Check to see if we go to the top layer next
-							if y_offset == depth_layer:
-								x_offset = 0
-						elif y_offset > 0:
-							y_offset *= -1
-						elif y_offset < 0:
-							y_offset *= -1
-							y_offset += 1
-							# If we're going to the top layer next, set
-							# x_offset to be zero to help with future logic.
-							if y_offset == depth_layer:
-								x_offset = 0
-				# Now we work on the top/bottom layer.
-				elif abs(y_offset) == depth_layer:
-					# Check to see if we're putting in the cordinate at the last position.
-					if x_offset != (-1 * depth_layer):
-						if x_offset == 0:
-							x_offset += 1
-						elif x_offset > 0:
-							x_offset *= -1
-						elif x_offset < 0:
-							x_offset *= -1
-							x_offset += 1
-					elif x_offset == (-1 * depth_layer):
-						# If we're at the top layer, go to the bottom layer
-						if y_offset > 0:
-							x_offset = 0
-							y_offset *= -1
-						elif y_offset < 0:
-							# Increase the depth layer
-							depth_layer += 1
-							y_offset = 0
-							x_offset = depth_layer
-			# print(position_modifier)
+			position_modifier = flock_movement(units, position_modifier)
 		
 		var unit_index = 0
 		for unit in units:
@@ -148,11 +55,13 @@ func _process(_some_float) -> void:
 				# For every element in the array, add the offsets:
 				# for position in command_position...
 				#     position + position_modifier[unit_index]
+				
 				# New shift command, clear out the old shift command.
 				unit.state_machine.command_name_list.clear()
 				unit.state_machine.command_position_list.clear()
 			else:
-				command_position += position_modifier[unit_index]
+				if command_position != null:
+					command_position += position_modifier[unit_index]
 			unit.state_machine.process_command(command_name, command_position, is_shift_command)
 			unit_index += 1
 
@@ -299,3 +208,76 @@ func _deselect_all():
 
 func get_movement_group():
 	return weakref_selected
+
+func flock_movement(units, position_modifier):
+	# TODO: We may need to sort this based on unit size.
+	# Caution! This assumes all unit collision boxes are circles.
+	var unit_radius = units[0].collision_shape.shape.get_radius()
+	var movement_target_offset = unit_radius * 2
+	# This will have to increase as we add more units.
+	var depth_layer = 1
+			
+	# First unit will always have original coordinates
+	position_modifier.append(Vector2.ZERO)
+			
+	# Start working on the next units in the set.
+	var x_offset = 1
+	var y_offset = 0
+	for unit in units:
+		# First we add the new position offset
+		var position_offset = Vector2.ZERO
+		position_offset.x += (x_offset * movement_target_offset)
+		position_offset.y += (y_offset * movement_target_offset)
+		position_modifier.append(position_offset)
+		# Then we do the logic to determine the next offset.
+				
+		# NOTE: If the y_offset is less than the depth layer,
+		#       Then we only need to do the X values on the edges.
+		#       If the y_offset is equal to the depth layer, then
+		#       we need to do the entire top and bottom row.
+				
+		if abs(y_offset) < depth_layer:
+			# If positive, then always do negative next.
+			if x_offset > 0:
+				x_offset *= -1
+			elif x_offset < 0:
+				# Make the x_offset positive again.
+				x_offset *= -1
+				# Move up or down a y-layer as appropriate. 
+				if y_offset == 0:
+					y_offset += 1
+					# Check to see if we go to the top layer next
+					if y_offset == depth_layer:
+						x_offset = 0
+				elif y_offset > 0:
+					y_offset *= -1
+				elif y_offset < 0:
+					y_offset *= -1
+					y_offset += 1
+					# If we're going to the top layer next, set
+					# x_offset to be zero to help with future logic.
+					if y_offset == depth_layer:
+						x_offset = 0
+		# Now we work on the top/bottom layer.
+		elif abs(y_offset) == depth_layer:
+			# Check to see if we're putting in the cordinate at the last position.
+			if x_offset != (-1 * depth_layer):
+				if x_offset == 0:
+					x_offset += 1
+				elif x_offset > 0:
+					x_offset *= -1
+				elif x_offset < 0:
+					x_offset *= -1
+					x_offset += 1
+			elif x_offset == (-1 * depth_layer):
+				# If we're at the top layer, go to the bottom layer
+				if y_offset > 0:
+					x_offset = 0
+					y_offset *= -1
+				elif y_offset < 0:
+					# Increase the depth layer
+					depth_layer += 1
+					y_offset = 0
+					x_offset = depth_layer
+					
+	return position_modifier
