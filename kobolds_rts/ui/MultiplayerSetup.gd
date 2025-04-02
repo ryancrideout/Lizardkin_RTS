@@ -41,12 +41,13 @@ func send_player_information(name, id):
 		
 	if multiplayer.is_server():
 		for player_id in GameManager.Players:
-			send_player_information(GameManager.Players[player_id].name, player_id)
+			send_player_information.rpc(GameManager.Players[player_id].name, player_id)
 	
 # "authority" means that only the authority can call it?
 @rpc("any_peer", "call_local")
 func start_game():
-	var scene = load("res://maps/Multiplayer_Test_Map.tscn").instantiate()
+	# print(GameManager.Players) # This works, nice
+	var scene = load("res://maps/MultiplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)
 	self.hide()
 
@@ -57,7 +58,6 @@ func _on_start_game_pressed() -> void:
 	# rpc calls it for everyone, rpc_id calls it for one person.
 	# rpc_id(1) is the host, for example
 	start_game.rpc()
-	get_tree().change_scene_to_file("res://maps/Multiplayer_Test_Map.tscn")
 
 func _on_host_game_pressed() -> void:
 	peer = ENetMultiplayerPeer.new()

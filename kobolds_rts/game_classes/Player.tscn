@@ -9,10 +9,10 @@
 script = ExtResource("1_kl6od")
 
 [node name="Camera2D" type="Camera2D" parent="."]
-limit_left = 0
-limit_top = 0
+limit_left = -186
+limit_top = -240
 limit_right = 928
-limit_bottom = 512
+limit_bottom = 640
 position_smoothing_enabled = true
 script = ExtResource("1_87oi0")
 

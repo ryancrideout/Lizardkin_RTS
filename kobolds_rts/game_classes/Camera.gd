@@ -1,7 +1,11 @@
 extends Camera2D
 
+# We need a way to not have this hard coded.
+#var map_width := 928
+#var map_height := 512
+# Note that the limit left and bottom need to be changed... dynamically.
 var map_width := 928
-var map_height := 512
+var map_height := 640
 
 var camera_width := 480
 var camera_height := 270
