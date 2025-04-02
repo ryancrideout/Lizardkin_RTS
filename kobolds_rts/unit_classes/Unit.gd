@@ -38,8 +38,20 @@ var possible_targets = []
 var active_commander
 
 func _ready() -> void:
-	var player_location = "/root/Game/Player_%s" % unit_owner_id
-	unit_owner = get_node(player_location)
+	# This will need to be changed to handle Multiplayer.
+	#var player_location = "/root/Game/Player_%s" % unit_owner_id
+	#unit_owner = get_node(player_location)
+	
+	# Okay so the problem is that we load up the scene first,
+	# So then all of the units are "ready" but THEN
+	# We instantiate the players. Bah humbug?
+	#for child in get_parent().get_children():
+		## This proves my point.
+		##if !is_instance_of(child, Unit):
+			##print(child)
+		#if is_instance_of(child, Player):
+			#if child.player_id == unit_owner_id:
+				#unit_owner = get_parent().get_children()
 	
 	if unit_owner:
 		var material_location = "res://materials/%s_material.tres" % unit_owner.player_color

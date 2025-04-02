@@ -1,5 +1,7 @@
 extends Node2D
 
+class_name Player
+
 # Player ID should be a value that gets updated on initialization.
 # Should also think about exporting the value.
 var player_id = 0
