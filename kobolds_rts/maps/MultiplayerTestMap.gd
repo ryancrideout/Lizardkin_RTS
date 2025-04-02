@@ -21,7 +21,7 @@ func _ready():
 	# architecture.
 	for child in get_children():
 		if is_instance_of(child, Unit):
-			print(player_map)
+			# print(player_map)
 			child.set_unit_owner(player_map[child.unit_owner_id])
 			#print(child.player_id)
 			#print("Flirt with bomb!")
