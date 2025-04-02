@@ -38,6 +38,7 @@ var possible_targets = []
 var active_commander
 
 func _ready() -> void:
+	# This will need to be changed to handle Multiplayer.
 	var player_location = "/root/Game/Player_%s" % unit_owner_id
 	unit_owner = get_node(player_location)
 	

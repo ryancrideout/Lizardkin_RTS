@@ -29,144 +29,216 @@ tile_set = SubResource("TileSet_vq0gi")
 
 [node name="Lizardkin" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(33, 46)
+unit_color = "orange"
 
 [node name="Lizardkin2" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(72, 47)
+unit_color = "orange"
 
 [node name="Lizardkin3" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(110, 47)
+unit_color = "orange"
 
 [node name="Lizardkin4" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(149, 47)
+unit_color = "orange"
 
 [node name="Lizardkin5" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(183, 47)
+unit_color = "orange"
 
 [node name="Lizardkin6" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(220, 47)
+unit_color = "orange"
 
 [node name="Lizardkin7" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(255, 46)
+unit_color = "orange"
 
 [node name="Lizardkin8" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(293, 45)
+unit_color = "orange"
 
 [node name="Lizardkin9" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(32, 86)
+unit_color = "orange"
 
 [node name="Lizardkin10" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(71, 87)
+unit_color = "orange"
 
 [node name="Lizardkin11" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(109, 87)
+unit_color = "orange"
 
 [node name="Lizardkin12" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(148, 87)
+unit_color = "orange"
 
 [node name="Lizardkin13" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(182, 87)
+unit_color = "orange"
 
 [node name="Lizardkin14" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(219, 87)
+unit_color = "orange"
 
 [node name="Lizardkin15" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(254, 86)
+unit_color = "orange"
 
 [node name="Lizardkin16" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(291, 86)
+unit_color = "orange"
 
 [node name="Lizardkin17" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(31, 127)
+unit_color = "orange"
 
 [node name="Lizardkin18" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(70, 128)
+unit_color = "orange"
 
 [node name="Lizardkin19" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(108, 128)
+unit_color = "orange"
 
 [node name="Lizardkin20" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(147, 128)
+unit_color = "orange"
 
 [node name="Lizardkin21" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(181, 128)
+unit_color = "orange"
 
 [node name="Lizardkin22" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(218, 128)
+unit_color = "orange"
 
 [node name="Lizardkin23" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(253, 127)
+unit_color = "orange"
 
 [node name="Lizardkin24" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(291, 128)
+unit_color = "orange"
 
 [node name="Lizardkin25" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(602, 506)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin26" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(641, 507)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin27" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(679, 507)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin28" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(718, 507)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin29" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(752, 507)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin30" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(789, 507)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin31" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(824, 506)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin32" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(861, 508)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin33" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(601, 546)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin34" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(640, 547)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin35" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(678, 547)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin36" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(717, 547)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin37" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(751, 547)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin38" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(788, 547)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin39" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(823, 546)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin40" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(860, 547)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin41" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(600, 587)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin42" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(639, 588)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin43" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(677, 588)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin44" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(716, 588)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin45" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(750, 588)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin46" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(787, 588)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin47" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(822, 587)
+unit_owner_id = 1
+unit_color = "light_blue"
 
 [node name="Lizardkin48" parent="." instance=ExtResource("2_0lixn")]
 position = Vector2(860, 587)
+unit_owner_id = 1
+unit_color = "light_blue"
