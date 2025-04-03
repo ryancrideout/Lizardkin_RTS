@@ -1,6 +1,7 @@
 extends StateMachine
 
-@onready var camera = get_node("/root/Game").find_child("Camera2D")
+# @onready var camera = get_node("/root/maps/SingleplayerTestMap").find_child("Camera2D")
+var camera
 
 var camera_adjustment = Vector2(240.0, 135.0)
 var current_command
