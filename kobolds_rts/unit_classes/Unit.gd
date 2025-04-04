@@ -218,29 +218,3 @@ func _get_viable_ray() -> RayCast2D:
 
 func is_dying() -> bool:
 	return state_machine.state == state_machine.states.dying
-
-#func _physics_process(delta: float) -> void:
-	#velocity = Vector2.ZERO
-	#if target != null:
-		#velocity = position.direction_to(target)
-		#if position.distance_to((target)) < target_radius:
-			#target = null
-	#avoidance_vector = avoid()
-	#velocity = (velocity + avoidance_vector * avoid_weight).normalized() * speed
-	#move_and_collide(velocity * delta)
-	#if velocity != Vector2.ZERO:
-		#$AnimationPlayer.play("Walking")
-	#else:
-		#$AnimationPlayer.play("Idle")
-#
-## Helper function to help avoid neighbors.
-#func avoid():
-	#var result = Vector2.ZERO
-	## var neighbors = $UnitDetection.get_overlapping_bodies() # This gets Lizardkins
-	#var neighbors = $UnitDetection.get_overlapping_areas() # This is nothing
-	## print(neighbors) # This DOES detect UnitDetection!
-	#if neighbors:
-		#for n in neighbors:
-			#result += n.position.direction_to(position)
-		#result /= neighbors.size()
-	#return result.normalized()
