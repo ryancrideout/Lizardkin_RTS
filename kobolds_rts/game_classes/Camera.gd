@@ -4,11 +4,11 @@ extends Camera2D
 #var map_width := 928
 #var map_height := 512 (640)
 # Note that the limit left and bottom need to be changed... dynamically.
-var map_width := 928
-var map_height := 512
+#var map_width := 928
+#var map_height := 512
 
-var camera_width := 480
-var camera_height := 270
+var camera_width
+var camera_height
 
 var keyboard_step = 10
 
@@ -20,6 +20,13 @@ var mouse_step = 5
 @onready var viewport_size = get_viewport().size
 
 var panning = false
+
+func set_camera_parameters():
+	set_width(viewport_size[0])
+	set_height(viewport_size[1])
+	var right_limit = GameManager.map_width
+	var bottom_limit = GameManager.map_height
+	set_limits(0, 0, right_limit, bottom_limit)
 
 func _physics_process(_delta: float) -> void:
 	# Move camera with WASD or Arrow Keys
@@ -69,7 +76,6 @@ func _input(event):
 	elif event is InputEventMouseMotion and panning:
 		position = zoom * (mouse_start_position - event.position) + screen_start_position
 
-
 func fix_out_of_bounds_camera():
 	# A check for, whenever the camera goes out of bounds, put it back in bounds.
 	if position.x > (limit_right - camera_width / 2.0):
@@ -80,7 +86,19 @@ func fix_out_of_bounds_camera():
 		position.y = (limit_top + camera_height / 2.0)
 	if position.y > (limit_bottom - camera_height / 2.0):
 		position.y = (limit_bottom - camera_height / 2.0)
-	
+
+func set_width(new_width: int):
+	camera_width = new_width
+
+func set_height(new_height: int):
+	camera_height = new_height
+
+# This sets the camera limits
+func set_limits(new_limit_left: int, new_limit_top: int, new_limit_right: int, new_limit_bottom: int):
+	limit_left = new_limit_left
+	limit_top = new_limit_top
+	limit_right = new_limit_right
+	limit_bottom = new_limit_bottom
+
 # TODO:
-# Issue commands through camera (DONE)
 # Have UI / Menu settings for camera sensitivity.

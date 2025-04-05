@@ -1,7 +1,19 @@
 extends Control
 
 func _on_single_player_pressed() -> void:
-	get_tree().change_scene_to_file("res://Game.tscn")
+	# Add the player to Game Manger
+	if !GameManager.Players.has(0):
+	# This needs to be changed, but this has HUGE potential.
+		GameManager.Players[0] = {
+			"name": "Default Player",
+			"id": 1,
+			"score": 0,
+			"color": null,
+		}
+	
+	var scene = load("res://maps/SingleplayerTestMap.tscn").instantiate()
+	get_tree().root.add_child(scene)
+	self.hide()
 
 func _on_multi_player_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/MultiplayerSetup.tscn")

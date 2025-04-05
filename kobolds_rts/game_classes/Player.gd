@@ -108,6 +108,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				if area.collider.name == "MouseDetection":
 					# Could change this to be a check to see if it matches Player ID. 
 					# Will think on this.
+					# Oh we're initializing both players at once and am controlling both of
+					# them. Ooooooooooh. That's a solve for Multiplayer thing.
+					# print(player_id) 
+					# print(area.collider.get_parent().valid_commanders) 
 					if area.collider.get_parent().valid_commanders.has(player_id):
 						selected.append(area.collider.get_parent())
 						weakref_selected.append(weakref(area.collider.get_parent()))

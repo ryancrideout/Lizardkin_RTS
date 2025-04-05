@@ -1,5 +1,6 @@
-[gd_scene load_steps=14 format=4 uid="uid://bvyua6egym85v"]
+[gd_scene load_steps=15 format=4 uid="uid://c13yp7c837m28"]
 
+[ext_resource type="Script" uid="uid://dwvmi3njq3wyt" path="res://maps/SingleplayerTestMap.gd" id="1_r0x5m"]
 [ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://game_classes/Player.tscn" id="1_vq1qa"]
 [ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="2_6q0w6"]
 [ext_resource type="Texture2D" uid="uid://bx13n5l3fag1i" path="res://assets/boulder.png" id="3_ps4gn"]
@@ -51,6 +52,7 @@ sources/1 = SubResource("TileSetAtlasSource_o0jcp")
 
 [node name="Game" type="Node2D"]
 y_sort_enabled = true
+script = ExtResource("1_r0x5m")
 
 [node name="Player_0" parent="." instance=ExtResource("1_vq1qa")]
 

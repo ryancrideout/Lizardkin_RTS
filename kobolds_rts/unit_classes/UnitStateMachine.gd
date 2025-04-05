@@ -1,6 +1,7 @@
 extends StateMachine
 
-@onready var camera = get_node("/root/Game").find_child("Camera2D")
+# @onready var camera = get_node("/root/maps/SingleplayerTestMap").find_child("Camera2D")
+var camera
 
 var camera_adjustment = Vector2(240.0, 135.0)
 var current_command
@@ -102,54 +103,6 @@ func process_command(command_name, command_position, is_shift_command):
 						_: # The "Default" case
 							command_modifier = CommandModifiers.NONE
 
-#func _input(event):
-	#if parent.selected and state != states.dying:
-		#if Input.is_action_just_pressed("attack_move"):
-			#command_modifier = CommandModifiers.ATTACK_MOVE
-		#if Input.is_action_just_pressed("patrol"):
-			#command_modifier = CommandModifiers.PATROL
-		#if Input.is_action_just_pressed("hold"):
-			#command = Commands.HOLD
-			#set_state(states.idle)
-		#if Input.is_action_just_pressed("stop"):
-			#command = Commands.NONE
-			#set_state(states.idle)
-		#if Input.is_action_just_pressed("right_click"):
-			#var event_position = (event.position + camera.position - camera_adjustment)
-			#parent.set_movement_target(event_position)
-			#set_state(states.moving)
-			#match command_modifier:
-				#CommandModifiers.NONE:
-					#command = Commands.MOVE
-				#CommandModifiers.ATTACK_MOVE:
-					#command = Commands.ATTACK_MOVE
-				#CommandModifiers.PATROL:
-					#command = Commands.PATROL
-					#parent.set_previous_movement_target(parent.position)
-			## Command has been issued, reset the command modifier
-			#command_modifier = CommandModifiers.NONE
-		#if Input.is_action_just_pressed("left_click"):
-			## This command should only fire off if they're in "attack move" state.
-			#match command_modifier:
-				#CommandModifiers.ATTACK_MOVE:
-					#var event_position = (event.position + camera.position - camera_adjustment)
-					#parent.set_movement_target(event_position)
-					#set_state(states.moving)
-					#command = Commands.ATTACK_MOVE
-					## Command has been issued, reset the command modifier
-					#command_modifier = CommandModifiers.AWAITING_COMMAND
-				#CommandModifiers.PATROL:
-					#var event_position = (event.position + camera.position - camera_adjustment)
-					#parent.set_movement_target(event_position)
-					#parent.set_previous_movement_target(parent.position)
-					#set_state(states.moving)
-					#command = Commands.PATROL
-					## There could be an arugment to make this "AWAITING COMMAND"
-					#command_modifier = CommandModifiers.NONE
-				#_: # The "Default" case
-					#command_modifier = CommandModifiers.NONE
-
-
 func _state_logic(delta: float):
 	match state:
 		states.idle:
@@ -217,7 +170,7 @@ func _get_transition(_delta):
 					if parent.closest_enemy() != null:
 						parent.attack_target = weakref(parent.closest_enemy())
 						set_state(states.engaging)
-			
+
 		states.moving:
 			#if command == Commands.MOVE:
 				#if parent.position.distance_to(parent.movement_target) < parent.target_max:
@@ -242,6 +195,7 @@ func _get_transition(_delta):
 					command = Commands.NONE
 					# Send a signal that the command has completed.
 					command_completed.emit()
+
 		states.engaging:
 			if parent.closest_enemy_within_range() != null:
 				parent.attack_target = weakref(parent.closest_enemy())
@@ -251,10 +205,12 @@ func _get_transition(_delta):
 			if parent.attack_target.get_ref().is_dying():
 				set_state(states.idle)
 				parent.attack_target = null
+
 		states.attacking:
 			if parent.attack_target.get_ref().is_dying():
 				set_state(states.idle)
 				parent.attack_target = null
+
 		states.dying:
 			pass
 
@@ -283,8 +239,6 @@ func _on_MovementCommandTimer_timeout() -> void:
 					set_state(states.idle)
 					parent.movement_target = parent.position
 					command = Commands.NONE
-				# Clear this value in order to sanitize it.
-				# parent.previous_distance_to_target = null
 			else:
 				# Reset the previous position.
 				parent.previous_distance_to_target = parent.position.distance_to(parent.movement_target)
