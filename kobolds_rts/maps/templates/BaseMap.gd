@@ -1,0 +1,59 @@
+extends Node
+
+class_name BaseMap
+
+@export var PlayerScene : PackedScene
+
+var player_map = {}
+
+func _ready():
+	instantiate_players()
+
+	# Start going though all of the child nodes that exist on the map.
+	for child in get_children():
+		if is_instance_of(child, Unit):
+			set_unit_parameters(child)
+
+		if is_instance_of(child, NavigationRegion2D):
+			set_map_dimensions(child)
+
+	# After we've looked at all of the children nodes, we can initalize the player cameras.
+	initialize_player_cameras()
+
+func instantiate_players():
+	var index = 0
+	for player_id in GameManager.Players:
+		var current_player = PlayerScene.instantiate()
+		current_player.player_id = index
+		add_child(current_player)
+		player_map[index] = current_player
+		#for spawn in get_tree().get_nodes_in_group("PlayerSpawnPoint"):
+			#if spawn.name == str(index):
+				## I think we're going to have to modify the camera controls.
+				## Current spawn implementation breaks camera, we might want to revisit this.
+				#current_player.global_position = spawn.global_position
+		index += 1
+
+func initialize_player_cameras():
+	for player_id in player_map:
+		player_map[player_id].camera.set_camera_parameters()
+
+func set_unit_parameters(unit: Unit):
+	if player_map.has(unit.unit_owner_id):
+		unit.set_unit_owner(player_map[unit.unit_owner_id])
+		# This is very bad, the state machine shouldn't have a camera.
+		unit.state_machine.camera = player_map[unit.unit_owner_id].camera
+
+func set_map_dimensions(child: NavigationRegion2D):
+	# Get the children of the NavigationRegion2D, we're looking for the TileMapLayer
+	var temp_width = 0
+	var temp_height = 0
+	for tile_layer in child.get_children():
+		var layer_size = tile_layer.get_used_rect().size
+		if layer_size[0] > temp_width:
+			temp_width = layer_size[0]
+		if layer_size[1] > temp_height:
+			temp_height = layer_size[1]
+					
+	GameManager.map_width = temp_width * 32
+	GameManager.map_height = temp_height * 32
