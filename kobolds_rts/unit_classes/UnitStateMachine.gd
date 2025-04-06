@@ -1,9 +1,5 @@
 extends StateMachine
 
-# @onready var camera = get_node("/root/maps/SingleplayerTestMap").find_child("Camera2D")
-var camera
-
-var camera_adjustment = Vector2(240.0, 135.0)
 var current_command
 var command_name_list = []
 var command_position_list = []
@@ -69,8 +65,7 @@ func process_command(command_name, command_position, is_shift_command):
 					command = Commands.NONE
 					set_state(states.idle)
 				"right_click":
-					var event_position = (command_position + camera.position - camera_adjustment)
-					parent.set_movement_target(event_position)
+					parent.set_movement_target(command_position)
 					set_state(states.moving)
 					match command_modifier:
 						CommandModifiers.NONE:
@@ -86,15 +81,13 @@ func process_command(command_name, command_position, is_shift_command):
 					# This command should only fire off if they're in "attack move" state.
 					match command_modifier:
 						CommandModifiers.ATTACK_MOVE:
-							var event_position = (command_position + camera.position - camera_adjustment)
-							parent.set_movement_target(event_position)
+							parent.set_movement_target(command_position)
 							set_state(states.moving)
 							command = Commands.ATTACK_MOVE
 							# Command has been issued, reset the command modifier
 							command_modifier = CommandModifiers.AWAITING_COMMAND
 						CommandModifiers.PATROL:
-							var event_position = (command_position + camera.position - camera_adjustment)
-							parent.set_movement_target(event_position)
+							parent.set_movement_target(command_position)
 							parent.set_previous_movement_target(parent.position)
 							set_state(states.moving)
 							command = Commands.PATROL

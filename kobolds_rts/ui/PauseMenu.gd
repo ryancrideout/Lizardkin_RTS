@@ -9,6 +9,9 @@ func _on_options_pressed() -> void:
 
 func _on_restart_pressed() -> void:
 	resume()
+	# This I think is broken, as technically the "current scene" is still
+	# the UI/Title Screen Menu as we just end up hiding it.
+	# Hmmm...
 	get_tree().reload_current_scene()
 
 func _on_exit_to_main_menu_pressed() -> void:
@@ -27,7 +30,11 @@ func pause():
 	visible = true
 	
 func _unhandled_input(_event: InputEvent) -> void:
-	if Input.is_action_just_pressed("escape") and get_tree().paused == false:
-		pause()
-	elif Input.is_action_just_pressed("escape") and get_tree().paused == true:
-		resume()
+	# I just really broke this, so I'm commenting it out for now so I can revisit it later
+	# and then do it properly.
+	#if Input.is_action_just_pressed("escape") and get_tree().paused == false:
+		#pause()
+	#elif Input.is_action_just_pressed("escape") and get_tree().paused == true:
+		#resume()
+	pass
+	

@@ -147,20 +147,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Need to do a for loop of the units, and then the previous command.
 			if previous_mouse_location == null:
 				for unit in selected:
-					select_draw.queue_shift_line(unit.position, event.position)
+					var event_position = (event.position + camera.position - camera_adjustment)
+					select_draw.queue_shift_line(unit.position, event_position)
 					select_draw.draw_shift_lines()
 			else:
-				select_draw.queue_shift_line(previous_mouse_location, event.position)
+				var event_position = (event.position + camera.position - camera_adjustment)
+				select_draw.queue_shift_line(previous_mouse_location, event_position)
 				select_draw.draw_shift_lines()
 			match event.button_index:
 				MOUSE_BUTTON_LEFT:
 					command_name_list.append("left_click")
-					command_position_list.append(event.position)
-					previous_mouse_location = event.position
+					var event_position = (event.position + camera.position - camera_adjustment)
+					command_position_list.append(event_position)
+					previous_mouse_location = event_position
 				MOUSE_BUTTON_RIGHT:
 					command_name_list.append("right_click")
-					command_position_list.append(event.position)
-					previous_mouse_location = event.position
+					var event_position = (event.position + camera.position - camera_adjustment)
+					command_position_list.append(event_position)
+					previous_mouse_location = event_position
 		
 	# The second half of the shift logic. When we release the shift key, send off commands.
 	if selected != [] and Input.is_action_just_released("shift"):
@@ -193,10 +197,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event is InputEventMouseButton:
 			match event.button_index:
 				MOUSE_BUTTON_LEFT:
-					command_issued = [selected, "left_click", event.position, Time.get_ticks_msec()]
+					var event_position = (event.position + camera.position - camera_adjustment)
+					command_issued = [selected, "left_click", event_position, Time.get_ticks_msec()]
 					command_list.append(command_issued)
 				MOUSE_BUTTON_RIGHT:
-					command_issued = [selected, "right_click", event.position, Time.get_ticks_msec()]
+					var event_position = (event.position + camera.position - camera_adjustment)
+					command_issued = [selected, "right_click", event_position, Time.get_ticks_msec()]
 					command_list.append(command_issued)
 	
 	## This is how / where we could implement cursor animations.
@@ -223,6 +229,9 @@ func get_movement_group():
 func flock_movement(units, position_modifier):
 	# TODO: We may need to sort this based on unit size.
 	# Caution! This assumes all unit collision boxes are circles.
+	#
+	# I need to fix the 'units[0]' as it can be "previously freed" and that's not good.
+	# This might be solved by weakref selected, maybe.
 	var unit_radius = units[0].collision_shape.shape.get_radius()
 	var movement_target_offset = unit_radius * 2
 	# This will have to increase as we add more units.

@@ -29,11 +29,11 @@ func connection_failed():
 	print("FAILED to connect!")
 	
 @rpc("any_peer")
-func send_player_information(name: String, id: int):
+func send_player_information(player_name: String, id: int):
 	if !GameManager.Players.has(id):
 		# This needs to be changed, but this has HUGE potential.
 		GameManager.Players[id] = {
-			"name": name,
+			"name": player_name,
 			"id": id,
 			"score": 0,
 			"color": null,
