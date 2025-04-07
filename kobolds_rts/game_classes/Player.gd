@@ -34,9 +34,8 @@ func _process(_some_float) -> void:
 		# Command to issue structure looks like this:
 		# [selected, "left_click", event.position, Time.get_ticks_msec()]
 		var command_to_issue = command_list.pop_front()
+		# print(command_to_issue) # Okay no new command is issued.
 		var units = command_to_issue[0]
-		# Okay if "units" is a size greater than one and we're doing a move command,
-		# Then I think we implement the "boid" logic.
 		
 		# NOTE - can we modify this so we only do these calculations when we
 		# select units? No I think we might need it here for the sake of networking.

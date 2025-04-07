@@ -41,8 +41,6 @@ func initialize_player_cameras():
 func set_unit_parameters(unit: Unit):
 	if player_map.has(unit.unit_owner_id):
 		unit.set_unit_owner(player_map[unit.unit_owner_id])
-		# This is very bad, the state machine shouldn't have a camera.
-		# unit.state_machine.camera = player_map[unit.unit_owner_id].camera
 
 func set_map_dimensions(child: NavigationRegion2D):
 	# Get the children of the NavigationRegion2D, we're looking for the TileMapLayer
