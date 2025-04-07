@@ -40,7 +40,9 @@ func process_command(command_name, command_position, is_shift_command):
 		command_name_list.clear()
 		command_position_list.clear()
 	# NOTE: command_position can be null
-	if parent.selected and state != states.dying:
+	# Do we need to be selected to do commands?
+	# if parent.selected and state != states.dying:
+	if state != states.dying:
 		current_command = [command_name, command_position]
 		# Essentially, if we're working with a shift command, perform the commands one by one.
 		if type_string(typeof(command_name)) == "Array":
