@@ -77,48 +77,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			# Deselect everything before we issue a new move order.
 			_deselect_all()
-			is_selecting = true
-			# Starting point of the rectangle selection
-			selection_start = (event.position + camera.position - camera_adjustment)
+			_start_box_selection(event)
 		elif is_selecting:
-			is_selecting = false
-			select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
-			# Ending point of the rectangle selection
-			var selection_end = (event.position + camera.position - camera_adjustment)
-			# Extents means distance from the middle of the rectangle.
-			selection_rectangle.extents = abs(selection_end - selection_start) / 2
-			# Look at our 2D world.
-			var space = get_world_2d().direct_space_state
-			# Query the world state about the physics we may be interested in.
-			var query = PhysicsShapeQueryParameters2D.new()
-			# Specifically look at the world in the area of our selection rectangle.
-			query.set_shape(selection_rectangle)
-			query.transform = Transform2D(0, (selection_end + selection_start) / 2)
-			# Make it so we grab areas and not characters.
-			query.collide_with_bodies = false
-			query.collide_with_areas = true
-			# Any collision shapes in this area are "selected"
-			selected_areas = space.intersect_shape(query, 255)
-			for area in selected_areas:
-				# This grabs the parent of the area, which should be a unit, and then adds it.
-				# TODO: This seems error prone. Maybe add a check to see if it has a parent first?
-				# Only select units if they belong to the player. For now this is just "0", but this
-				# will be expanded later.
-				if area.collider.name == "MouseDetection":
-					# Could change this to be a check to see if it matches Player ID. 
-					# Will think on this.
-					# Oh we're initializing both players at once and am controlling both of
-					# them. Ooooooooooh. That's a solve for Multiplayer thing.
-					# print(player_id) 
-					# print(area.collider.get_parent().valid_commanders) 
-					if area.collider.get_parent().valid_commanders.has(player_id):
-						selected.append(area.collider.get_parent())
-						weakref_selected.append(weakref(area.collider.get_parent()))
-			# The problem the selected entities are the 2D Areas
-			for unit in selected:
-				if unit != null:
-					unit.select()
-					unit.active_commander = self
+			_execute_box_selection(event)
 	
 	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 	if is_selecting:
@@ -299,3 +260,48 @@ func flock_movement(units, position_modifier):
 					x_offset = depth_layer
 					
 	return position_modifier
+
+func _start_box_selection(event):
+	is_selecting = true
+	# Starting point of the rectangle selection
+	selection_start = (event.position + camera.position - camera_adjustment)
+	
+func _execute_box_selection(event):
+	is_selecting = false
+	select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
+	# Ending point of the rectangle selection
+	var selection_end = (event.position + camera.position - camera_adjustment)
+	# Extents means distance from the middle of the rectangle.
+	selection_rectangle.extents = abs(selection_end - selection_start) / 2
+	# Look at our 2D world.
+	var space = get_world_2d().direct_space_state
+	# Query the world state about the physics we may be interested in.
+	var query = PhysicsShapeQueryParameters2D.new()
+	# Specifically look at the world in the area of our selection rectangle.
+	query.set_shape(selection_rectangle)
+	query.transform = Transform2D(0, (selection_end + selection_start) / 2)
+	# Make it so we grab areas and not characters.
+	query.collide_with_bodies = false
+	query.collide_with_areas = true
+	# Any collision shapes in this area are "selected"
+	selected_areas = space.intersect_shape(query, 255)
+	for area in selected_areas:
+		# This grabs the parent of the area, which should be a unit, and then adds it.
+		# TODO: This seems error prone. Maybe add a check to see if it has a parent first?
+		# Only select units if they belong to the player. For now this is just "0", but this
+		# will be expanded later.
+		if area.collider.name == "MouseDetection":
+			# Could change this to be a check to see if it matches Player ID. 
+			# Will think on this.
+			# Oh we're initializing both players at once and am controlling both of
+			# them. Ooooooooooh. That's a solve for Multiplayer thing.
+			# print(player_id) 
+			# print(area.collider.get_parent().valid_commanders) 
+			if area.collider.get_parent().valid_commanders.has(player_id):
+				selected.append(area.collider.get_parent())
+				weakref_selected.append(weakref(area.collider.get_parent()))
+	# The problem the selected entities are the 2D Areas
+	for unit in selected:
+		if unit != null:
+			unit.select()
+			unit.active_commander = self
