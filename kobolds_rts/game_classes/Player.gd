@@ -34,7 +34,6 @@ func _process(_some_float) -> void:
 		# Command to issue structure looks like this:
 		# [selected, "left_click", event.position, Time.get_ticks_msec()]
 		var command_to_issue = command_list.pop_front()
-		# print(command_to_issue) # Okay no new command is issued.
 		var units = command_to_issue[0]
 		
 		# NOTE - can we modify this so we only do these calculations when we
@@ -207,8 +206,6 @@ func _execute_box_selection(event):
 			# Will think on this.
 			# Oh we're initializing both players at once and am controlling both of
 			# them. Ooooooooooh. That's a solve for Multiplayer thing.
-			# print(player_id) 
-			# print(area.collider.get_parent().valid_commanders) 
 			if area.collider.get_parent().valid_commanders.has(player_id):
 				selected.append(area.collider.get_parent())
 				weakref_selected.append(weakref(area.collider.get_parent()))

@@ -34,8 +34,6 @@ func _ready():
 # To the input command. 
 func process_command(command_name, command_position, is_shift_command):
 	# If NOT a shift command, clear the shift queue - 
-	# print(command_name_list) # This isn't being cleared, we're just stopping...
-	# print(command_position_list)
 	if !is_shift_command:
 		command_name_list.clear()
 		command_position_list.clear()
