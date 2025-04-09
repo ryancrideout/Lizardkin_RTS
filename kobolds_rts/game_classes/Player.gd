@@ -54,8 +54,10 @@ func _process(_some_float) -> void:
 				print(decoded_units) # This is the same as units.
 			# DEBUGGING
 			else:
-				# Luckily, instance IDs are the same across the board.
-				print(units[0].get_instance_id())
+				# INSTANCE IDS ARE NOT THE SAME, ARGH.
+				# OH NO MAYBE NOT, I just know it gets passed around.
+				# Might need to sync object ids?
+				print(units[0].get_instance_id()) # 54794389460, 58284050391
 		
 		# NOTE - can we modify this so we only do these calculations when we
 		# select units? No I think we might need it here for the sake of networking.
