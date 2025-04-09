@@ -1,9 +1,14 @@
-[gd_scene load_steps=5 format=3 uid="uid://dxr4whnlyg4qg"]
+[gd_scene load_steps=6 format=3 uid="uid://dxr4whnlyg4qg"]
 
 [ext_resource type="Script" uid="uid://cychwnf1w5s7u" path="res://game_classes/Camera.gd" id="1_87oi0"]
 [ext_resource type="Script" uid="uid://cymbqtee41bg5" path="res://game_classes/Player.gd" id="1_kl6od"]
 [ext_resource type="Script" uid="uid://dlm8sjrynreri" path="res://game_classes/SelectDraw.gd" id="3_knrbi"]
 [ext_resource type="PackedScene" uid="uid://2xhguqk2sfe0" path="res://ui/PauseMenu.tscn" id="4_yid1c"]
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_pso28"]
+properties/0/path = NodePath(".:command_list")
+properties/0/spawn = true
+properties/0/replication_mode = 1
 
 [node name="Player" type="Node2D"]
 script = ExtResource("1_kl6od")
@@ -23,3 +28,6 @@ script = ExtResource("3_knrbi")
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
 [node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("4_yid1c")]
+
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_pso28")
