@@ -21,8 +21,12 @@ var selection_rectangle = RectangleShape2D.new()
 # This could maybe be changed later, it really isn't a player variable.
 var unit_command_modifier
 var command_issued
-@export var command_list = []
 var previous_mouse_location = null
+
+# Multiplayer variables
+@export var command_list = []
+@export var selection_rectangle_coordinates_list = []
+@export var deselect_queue = []
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
@@ -39,33 +43,26 @@ func _process(_some_float) -> void:
 		# Command to issue structure looks like this:
 		# [selected, "left_click", event.position, Time.get_ticks_msec()]
 		var command_to_issue = command_list.pop_front()
-		var units = command_to_issue[0]
-		
-		# The "units" in the units array may be encoded as an ID for
-		# Multiplayer, so we decode them if necessary.
-		if units.size() > 0:
-			if is_instance_of(units[0], EncodedObjectAsID):
-				var decoded_units = []
-				for unit in units:
-					print(unit.get_object_id()) # This in theory works, and is the same.
-					decoded_units.append(instance_from_id(unit.get_object_id()))
-				units = decoded_units
-				print(units) 
-				print(decoded_units) # This is the same as units.
-			# DEBUGGING
-			else:
-				# INSTANCE IDS ARE NOT THE SAME, ARGH.
-				# OH NO MAYBE NOT, I just know it gets passed around.
-				# Might need to sync object ids?
-				print(units[0].get_instance_id()) # 54794389460, 58284050391
+		var _units = command_to_issue[0]
 		
 		# NOTE - can we modify this so we only do these calculations when we
 		# select units? No I think we might need it here for the sake of networking.
 		var position_modifier = []
-		if units.size() > 0:
-			position_modifier = flock_movement(units, position_modifier)
+		# units -> selected
+		if selected.size() > 0:
+			position_modifier = flock_movement(selected, position_modifier)
 		
-		_issue_units_command(units, command_to_issue, position_modifier)
+		_issue_units_command(selected, command_to_issue, position_modifier)
+		
+	if selection_rectangle_coordinates_list != []:
+		var coordinates = selection_rectangle_coordinates_list.pop_front()
+		var rectangle_end = coordinates[0]
+		var rectangle_start = coordinates[1]
+		_execute_box_selection(rectangle_end, rectangle_start)
+		
+	if deselect_queue != []:
+		deselect_queue.pop_front()
+		_deselect_all()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
@@ -73,10 +70,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				# Deselect everything before we issue a new move order.
-				_deselect_all()
+				# We do need to do a multiplayer signal for this as well, otherwise
+				# everything will be selected forever.
+				# _deselect_all()
+				deselect_queue.append("deselect")
 				_start_box_selection(event)
 			elif is_selecting:
-				_execute_box_selection(event)
+				_finalize_box_selection(event)
 		
 		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 		if is_selecting:
@@ -204,20 +204,60 @@ func _start_box_selection(event):
 	selection_start = (event.position + camera.position - camera_adjustment)
 
 # This might make more sense under the SelectDraw class
-func _execute_box_selection(event):
+# For multiplayer, we need to do the box selection cordinates and pass them along.
+func _finalize_box_selection(event):
 	is_selecting = false
-	select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
 	# Ending point of the rectangle selection
 	var selection_end = (event.position + camera.position - camera_adjustment)
+	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
+	
+	# This is where we append the command.
+	selection_rectangle_coordinates_list.append([selection_end, selection_start])
+	# _execute_box_selection(selection_end, selection_start)
+	
+	## Extents means distance from the middle of the rectangle.
+	#selection_rectangle.extents = abs(selection_end - selection_start) / 2
+	## Look at our 2D world.
+	#var space = get_world_2d().direct_space_state
+	## Query the world state about the physics we may be interested in.
+	#var query = PhysicsShapeQueryParameters2D.new()
+	## Specifically look at the world in the area of our selection rectangle.
+	#query.set_shape(selection_rectangle)
+	#query.transform = Transform2D(0, (selection_end + selection_start) / 2)
+	## Make it so we grab areas and not characters.
+	#query.collide_with_bodies = false
+	#query.collide_with_areas = true
+	## Any collision shapes in this area are "selected"
+	#selected_areas = space.intersect_shape(query, 255)
+	#for area in selected_areas:
+		## This grabs the parent of the area, which should be a unit, and then adds it.
+		## TODO: This seems error prone. Maybe add a check to see if it has a parent first?
+		## Only select units if they belong to the player. For now this is just "0", but this
+		## will be expanded later.
+		#if area.collider.name == "MouseDetection":
+			## Could change this to be a check to see if it matches Player ID. 
+			## Will think on this.
+			## Oh we're initializing both players at once and am controlling both of
+			## them. Ooooooooooh. That's a solve for Multiplayer thing.
+			#if area.collider.get_parent().valid_commanders.has(player_id):
+				#selected.append(area.collider.get_parent())
+				#weakref_selected.append(weakref(area.collider.get_parent()))
+	## The problem the selected entities are the 2D Areas
+	#for unit in selected:
+		#if unit != null:
+			#unit.select()
+			#unit.active_commander = self
+
+func _execute_box_selection(rectangle_end, rectangle_start):
 	# Extents means distance from the middle of the rectangle.
-	selection_rectangle.extents = abs(selection_end - selection_start) / 2
+	selection_rectangle.extents = abs(rectangle_end - rectangle_start) / 2
 	# Look at our 2D world.
 	var space = get_world_2d().direct_space_state
 	# Query the world state about the physics we may be interested in.
 	var query = PhysicsShapeQueryParameters2D.new()
 	# Specifically look at the world in the area of our selection rectangle.
 	query.set_shape(selection_rectangle)
-	query.transform = Transform2D(0, (selection_end + selection_start) / 2)
+	query.transform = Transform2D(0, (rectangle_end + rectangle_start) / 2)
 	# Make it so we grab areas and not characters.
 	query.collide_with_bodies = false
 	query.collide_with_areas = true
