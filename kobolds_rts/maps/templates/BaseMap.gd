@@ -7,6 +7,7 @@ class_name BaseMap
 var player_map = {}
 
 func _ready():
+	_enable_y_sort()
 	instantiate_players()
 
 	# Start going though all of the child nodes that exist on the map.
@@ -25,6 +26,7 @@ func instantiate_players():
 	for player_id in GameManager.Players:
 		var current_player = PlayerScene.instantiate()
 		current_player.player_id = index
+		current_player.network_id = GameManager.Players[player_id].id
 		add_child(current_player)
 		player_map[index] = current_player
 		#for spawn in get_tree().get_nodes_in_group("PlayerSpawnPoint"):
@@ -55,3 +57,6 @@ func set_map_dimensions(child: NavigationRegion2D):
 					
 	GameManager.map_width = temp_width * 32
 	GameManager.map_height = temp_height * 32
+
+func _enable_y_sort():
+	self.y_sort_enabled = true

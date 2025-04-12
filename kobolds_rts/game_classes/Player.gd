@@ -6,6 +6,7 @@ class_name Player
 # Should also think about exporting the value.
 var player_id = 0
 var player_color = "orange"
+var network_id = 1
 
 # Helper variables for Player actions
 var selected = []
@@ -20,61 +21,120 @@ var selection_rectangle = RectangleShape2D.new()
 # This could maybe be changed later, it really isn't a player variable.
 var unit_command_modifier
 var command_issued
-var command_list = []
 var previous_mouse_location = null
+
+# Multiplayer variables
+@export var command_list = []
+@export var selection_rectangle_coordinates_list = []
+@export var deselect_queue = []
+var command_to_issue
+var selection_rectangle_coordinates
+var deselect_queue_value
+var ticks = 0
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
 
 var camera_adjustment = Vector2(240.0, 135.0)
 
-func _process(_some_float) -> void:
+func _ready():
+	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
+
+func _physics_process(_delta) -> void:
+
+	ticks += 1
+	# This cleans up commands after X amount of ticks, and this is for Multiplayer
+	# Specifically.
+	if ticks >= 6:
+		if command_list != []:
+			if command_list.front() == command_to_issue:
+				command_list.pop_front()
+		if selection_rectangle_coordinates_list != []:
+			if selection_rectangle_coordinates_list.front() == selection_rectangle_coordinates:
+				selection_rectangle_coordinates_list.pop_front()
+		if deselect_queue != []:
+			if deselect_queue.front() == deselect_queue_value:
+				deselect_queue.pop_front()
+		ticks = 0
+
 	# Issue our commands if we have them.
 	if command_list != []:
 		# Command to issue structure looks like this:
 		# [selected, "left_click", event.position, Time.get_ticks_msec()]
-		var command_to_issue = command_list.pop_front()
-		var units = command_to_issue[0]
+		# var command_to_issue = command_list.pop_front()
 		
-		# NOTE - can we modify this so we only do these calculations when we
-		# select units? No I think we might need it here for the sake of networking.
-		var position_modifier = []
-		if units.size() > 0:
-			position_modifier = flock_movement(units, position_modifier)
+		# May need to have logic to handle multiple commands in the command list.
+		if command_list.front() != command_to_issue:
+			command_to_issue = command_list.front()
+			ticks = 0
+			var _units = command_to_issue[0]
+			
+			# NOTE - can we modify this so we only do these calculations when we
+			# select units? No I think we might need it here for the sake of networking.
+			var position_modifier = []
+			# units -> selected
+			if selected.size() > 0:
+				position_modifier = flock_movement(selected, position_modifier)
+			
+			_issue_units_command(selected, command_to_issue, position_modifier)
 		
-		_issue_units_command(units, command_to_issue, position_modifier)
+	if selection_rectangle_coordinates_list != []:
+		# var coordinates = selection_rectangle_coordinates_list.pop_front()
+		
+		# May need to have logic to handle multiple commands in the command list.
+		if selection_rectangle_coordinates_list.front() != selection_rectangle_coordinates:
+			selection_rectangle_coordinates = selection_rectangle_coordinates_list.front()
+			ticks = 0
+			
+			var rectangle_end = selection_rectangle_coordinates[0]
+			var rectangle_start = selection_rectangle_coordinates[1]
+			_execute_box_selection(rectangle_end, rectangle_start)
+		
+	if deselect_queue != []:
+		# deselect_queue.pop_front()
+		
+		# May need to have logic to handle multiple commands in the command list.
+		if deselect_queue.front() != deselect_queue_value:
+			deselect_queue_value = deselect_queue.front()
+			ticks = 0
+			_deselect_all()
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Left click functionality - select units if none selected.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			# Deselect everything before we issue a new move order.
-			_deselect_all()
-			_start_box_selection(event)
-		elif is_selecting:
-			_execute_box_selection(event)
-	
-	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
-	if is_selecting:
-		if event is InputEventMouseMotion:
-			select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
-
-	# Handle Shift Logic here. When we first press shift, collect commands.
-	if selected != [] and Input.is_action_pressed("shift"):
-		_read_shift_command(event)
+	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
+		# Left click functionality - select units if none selected.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				# Deselect everything before we issue a new move order.
+				# We do need to do a multiplayer signal for this as well, otherwise
+				# everything will be selected forever.
+				# _deselect_all()
+				deselect_queue.append(Time.get_ticks_msec())
+				_start_box_selection(event)
+			elif is_selecting:
+				_finalize_box_selection(event)
 		
-	# The second half of the shift logic. When we release the shift key, send off commands.
-	if selected != [] and Input.is_action_just_released("shift"):
-		_queue_shift_command()
-		
-	# Handle non-shift commands.
-	if selected != [] and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
-		_read_and_queue_command(event)
+		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
+		if is_selecting:
+			if event is InputEventMouseMotion:
+				select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
 
-	## This is how / where we could implement cursor animations.
-	#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:
-		#$MoveAnimation.position = event.position
-		#$MoveAnimation.frame = 0
+		# Handle Shift Logic here. When we first press shift, collect commands.
+		if selected != [] and Input.is_action_pressed("shift"):
+			_read_shift_command(event)
+			
+		# The second half of the shift logic. When we release the shift key, send off commands.
+		if selected != [] and Input.is_action_just_released("shift"):
+			_queue_shift_command()
+			
+		# Handle non-shift commands.
+		if selected != [] and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
+			_read_and_queue_command(event)
+
+		## This is how / where we could implement cursor animations.
+		#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:
+			#$MoveAnimation.position = event.position
+			#$MoveAnimation.frame = 0
 
 func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
@@ -98,7 +158,10 @@ func flock_movement(units, position_modifier):
 	for unit in units:
 		# This might techincally break if all of the units die during selection.
 		if is_instance_valid(unit):
-			unit_radius = units[0].collision_shape.shape.get_radius()
+			# Invalid access to property or key 'collision_shape' on a base object of type
+			# 'EncodedObjectAsID'
+			# https://docs.godotengine.org/en/stable/classes/class_encodedobjectasid.html
+			unit_radius = unit.collision_shape.shape.get_radius()
 			break
 
 	var movement_target_offset = unit_radius * 2
@@ -177,20 +240,26 @@ func _start_box_selection(event):
 	selection_start = (event.position + camera.position - camera_adjustment)
 
 # This might make more sense under the SelectDraw class
-func _execute_box_selection(event):
+# For multiplayer, we need to do the box selection cordinates and pass them along.
+func _finalize_box_selection(event):
 	is_selecting = false
-	select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
 	# Ending point of the rectangle selection
 	var selection_end = (event.position + camera.position - camera_adjustment)
+	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
+	
+	# This is where we append the command.
+	selection_rectangle_coordinates_list.append([selection_end, selection_start])
+
+func _execute_box_selection(rectangle_end, rectangle_start):
 	# Extents means distance from the middle of the rectangle.
-	selection_rectangle.extents = abs(selection_end - selection_start) / 2
+	selection_rectangle.extents = abs(rectangle_end - rectangle_start) / 2
 	# Look at our 2D world.
 	var space = get_world_2d().direct_space_state
 	# Query the world state about the physics we may be interested in.
 	var query = PhysicsShapeQueryParameters2D.new()
 	# Specifically look at the world in the area of our selection rectangle.
 	query.set_shape(selection_rectangle)
-	query.transform = Transform2D(0, (selection_end + selection_start) / 2)
+	query.transform = Transform2D(0, (rectangle_end + rectangle_start) / 2)
 	# Make it so we grab areas and not characters.
 	query.collide_with_bodies = false
 	query.collide_with_areas = true
@@ -286,13 +355,13 @@ func _read_and_queue_command(event):
 				command_issued = [selected, "right_click", event_position, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 
-func _issue_units_command(units, command_to_issue, position_modifier):
+func _issue_units_command(units, command_to_issue_array, position_modifier):
 	var unit_index = 0
 	for unit in units:
 		# Issue command here.
-		var command_name = command_to_issue[1]
+		var command_name = command_to_issue_array[1]
 		# Go through here and add the location modifier to every element in this list.
-		var command_position = command_to_issue[2]
+		var command_position = command_to_issue_array[2]
 		var is_shift_command = false
 		if type_string(typeof(command_name)) == "Array":
 			is_shift_command = true
@@ -312,5 +381,6 @@ func _issue_units_command(units, command_to_issue, position_modifier):
 		else:
 			if command_position != null:
 				command_position += position_modifier[unit_index]
+		# Invalid access to property or key 'state_machine' on a base object of type 'null instance'
 		unit.state_machine.process_command(command_name, command_position, is_shift_command)
 		unit_index += 1
