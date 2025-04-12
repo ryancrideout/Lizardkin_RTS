@@ -2,9 +2,7 @@ extends CharacterBody2D
 
 class_name Unit
 
-# The problem with how this is implemented is that ALL units have the 
-# same unit owner. Could maybe have a function "set_unit_owner".
-# @onready var unit_owner = $Player
+# We may need to add a multiplayer syncrhonizer to unit, and add a bunch of variables.
 var unit_owner
 @export var unit_owner_id := 0
 @export var unit_color := ""

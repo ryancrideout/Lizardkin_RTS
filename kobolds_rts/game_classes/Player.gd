@@ -27,6 +27,10 @@ var previous_mouse_location = null
 @export var command_list = []
 @export var selection_rectangle_coordinates_list = []
 @export var deselect_queue = []
+var command_to_issue
+var selection_rectangle_coordinates
+var deselect_queue_value
+var ticks = 0
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
@@ -36,33 +40,65 @@ var camera_adjustment = Vector2(240.0, 135.0)
 func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
 
-func _process(_some_float) -> void:
-	# if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
+func _physics_process(_delta) -> void:
+
+	ticks += 1
+	# This cleans up commands after X amount of ticks, and this is for Multiplayer
+	# Specifically.
+	if ticks >= 6:
+		if command_list != []:
+			if command_list.front() == command_to_issue:
+				command_list.pop_front()
+		if selection_rectangle_coordinates_list != []:
+			if selection_rectangle_coordinates_list.front() == selection_rectangle_coordinates:
+				selection_rectangle_coordinates_list.pop_front()
+		if deselect_queue != []:
+			if deselect_queue.front() == deselect_queue_value:
+				deselect_queue.pop_front()
+		ticks = 0
+
 	# Issue our commands if we have them.
 	if command_list != []:
 		# Command to issue structure looks like this:
 		# [selected, "left_click", event.position, Time.get_ticks_msec()]
-		var command_to_issue = command_list.pop_front()
-		var _units = command_to_issue[0]
+		# var command_to_issue = command_list.pop_front()
 		
-		# NOTE - can we modify this so we only do these calculations when we
-		# select units? No I think we might need it here for the sake of networking.
-		var position_modifier = []
-		# units -> selected
-		if selected.size() > 0:
-			position_modifier = flock_movement(selected, position_modifier)
-		
-		_issue_units_command(selected, command_to_issue, position_modifier)
+		# May need to have logic to handle multiple commands in the command list.
+		if command_list.front() != command_to_issue:
+			command_to_issue = command_list.front()
+			ticks = 0
+			var _units = command_to_issue[0]
+			
+			# NOTE - can we modify this so we only do these calculations when we
+			# select units? No I think we might need it here for the sake of networking.
+			var position_modifier = []
+			# units -> selected
+			if selected.size() > 0:
+				position_modifier = flock_movement(selected, position_modifier)
+			
+			_issue_units_command(selected, command_to_issue, position_modifier)
 		
 	if selection_rectangle_coordinates_list != []:
-		var coordinates = selection_rectangle_coordinates_list.pop_front()
-		var rectangle_end = coordinates[0]
-		var rectangle_start = coordinates[1]
-		_execute_box_selection(rectangle_end, rectangle_start)
+		# var coordinates = selection_rectangle_coordinates_list.pop_front()
+		
+		# May need to have logic to handle multiple commands in the command list.
+		if selection_rectangle_coordinates_list.front() != selection_rectangle_coordinates:
+			selection_rectangle_coordinates = selection_rectangle_coordinates_list.front()
+			ticks = 0
+			
+			var rectangle_end = selection_rectangle_coordinates[0]
+			var rectangle_start = selection_rectangle_coordinates[1]
+			_execute_box_selection(rectangle_end, rectangle_start)
 		
 	if deselect_queue != []:
-		deselect_queue.pop_front()
-		_deselect_all()
+		# deselect_queue.pop_front()
+		
+		# May need to have logic to handle multiple commands in the command list.
+		if deselect_queue.front() != deselect_queue_value:
+			deselect_queue_value = deselect_queue.front()
+			ticks = 0
+			_deselect_all()
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
@@ -73,7 +109,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				# We do need to do a multiplayer signal for this as well, otherwise
 				# everything will be selected forever.
 				# _deselect_all()
-				deselect_queue.append("deselect")
+				deselect_queue.append(Time.get_ticks_msec())
 				_start_box_selection(event)
 			elif is_selecting:
 				_finalize_box_selection(event)
@@ -213,40 +249,6 @@ func _finalize_box_selection(event):
 	
 	# This is where we append the command.
 	selection_rectangle_coordinates_list.append([selection_end, selection_start])
-	# _execute_box_selection(selection_end, selection_start)
-	
-	## Extents means distance from the middle of the rectangle.
-	#selection_rectangle.extents = abs(selection_end - selection_start) / 2
-	## Look at our 2D world.
-	#var space = get_world_2d().direct_space_state
-	## Query the world state about the physics we may be interested in.
-	#var query = PhysicsShapeQueryParameters2D.new()
-	## Specifically look at the world in the area of our selection rectangle.
-	#query.set_shape(selection_rectangle)
-	#query.transform = Transform2D(0, (selection_end + selection_start) / 2)
-	## Make it so we grab areas and not characters.
-	#query.collide_with_bodies = false
-	#query.collide_with_areas = true
-	## Any collision shapes in this area are "selected"
-	#selected_areas = space.intersect_shape(query, 255)
-	#for area in selected_areas:
-		## This grabs the parent of the area, which should be a unit, and then adds it.
-		## TODO: This seems error prone. Maybe add a check to see if it has a parent first?
-		## Only select units if they belong to the player. For now this is just "0", but this
-		## will be expanded later.
-		#if area.collider.name == "MouseDetection":
-			## Could change this to be a check to see if it matches Player ID. 
-			## Will think on this.
-			## Oh we're initializing both players at once and am controlling both of
-			## them. Ooooooooooh. That's a solve for Multiplayer thing.
-			#if area.collider.get_parent().valid_commanders.has(player_id):
-				#selected.append(area.collider.get_parent())
-				#weakref_selected.append(weakref(area.collider.get_parent()))
-	## The problem the selected entities are the 2D Areas
-	#for unit in selected:
-		#if unit != null:
-			#unit.select()
-			#unit.active_commander = self
 
 func _execute_box_selection(rectangle_end, rectangle_start):
 	# Extents means distance from the middle of the rectangle.
@@ -353,13 +355,13 @@ func _read_and_queue_command(event):
 				command_issued = [selected, "right_click", event_position, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 
-func _issue_units_command(units, command_to_issue, position_modifier):
+func _issue_units_command(units, command_to_issue_array, position_modifier):
 	var unit_index = 0
 	for unit in units:
 		# Issue command here.
-		var command_name = command_to_issue[1]
+		var command_name = command_to_issue_array[1]
 		# Go through here and add the location modifier to every element in this list.
-		var command_position = command_to_issue[2]
+		var command_position = command_to_issue_array[2]
 		var is_shift_command = false
 		if type_string(typeof(command_name)) == "Array":
 			is_shift_command = true

@@ -28,7 +28,7 @@ func connected_to_server():
 func connection_failed():
 	print("FAILED to connect!")
 	
-@rpc("any_peer")
+@rpc("any_peer", "reliable")
 func send_player_information(player_name: String, id: int):
 	if !GameManager.Players.has(id):
 		# This needs to be changed, but this has HUGE potential.
@@ -44,7 +44,7 @@ func send_player_information(player_name: String, id: int):
 			send_player_information.rpc(GameManager.Players[player_id].name, player_id)
 	
 # "authority" means that only the authority can call it?
-@rpc("any_peer", "call_local")
+@rpc("any_peer", "call_local", "reliable")
 func start_game():
 	# print(GameManager.Players) # This works, nice
 	var scene = load("res://maps/MultiplayerTestMap.tscn").instantiate()
@@ -75,6 +75,7 @@ func _on_host_game_pressed() -> void:
 func _on_join_game_pressed() -> void:
 	peer = ENetMultiplayerPeer.new()
 	peer.create_client(ip_address, port)
+	# Might be interested in COMPRESS_NONE or maybe COMPRESS_ZLIB
 	peer.get_host().compress(ENetConnection.COMPRESS_RANGE_CODER)
 	
 	multiplayer.set_multiplayer_peer(peer)
