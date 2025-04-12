@@ -27,8 +27,6 @@ func instantiate_players():
 		var current_player = PlayerScene.instantiate()
 		current_player.player_id = index
 		current_player.network_id = GameManager.Players[player_id].id
-		#print("Ahoy!")
-		#print(GameManager.Players[player_id].id)
 		add_child(current_player)
 		player_map[index] = current_player
 		#for spawn in get_tree().get_nodes_in_group("PlayerSpawnPoint"):
