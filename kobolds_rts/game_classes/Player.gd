@@ -72,7 +72,7 @@ func _physics_process(_delta) -> void:
 			# NOTE - can we modify this so we only do these calculations when we
 			# select units? No I think we might need it here for the sake of networking.
 			var position_modifier = []
-			# units -> selected
+			# units -> selected -> weakref_selected
 			if selected.size() > 0:
 				position_modifier = flock_movement(selected, position_modifier)
 			
@@ -376,11 +376,12 @@ func _issue_units_command(units, command_to_issue_array, position_modifier):
 			command_position = command_position.duplicate()
 			
 			# New shift command, clear out the old shift command.
-			unit.state_machine.command_name_list.clear()
-			unit.state_machine.command_position_list.clear()
+			if is_instance_valid(unit):
+				unit.state_machine.command_name_list.clear()
+				unit.state_machine.command_position_list.clear()
 		else:
 			if command_position != null:
 				command_position += position_modifier[unit_index]
-		# Invalid access to property or key 'state_machine' on a base object of type 'null instance'
-		unit.state_machine.process_command(command_name, command_position, is_shift_command)
+		if is_instance_valid(unit):
+			unit.state_machine.process_command(command_name, command_position, is_shift_command)
 		unit_index += 1
