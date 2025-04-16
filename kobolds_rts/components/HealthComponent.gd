@@ -2,7 +2,7 @@ extends ProgressBar
 class_name HealthComponent
 
 @export var maximum_health := 65.0
-@export var current_health : float
+var current_health : float
 
 func _ready():
 	# Technically we could just have the "value" be current health,
