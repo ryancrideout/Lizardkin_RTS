@@ -1,6 +1,6 @@
 extends StateMachine
 
-var current_command
+@export var current_command = []
 var command_name_list = []
 var command_position_list = []
 signal command_completed

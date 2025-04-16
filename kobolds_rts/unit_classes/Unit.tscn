@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://b7ugc3r6o6dyl"]
+[gd_scene load_steps=9 format=3 uid="uid://b7ugc3r6o6dyl"]
 
 [ext_resource type="Script" uid="uid://dh7ch5y7gvltv" path="res://unit_classes/Unit.gd" id="1_q6g0w"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://unit_classes/UnitStateMachine.tscn" id="2_tcpql"]
@@ -11,6 +11,11 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_imqu3"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ootur"]
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_sf030"]
+properties/0/path = NodePath(".:position")
+properties/0/spawn = true
+properties/0/replication_mode = 1
 
 [node name="Unit" type="CharacterBody2D" groups=["Unit"]]
 script = ExtResource("1_q6g0w")
@@ -74,6 +79,9 @@ collision_mask = 2
 rotation = -0.523599
 target_position = Vector2(40, 0)
 collision_mask = 2
+
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_sf030")
 
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]
 [connection signal="timeout" from="MovementCommandTimer" to="UnitStateMachine" method="_on_MovementCommandTimer_timeout"]
