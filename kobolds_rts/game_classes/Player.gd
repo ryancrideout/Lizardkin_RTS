@@ -41,7 +41,10 @@ func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
 
 func _physics_process(_delta) -> void:
-
+	# Do we have to make this client authority? We'll see.
+	# Maybe we do an action manager or something? I think that kind of reorganization
+	# can come after? Hmmm...
+	
 	ticks += 1
 	# This cleans up commands after X amount of ticks, and this is for Multiplayer
 	# Specifically.
