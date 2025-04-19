@@ -85,7 +85,7 @@ func _physics_process(_delta) -> void:
 			if selected.size() > 0:
 				position_modifier = flock_movement(selected, position_modifier)
 			
-			_issue_units_command(selected, command_to_issue, position_modifier)
+			issue_units_command.rpc(selected, command_to_issue, position_modifier)
 		
 	if selection_rectangle_coordinates_list != []:
 		# var coordinates = selection_rectangle_coordinates_list.pop_front()
@@ -97,7 +97,7 @@ func _physics_process(_delta) -> void:
 			
 			var rectangle_end = selection_rectangle_coordinates[0]
 			var rectangle_start = selection_rectangle_coordinates[1]
-			_execute_box_selection(rectangle_end, rectangle_start)
+			execute_box_selection.rpc(rectangle_end, rectangle_start)
 		
 	if deselect_queue != []:
 		# deselect_queue.pop_front()
@@ -106,7 +106,7 @@ func _physics_process(_delta) -> void:
 		if deselect_queue.front() != deselect_queue_value:
 			deselect_queue_value = deselect_queue.front()
 			ticks = 0
-			_deselect_all()
+			deselect_all.rpc()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -145,7 +145,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			#$MoveAnimation.position = event.position
 			#$MoveAnimation.frame = 0
 
-func _deselect_all():
+@rpc("any_peer", "call_local", "reliable")
+func deselect_all():
 	# Go through and deselect each item, and reset the selected array.
 	for unit in weakref_selected:
 		if unit.get_ref():
@@ -259,7 +260,8 @@ func _finalize_box_selection(event):
 	# This is where we append the command.
 	selection_rectangle_coordinates_list.append([selection_end, selection_start])
 
-func _execute_box_selection(rectangle_end, rectangle_start):
+@rpc("any_peer", "call_local", "reliable")
+func execute_box_selection(rectangle_end, rectangle_start):
 	# Extents means distance from the middle of the rectangle.
 	selection_rectangle.extents = abs(rectangle_end - rectangle_start) / 2
 	# Look at our 2D world.
@@ -364,9 +366,10 @@ func _read_and_queue_command(event):
 				command_issued = [selected, "right_click", event_position, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 
-func _issue_units_command(units, command_to_issue_array, position_modifier):
+@rpc("any_peer", "call_local", "reliable")
+func issue_units_command(_units, command_to_issue_array, position_modifier):
 	var unit_index = 0
-	for unit in units:
+	for unit in selected:
 		# Issue command here.
 		var command_name = command_to_issue_array[1]
 		# Go through here and add the location modifier to every element in this list.

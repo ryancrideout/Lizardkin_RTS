@@ -199,7 +199,7 @@ func attack_target_within_range() -> bool:
 # Checks if the unit is alive, and if not, kills them.
 func is_alive() -> bool:
 	if health_component.current_health <= 0:
-		state_machine.died()
+		state_machine.died.rpc()
 		collision_shape.disabled = true
 		return false
 	else:

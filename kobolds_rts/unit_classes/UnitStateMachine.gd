@@ -209,6 +209,7 @@ func _get_transition(_delta):
 		states.dying:
 			pass
 
+@rpc("any_peer", "call_local", "reliable")
 func died():
 	set_state(states.dying)
 
@@ -242,7 +243,7 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:
 		states.attacking:
 			if parent.attack_target.get_ref():
-				parent.attack_target.get_ref().health_component.receive_damage(parent.damage)
+				parent.attack_target.get_ref().health_component.receive_damage.rpc(parent.damage)
 				if parent.attack_target.get_ref().is_alive():
 					if parent.attack_target_within_range():
 						parent.animation_player.play("Attacking")
