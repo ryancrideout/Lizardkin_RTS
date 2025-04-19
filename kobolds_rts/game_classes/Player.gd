@@ -45,6 +45,12 @@ func _physics_process(_delta) -> void:
 	# Maybe we do an action manager or something? I think that kind of reorganization
 	# can come after? Hmmm...
 	
+	# Do we have to call these as .rpc() functions? 32:07 in the FPS video.
+	# @rpc("call_local")
+	# 35:14 - has @rpc("any_peer") for taking damage. Hrrm...
+	# NOTE: .rpc() versus rpc_id(network_id)
+	# Maybe just need to RPC the issue command command.
+	
 	ticks += 1
 	# This cleans up commands after X amount of ticks, and this is for Multiplayer
 	# Specifically.
