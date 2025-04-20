@@ -30,7 +30,6 @@ var previous_mouse_location = null
 var command_to_issue
 var selection_rectangle_coordinates
 var deselect_queue_value
-var ticks = 0
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
@@ -41,72 +40,34 @@ func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
 
 func _physics_process(_delta) -> void:
-	# Do we have to make this client authority? We'll see.
-	# Maybe we do an action manager or something? I think that kind of reorganization
-	# can come after? Hmmm...
-	
 	# Do we have to call these as .rpc() functions? 32:07 in the FPS video.
 	# @rpc("call_local")
 	# 35:14 - has @rpc("any_peer") for taking damage. Hrrm...
 	# NOTE: .rpc() versus rpc_id(network_id)
 	# Maybe just need to RPC the issue command command.
-	
-	ticks += 1
-	# This cleans up commands after X amount of ticks, and this is for Multiplayer
-	# Specifically.
-	if ticks >= 6:
-		if command_list != []:
-			if command_list.front() == command_to_issue:
-				command_list.pop_front()
-		if selection_rectangle_coordinates_list != []:
-			if selection_rectangle_coordinates_list.front() == selection_rectangle_coordinates:
-				selection_rectangle_coordinates_list.pop_front()
-		if deselect_queue != []:
-			if deselect_queue.front() == deselect_queue_value:
-				deselect_queue.pop_front()
-		ticks = 0
 
 	# Issue our commands if we have them.
 	if command_list != []:
 		# Command to issue structure looks like this:
-		# [selected, "left_click", event.position, Time.get_ticks_msec()]
-		# var command_to_issue = command_list.pop_front()
+		# ["left_click", event.position, Time.get_ticks_msec()]
+		command_to_issue = command_list.pop_front()
 		
-		# May need to have logic to handle multiple commands in the command list.
-		if command_list.front() != command_to_issue:
-			command_to_issue = command_list.front()
-			ticks = 0
-			var _units = command_to_issue[0]
-			
-			# NOTE - can we modify this so we only do these calculations when we
-			# select units? No I think we might need it here for the sake of networking.
-			var position_modifier = []
-			# units -> selected -> weakref_selected
-			if selected.size() > 0:
-				position_modifier = flock_movement(selected, position_modifier)
-			
-			issue_units_command.rpc(selected, command_to_issue, position_modifier)
+		var position_modifier = []
+		if selected.size() > 0:
+			position_modifier = flock_movement(selected, position_modifier)
+		
+		issue_units_command.rpc(command_to_issue, position_modifier)
 		
 	if selection_rectangle_coordinates_list != []:
-		# var coordinates = selection_rectangle_coordinates_list.pop_front()
-		
-		# May need to have logic to handle multiple commands in the command list.
-		if selection_rectangle_coordinates_list.front() != selection_rectangle_coordinates:
-			selection_rectangle_coordinates = selection_rectangle_coordinates_list.front()
-			ticks = 0
-			
-			var rectangle_end = selection_rectangle_coordinates[0]
-			var rectangle_start = selection_rectangle_coordinates[1]
-			execute_box_selection.rpc(rectangle_end, rectangle_start)
+		selection_rectangle_coordinates = selection_rectangle_coordinates_list.pop_front()
+
+		var rectangle_end = selection_rectangle_coordinates[0]
+		var rectangle_start = selection_rectangle_coordinates[1]
+		execute_box_selection.rpc(rectangle_end, rectangle_start)
 		
 	if deselect_queue != []:
-		# deselect_queue.pop_front()
-		
-		# May need to have logic to handle multiple commands in the command list.
-		if deselect_queue.front() != deselect_queue_value:
-			deselect_queue_value = deselect_queue.front()
-			ticks = 0
-			deselect_all.rpc()
+		deselect_queue_value = deselect_queue.pop_front()
+		deselect_all.rpc()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -115,9 +76,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				# Deselect everything before we issue a new move order.
-				# We do need to do a multiplayer signal for this as well, otherwise
-				# everything will be selected forever.
-				# _deselect_all()
 				deselect_queue.append(Time.get_ticks_msec())
 				_start_box_selection(event)
 			elif is_selecting:
@@ -168,9 +126,6 @@ func flock_movement(units, position_modifier):
 	for unit in units:
 		# This might techincally break if all of the units die during selection.
 		if is_instance_valid(unit):
-			# Invalid access to property or key 'collision_shape' on a base object of type
-			# 'EncodedObjectAsID'
-			# https://docs.godotengine.org/en/stable/classes/class_encodedobjectasid.html
 			unit_radius = unit.collision_shape.shape.get_radius()
 			break
 
@@ -335,7 +290,7 @@ func _queue_shift_command():
 	# Clear the canvas of the shift lines, and clean up previous variables.
 	previous_mouse_location = null
 	select_draw.clear_canvas()
-	command_issued = [selected, command_name_list.duplicate(), command_position_list.duplicate(), Time.get_ticks_msec()]
+	command_issued = [command_name_list.duplicate(), command_position_list.duplicate(), Time.get_ticks_msec()]
 	command_list.append(command_issued)
 	# Reset the command_name_list and command_position_list
 	command_name_list.clear()
@@ -345,35 +300,35 @@ func _read_and_queue_command(event):
 	if event is InputEventKey:
 		match event.keycode:
 			KEY_A:
-				command_issued = [selected, "attack_move", null, Time.get_ticks_msec()]
+				command_issued = ["attack_move", null, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 			KEY_P:
-				command_issued = [selected, "patrol", null, Time.get_ticks_msec()]
+				command_issued = ["patrol", null, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 			KEY_H:
-				command_issued = [selected, "hold", null, Time.get_ticks_msec()]
+				command_issued = ["hold", null, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 			KEY_S:
-				command_issued = [selected, "stop", null, Time.get_ticks_msec()]
+				command_issued = ["stop", null, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 	elif event is InputEventMouseButton:
 		var event_position = (event.position + camera.position - camera_adjustment)
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
-				command_issued = [selected, "left_click", event_position, Time.get_ticks_msec()]
+				command_issued = ["left_click", event_position, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 			MOUSE_BUTTON_RIGHT:
-				command_issued = [selected, "right_click", event_position, Time.get_ticks_msec()]
+				command_issued = ["right_click", event_position, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 
 @rpc("any_peer", "call_local", "reliable")
-func issue_units_command(_units, command_to_issue_array, position_modifier):
+func issue_units_command(command_to_issue_array, position_modifier):
 	var unit_index = 0
 	for unit in selected:
 		# Issue command here.
-		var command_name = command_to_issue_array[1]
+		var command_name = command_to_issue_array[0]
 		# Go through here and add the location modifier to every element in this list.
-		var command_position = command_to_issue_array[2]
+		var command_position = command_to_issue_array[1]
 		var is_shift_command = false
 		if type_string(typeof(command_name)) == "Array":
 			is_shift_command = true
