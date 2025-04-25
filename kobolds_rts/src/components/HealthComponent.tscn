@@ -1,6 +1,6 @@
 [gd_scene load_steps=4 format=3 uid="uid://baqslvlc8uymg"]
 
-[ext_resource type="Script" uid="uid://dhi74kauvh3xn" path="res://components/HealthComponent.gd" id="1_bdwq2"]
+[ext_resource type="Script" uid="uid://dhi74kauvh3xn" path="res://src/components/HealthComponent.gd" id="1_bdwq2"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_l6wpl"]
 

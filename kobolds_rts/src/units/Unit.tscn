@@ -1,8 +1,8 @@
 [gd_scene load_steps=9 format=3 uid="uid://b7ugc3r6o6dyl"]
 
-[ext_resource type="Script" uid="uid://dh7ch5y7gvltv" path="res://unit_classes/Unit.gd" id="1_q6g0w"]
-[ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://unit_classes/UnitStateMachine.tscn" id="2_tcpql"]
-[ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://components/HealthComponent.tscn" id="3_koxk3"]
+[ext_resource type="Script" uid="uid://dh7ch5y7gvltv" path="res://src/units/Unit.gd" id="1_q6g0w"]
+[ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="2_tcpql"]
+[ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="3_koxk3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a8vbw"]
 

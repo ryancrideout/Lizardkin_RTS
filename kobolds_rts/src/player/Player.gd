@@ -25,11 +25,7 @@ var previous_mouse_location = null
 
 # Multiplayer variables
 @export var command_list = []
-@export var selection_rectangle_coordinates_list = []
-@export var deselect_queue = []
 var command_to_issue
-var selection_rectangle_coordinates
-var deselect_queue_value
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
@@ -57,18 +53,6 @@ func _physics_process(_delta) -> void:
 			position_modifier = flock_movement(selected, position_modifier)
 		
 		issue_units_command.rpc(command_to_issue, position_modifier)
-		
-	if selection_rectangle_coordinates_list != []:
-		selection_rectangle_coordinates = selection_rectangle_coordinates_list.pop_front()
-
-		var rectangle_end = selection_rectangle_coordinates[0]
-		var rectangle_start = selection_rectangle_coordinates[1]
-		execute_box_selection.rpc(rectangle_end, rectangle_start)
-		
-	if deselect_queue != []:
-		deselect_queue_value = deselect_queue.pop_front()
-		deselect_all.rpc()
-
 
 func _unhandled_input(event: InputEvent) -> void:
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
@@ -76,7 +60,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				# Deselect everything before we issue a new move order.
-				deselect_queue.append(Time.get_ticks_msec())
+				deselect_all.rpc()
 				_start_box_selection(event)
 			elif is_selecting:
 				_finalize_box_selection(event)
@@ -213,7 +197,7 @@ func _finalize_box_selection(event):
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 	
 	# This is where we append the command.
-	selection_rectangle_coordinates_list.append([selection_end, selection_start])
+	execute_box_selection.rpc(selection_end, selection_start)
 
 @rpc("any_peer", "call_local", "reliable")
 func execute_box_selection(rectangle_end, rectangle_start):
@@ -232,19 +216,14 @@ func execute_box_selection(rectangle_end, rectangle_start):
 	# Any collision shapes in this area are "selected"
 	selected_areas = space.intersect_shape(query, 255)
 	for area in selected_areas:
-		# This grabs the parent of the area, which should be a unit, and then adds it.
 		# TODO: This seems error prone. Maybe add a check to see if it has a parent first?
-		# Only select units if they belong to the player. For now this is just "0", but this
-		# will be expanded later.
 		if area.collider.name == "MouseDetection":
-			# Could change this to be a check to see if it matches Player ID. 
-			# Will think on this.
-			# Oh we're initializing both players at once and am controlling both of
-			# them. Ooooooooooh. That's a solve for Multiplayer thing.
+			# Select unit only if the player is a valid commander.
 			if area.collider.get_parent().valid_commanders.has(player_id):
 				selected.append(area.collider.get_parent())
 				weakref_selected.append(weakref(area.collider.get_parent()))
-	# The problem the selected entities are the 2D Areas
+
+	# Once we've selected the units, go through and let them "know" they're selected.
 	for unit in selected:
 		if unit != null:
 			unit.select()
@@ -266,8 +245,8 @@ func _read_shift_command(event):
 				command_name_list.append("stop")
 				command_position_list.append(null)
 	elif event is InputEventMouseButton:
-		# Do we draw lines here based on event.position?
-		# Need to do a for loop of the units, and then the previous command.
+		# If we're working with shift commands, we draw lines from the units to where the commands
+		# are going.
 		var event_position = (event.position + camera.position - camera_adjustment)
 		if previous_mouse_location == null:
 			for unit in selected:

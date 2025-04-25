@@ -1,8 +1,8 @@
 [gd_scene load_steps=6 format=3 uid="uid://dxr4whnlyg4qg"]
 
-[ext_resource type="Script" uid="uid://cychwnf1w5s7u" path="res://game_classes/Camera.gd" id="1_87oi0"]
-[ext_resource type="Script" uid="uid://cymbqtee41bg5" path="res://game_classes/Player.gd" id="1_kl6od"]
-[ext_resource type="Script" uid="uid://dlm8sjrynreri" path="res://game_classes/SelectDraw.gd" id="3_knrbi"]
+[ext_resource type="Script" uid="uid://cychwnf1w5s7u" path="res://src/player/Camera.gd" id="1_87oi0"]
+[ext_resource type="Script" uid="uid://cymbqtee41bg5" path="res://src/player/Player.gd" id="1_kl6od"]
+[ext_resource type="Script" uid="uid://dlm8sjrynreri" path="res://src/player/SelectDraw.gd" id="3_knrbi"]
 [ext_resource type="PackedScene" uid="uid://2xhguqk2sfe0" path="res://ui/PauseMenu.tscn" id="4_yid1c"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_pso28"]

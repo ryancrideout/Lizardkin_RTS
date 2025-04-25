@@ -210,7 +210,7 @@ func _get_transition(_delta):
 			pass
 
 @rpc("any_peer", "call_local", "reliable")
-func died():
+func die():
 	set_state(states.dying)
 
 func _on_StopTimer_timeout():
