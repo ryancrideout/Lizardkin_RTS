@@ -36,21 +36,6 @@ var possible_targets = []
 var active_commander
 
 func _ready() -> void:
-	# This will need to be changed to handle Multiplayer.
-	#var player_location = "/root/Game/Player_%s" % unit_owner_id
-	#unit_owner = get_node(player_location)
-	
-	# Okay so the problem is that we load up the scene first,
-	# So then all of the units are "ready" but THEN
-	# We instantiate the players. Bah humbug?
-	#for child in get_parent().get_children():
-		## This proves my point.
-		##if !is_instance_of(child, Unit):
-			##print(child)
-		#if is_instance_of(child, Player):
-			#if child.player_id == unit_owner_id:
-				#unit_owner = get_parent().get_children()
-	
 	if unit_owner:
 		var material_location = "res://materials/%s_material.tres" % unit_owner.player_color
 		material = load(material_location)
@@ -104,16 +89,9 @@ func move_along_path(delta):
 func check_for_movement_progress(_delta: float):
 	if (state_machine.state == state_machine.states.moving or 
 		state_machine.state == state_machine.states.engaging):
-		if movement_command_timer.is_stopped(): # Hmm... this happens every tick. That's bad.
+		if movement_command_timer.is_stopped(): 
 			previous_distance_to_target = position.distance_to(movement_target)
-			# Does this go on continually?
 			movement_command_timer.start()
-			#print(velocity) # Fudge I need to get the distance.
-			#if (abs(velocity.x) + abs(velocity.y)) < movement_threshold:
-				## if velocity == Vector2.ZERO:
-				## This could work for now.
-				## Could do abs(vector.x) + abs(vector.y) < movement_threshold?
-				#command_timer.start()
 
 # This could possibly go inside the State Machine?
 func check_for_colliders_reaching_target():
@@ -168,7 +146,7 @@ func _on_VisionRange_body_exited(body: Node2D) -> void:
 	if possible_targets.has(body):
 		possible_targets.erase(body)
 
-func _compare_distance(target_a, target_b):
+func _is_a_closer_than_b(target_a, target_b):
 	if position.distance_to(target_a.position) < position.distance_to(target_b.position):
 		return true
 	else:
@@ -176,7 +154,7 @@ func _compare_distance(target_a, target_b):
 
 func closest_enemy():
 	if possible_targets.size() > 0:
-		possible_targets.sort_custom(_compare_distance)
+		possible_targets.sort_custom(_is_a_closer_than_b)
 		return possible_targets[0]
 	else:
 		return null
@@ -199,7 +177,7 @@ func attack_target_within_range() -> bool:
 # Checks if the unit is alive, and if not, kills them.
 func is_alive() -> bool:
 	if health_component.current_health <= 0:
-		state_machine.died.rpc()
+		state_machine.die.rpc()
 		collision_shape.disabled = true
 		return false
 	else:
