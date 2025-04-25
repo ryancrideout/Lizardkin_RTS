@@ -1,11 +1,11 @@
 [gd_scene load_steps=15 format=4 uid="uid://8k60s65t3khb"]
 
 [ext_resource type="Script" uid="uid://dwvmi3njq3wyt" path="res://maps/SingleplayerTestMap.gd" id="1_r0x5m"]
-[ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://game_classes/Player.tscn" id="1_vq1qa"]
+[ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://src/player/Player.tscn" id="1_vq1qa"]
 [ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="2_6q0w6"]
 [ext_resource type="Texture2D" uid="uid://bx13n5l3fag1i" path="res://assets/boulder.png" id="3_ps4gn"]
-[ext_resource type="Script" uid="uid://cafaq48c7sf4n" path="res://TileMapLayer.gd" id="4_1d8jm"]
-[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://unit_classes/lizardkin/Lizardkin.tscn" id="4_5kc3v"]
+[ext_resource type="Script" uid="uid://cafaq48c7sf4n" path="res://maps/TileMapLayer.gd" id="4_1d8jm"]
+[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="4_5kc3v"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_gcgbl"]
 vertices = PackedVector2Array(974.93, -10, 971.063, 549.008, -16.9297, 550.969, -13.0625, -10.9922)
