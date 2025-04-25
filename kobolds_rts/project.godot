@@ -13,8 +13,8 @@ config_version=5
 config/name="Kobolds_RTS"
 run/main_scene="res://ui/TitleScreen.tscn"
 config/features=PackedStringArray("4.4", "Forward Plus")
-boot_splash/show_image=false
-config/icon="uid://d13yiyw66n8rk"
+boot_splash/image="uid://bjtg5akvb2j5u"
+config/icon="uid://bjtg5akvb2j5u"
 
 [autoload]
 
