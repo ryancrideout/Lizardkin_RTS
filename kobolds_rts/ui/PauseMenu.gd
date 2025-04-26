@@ -30,11 +30,8 @@ func pause():
 	visible = true
 	
 func _unhandled_input(_event: InputEvent) -> void:
-	# I just really broke this, so I'm commenting it out for now so I can revisit it later
-	# and then do it properly.
-	#if Input.is_action_just_pressed("escape") and get_tree().paused == false:
-		#pause()
-	#elif Input.is_action_just_pressed("escape") and get_tree().paused == true:
-		#resume()
-	pass
+	if Input.is_action_just_pressed("escape") and get_tree().paused == false:
+		pause()
+	elif Input.is_action_just_pressed("escape") and get_tree().paused == true:
+		resume()
 	
