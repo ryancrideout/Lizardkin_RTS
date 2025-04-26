@@ -1,6 +1,9 @@
 extends Control
 
 func _on_single_player_pressed() -> void:
+	# Set the game type
+	GameManager._set_game_type(GameManager.SINGLE_PLAYER)
+	
 	# Add the player to Game Manger
 	if !GameManager.Players.has(0):
 	# This needs to be changed, but this has HUGE potential.

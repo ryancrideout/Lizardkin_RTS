@@ -10,3 +10,13 @@ var map_height
 const SINGLE_PLAYER = "single_player"
 const MULTI_PLAYER = "multi_player"
 var game_type = ""
+
+func _set_game_type(string):
+	match string:
+		SINGLE_PLAYER:
+			game_type = SINGLE_PLAYER
+		MULTI_PLAYER:
+			game_type = MULTI_PLAYER
+
+func get_game_type() -> String:
+	return game_type

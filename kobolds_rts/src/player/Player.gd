@@ -28,6 +28,7 @@ var command_to_issue
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
+@onready var pause_menu = $CanvasLayer/PauseMenu
 
 func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
@@ -78,6 +79,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Handle non-shift commands.
 		if selected != [] and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
 			_read_and_queue_command(event)
+
+		if Input.is_action_just_pressed("escape"):
+			pause_menu.handle_pause_call()
 
 		## This is how / where we could implement cursor animations.
 		#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:

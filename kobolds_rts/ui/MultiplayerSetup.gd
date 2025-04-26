@@ -46,7 +46,9 @@ func send_player_information(player_name: String, id: int):
 # "authority" means that only the authority can call it?
 @rpc("any_peer", "call_local", "reliable")
 func start_game():
-	# print(GameManager.Players) # This works, nice
+	# Set the game type
+	GameManager._set_game_type(GameManager.MULTI_PLAYER)
+
 	var scene = load("res://maps/MultiplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)
 	self.hide()

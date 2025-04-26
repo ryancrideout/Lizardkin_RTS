@@ -8,20 +8,20 @@ var player_map = {}
 
 func _ready():
 	_enable_y_sort()
-	instantiate_players()
+	_instantiate_players()
 
 	# Start going though all of the child nodes that exist on the map.
 	for child in get_children():
 		if is_instance_of(child, Unit):
-			set_unit_parameters(child)
+			_set_unit_parameters(child)
 
 		if is_instance_of(child, NavigationRegion2D):
-			set_map_dimensions(child)
+			_set_map_dimensions(child)
 
 	# After we've looked at all of the children nodes, we can initalize the player cameras.
-	initialize_player_cameras()
+	_initialize_player_cameras()
 
-func instantiate_players():
+func _instantiate_players():
 	var index = 0
 	for player_id in GameManager.Players:
 		var current_player = PlayerScene.instantiate()
@@ -36,15 +36,15 @@ func instantiate_players():
 				#current_player.global_position = spawn.global_position
 		index += 1
 
-func initialize_player_cameras():
+func _initialize_player_cameras():
 	for player_id in player_map:
 		player_map[player_id].camera.set_camera_parameters()
 
-func set_unit_parameters(unit: Unit):
+func _set_unit_parameters(unit: Unit):
 	if player_map.has(unit.unit_owner_id):
 		unit.set_unit_owner(player_map[unit.unit_owner_id])
 
-func set_map_dimensions(child: NavigationRegion2D):
+func _set_map_dimensions(child: NavigationRegion2D):
 	# Get the children of the NavigationRegion2D, we're looking for the TileMapLayer
 	var temp_width = 0
 	var temp_height = 0
