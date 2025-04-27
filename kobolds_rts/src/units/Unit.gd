@@ -69,24 +69,21 @@ func deselect():
 	$Sprite2D.z_index = 9
 
 # Note - this is NOT deprecated.
-func move_to_target(_delta: float, target_position: Vector2):
+func move_to_target(target_position: Vector2):
 	velocity = Vector2.ZERO
 	# Calculate the velocity to target, if applicible.
 	velocity = position.direction_to(target_position) * movement_speed
 	move_with_avoidance()
 
-func move_along_path(delta):
+func move_along_path():
 	if !navigation_agent.is_navigation_finished():
 		var next_path_position = navigation_agent.get_next_path_position()
 		velocity = position.direction_to(next_path_position) * movement_speed
-		# Needs to be looked at, but I think the idea is here.
-		#if get_slide_collision_count() and stop_timer.is_stopped():
-			#stop_timer.start()
 		move_with_avoidance()
 		check_for_colliders_reaching_target()
-		check_for_movement_progress(delta)
+		check_for_movement_progress()
 
-func check_for_movement_progress(_delta: float):
+func check_for_movement_progress():
 	if (state_machine.state == state_machine.states.moving or 
 		state_machine.state == state_machine.states.engaging):
 		if movement_command_timer.is_stopped(): 

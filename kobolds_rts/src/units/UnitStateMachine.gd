@@ -1,4 +1,12 @@
-extends StateMachine
+extends Node
+
+class_name UnitStateMachine
+
+var state = null
+var previous_state = null
+var states = {}
+
+@onready var parent = get_parent()
 
 @export var current_command = []
 var command_name_list = []
@@ -23,12 +31,17 @@ enum CommandModifiers {
 var command_modifier = CommandModifiers.NONE
 
 func _ready():
-	add_state("idle")
-	add_state("moving")
-	add_state("engaging")
-	add_state("attacking")
-	add_state("dying")
+	_add_state("idle")
+	_add_state("moving")
+	_add_state("engaging")
+	_add_state("attacking")
+	_add_state("dying")
 	call_deferred("set_state", states.idle)
+
+func _physics_process(_delta: float) -> void:
+	if state != null:
+		_state_logic()
+		_get_transition()
 
 # I think we have a "process_command" function here that looks very similar
 # To the input command. 
@@ -98,15 +111,15 @@ func process_command(command_name, command_position, is_shift_command):
 						_: # The "Default" case
 							command_modifier = CommandModifiers.NONE
 
-func _state_logic(delta: float):
+func _state_logic():
 	match state:
 		states.idle:
 			pass
 		states.moving:
-			parent.move_along_path(delta)
+			parent.move_along_path()
 		states.engaging:
 			if parent.attack_target.get_ref():
-				parent.move_to_target(delta, parent.attack_target.get_ref().position)
+				parent.move_to_target(parent.attack_target.get_ref().position)
 			else:
 				set_state(states.idle)
 		states.attacking:
@@ -114,7 +127,7 @@ func _state_logic(delta: float):
 		states.dying:
 			pass
 
-func update_sprite():
+func _update_sprite():
 	match state:
 		states.idle:
 			parent.animation_player.play("Idle")
@@ -136,7 +149,7 @@ func update_sprite():
 			parent.animation_player.play("Death")
 
 func _enter_state(new_state, _previous_state):
-	update_sprite()
+	_update_sprite()
 	# This current implementation causes moving units to circle around idle ones.
 	# Note: Collision Layer 2 is for the rays.
 	if [states.idle, states.attacking].has(new_state):
@@ -147,7 +160,7 @@ func _enter_state(new_state, _previous_state):
 		# Stop movement command timer as we're no longer in a movement command.
 		parent.movement_command_timer.stop()
 
-func _get_transition(_delta):
+func _get_transition():
 	match state:
 		states.idle:
 			match command:
@@ -208,6 +221,16 @@ func _get_transition(_delta):
 
 		states.dying:
 			pass
+
+func set_state(new_state):
+	previous_state = state
+	state = new_state
+	
+	if new_state != null:
+		_enter_state(new_state, previous_state)
+		
+func _add_state(state_name):
+	states[state_name] = states.size()
 
 @rpc("any_peer", "call_local", "reliable")
 func die():
