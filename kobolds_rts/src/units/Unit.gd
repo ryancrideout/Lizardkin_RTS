@@ -50,6 +50,9 @@ func _ready() -> void:
 	movement_target = position
 	previous_movement_target = position
 
+func _process(_delta: float) -> void:
+	is_alive()
+
 func set_unit_owner(player_node):
 	unit_owner = player_node
 
@@ -68,30 +71,30 @@ func deselect():
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 9
 
-# Note - this is NOT deprecated.
+# Not to be confused with "move_along_path", "move_to_target" is for moving
+# toward targets to attack.
 func move_to_target(target_position: Vector2):
 	velocity = Vector2.ZERO
 	# Calculate the velocity to target, if applicible.
 	velocity = position.direction_to(target_position) * movement_speed
-	move_with_avoidance()
+	_move_with_avoidance()
 
 func move_along_path():
 	if !navigation_agent.is_navigation_finished():
 		var next_path_position = navigation_agent.get_next_path_position()
 		velocity = position.direction_to(next_path_position) * movement_speed
-		move_with_avoidance()
-		check_for_colliders_reaching_target()
-		check_for_movement_progress()
+		_move_with_avoidance()
+		_check_for_colliders_reaching_target()
+		_check_for_movement_progress()
 
-func check_for_movement_progress():
+func _check_for_movement_progress():
 	if (state_machine.state == state_machine.states.moving or 
 		state_machine.state == state_machine.states.engaging):
 		if movement_command_timer.is_stopped(): 
 			previous_distance_to_target = position.distance_to(movement_target)
 			movement_command_timer.start()
 
-# This could possibly go inside the State Machine?
-func check_for_colliders_reaching_target():
+func _check_for_colliders_reaching_target():
 	# TODO: Change this to be compatible with shift commands.
 	if stop_timer.is_stopped():
 		# Might be better to do a check to see what the final position is, and if far enough away, 
@@ -101,10 +104,10 @@ func check_for_colliders_reaching_target():
 			for unit in movement_group:
 				if unit.get_ref():
 					if unit.get_ref() == collider:
-						if collider.reached_target():
+						if collider._has_reached_target():
 							stop_timer.start()
 
-func reached_target() -> bool:
+func _has_reached_target() -> bool:
 	return movement_target == position
 
 func set_movement_target(target):
@@ -118,19 +121,18 @@ func set_movement_target(target):
 	movement_group = active_commander.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
-	
-# Does this need "target" to be passed in?
-func move_with_avoidance():
+
+func set_previous_movement_target(target):
+	previous_movement_target = target
+
+func _move_with_avoidance():
 	rays.rotation = velocity.angle()
 	if _obstacle_ahead():
 		var viable_ray = _get_viable_ray()
 		if viable_ray:
 			velocity = Vector2.RIGHT.rotated(rays.rotation + viable_ray.rotation) * movement_speed
 	move_and_slide()
-	
-func set_previous_movement_target(target):
-	previous_movement_target = target
-	
+
 func recalculate_path():
 	navigation_agent.target_position = movement_target
 
