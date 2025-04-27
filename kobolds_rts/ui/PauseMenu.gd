@@ -1,5 +1,12 @@
 extends Control
 
+@onready var restart_button = $MarginContainer/VBoxContainer/Restart
+
+func _ready():
+	# Hide buttons that shouldn't be in the pause menu for Multiplayer.
+	if GameManager.get_game_type() == GameManager.MULTI_PLAYER:
+		restart_button.visible = false
+
 func _on_resume_pressed() -> void:
 	_resume()
 	_hide_menu()
@@ -14,14 +21,12 @@ func _on_restart_pressed() -> void:
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
 		_resume()
 		_hide_menu()
-		# This I think is broken, as technically the "current scene" is still
-		# the UI/Title Screen Menu as we just end up hiding it.
-		# Hmmm...
 		get_tree().reload_current_scene()
 
 func _on_exit_to_main_menu_pressed() -> void:
 	_resume()
 	_hide_menu()
+	# TODO: Set it up to disconnect from Multiplayer, if needed?
 	get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
 
 func _on_exit_game_pressed() -> void:

@@ -51,6 +51,7 @@ func start_game():
 
 	var scene = load("res://maps/MultiplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)
+	get_tree().set_current_scene(scene)
 	self.hide()
 
 func _on_back_pressed() -> void:

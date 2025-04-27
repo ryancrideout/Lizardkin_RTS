@@ -16,6 +16,7 @@ func _on_single_player_pressed() -> void:
 	
 	var scene = load("res://maps/SingleplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)
+	get_tree().set_current_scene(scene)
 	self.hide()
 
 func _on_multi_player_pressed() -> void:

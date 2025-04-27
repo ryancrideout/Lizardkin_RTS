@@ -9,7 +9,8 @@ var map_height
 # Menu related variables
 const SINGLE_PLAYER = "single_player"
 const MULTI_PLAYER = "multi_player"
-var game_type = ""
+# Default to Single Player unless otherwise specified.
+var game_type = SINGLE_PLAYER
 
 func _set_game_type(string):
 	match string:
