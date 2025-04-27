@@ -1,6 +1,9 @@
 extends Control
 
 func _on_single_player_pressed() -> void:
+	# Set the game type
+	GameManager._set_game_type(GameManager.SINGLE_PLAYER)
+	
 	# Add the player to Game Manger
 	if !GameManager.Players.has(0):
 	# This needs to be changed, but this has HUGE potential.
@@ -13,6 +16,7 @@ func _on_single_player_pressed() -> void:
 	
 	var scene = load("res://maps/SingleplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)
+	get_tree().set_current_scene(scene)
 	self.hide()
 
 func _on_multi_player_pressed() -> void:

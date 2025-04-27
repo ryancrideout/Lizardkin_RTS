@@ -11,7 +11,6 @@ var network_id = 1
 # Helper variables for Player actions
 var selected = []
 var weakref_selected = []
-var selected_areas = []
 var command_name_list = []
 var command_position_list = []
 var is_selecting = false
@@ -29,8 +28,7 @@ var command_to_issue
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
-
-var camera_adjustment = Vector2(240.0, 135.0)
+@onready var pause_menu = $CanvasLayer/PauseMenu
 
 func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
@@ -50,7 +48,7 @@ func _physics_process(_delta) -> void:
 		
 		var position_modifier = []
 		if selected.size() > 0:
-			position_modifier = flock_movement(selected, position_modifier)
+			position_modifier = _flock_movement(selected, position_modifier)
 		
 		issue_units_command.rpc(command_to_issue, position_modifier)
 
@@ -60,7 +58,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				# Deselect everything before we issue a new move order.
-				deselect_all.rpc()
+				_deselect_all.rpc()
 				_start_box_selection(event)
 			elif is_selecting:
 				_finalize_box_selection(event)
@@ -68,7 +66,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 		if is_selecting:
 			if event is InputEventMouseMotion:
-				select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera_adjustment), is_selecting)
+				select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera.midpoint), is_selecting)
 
 		# Handle Shift Logic here. When we first press shift, collect commands.
 		if selected != [] and Input.is_action_pressed("shift"):
@@ -82,13 +80,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if selected != [] and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
 			_read_and_queue_command(event)
 
+		if Input.is_action_just_pressed("escape"):
+			pause_menu.handle_pause_call()
+
 		## This is how / where we could implement cursor animations.
 		#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:
 			#$MoveAnimation.position = event.position
 			#$MoveAnimation.frame = 0
 
 @rpc("any_peer", "call_local", "reliable")
-func deselect_all():
+func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
 	for unit in weakref_selected:
 		if unit.get_ref():
@@ -103,7 +104,7 @@ func deselect_all():
 func get_movement_group():
 	return weakref_selected
 
-func flock_movement(units, position_modifier):
+func _flock_movement(units, position_modifier):
 	# TODO: We may need to sort this based on unit size.
 	# Caution! This assumes all unit collision boxes are circles.
 	var unit_radius = 0
@@ -186,21 +187,21 @@ func flock_movement(units, position_modifier):
 func _start_box_selection(event):
 	is_selecting = true
 	# Starting point of the rectangle selection
-	selection_start = (event.position + camera.position - camera_adjustment)
+	selection_start = (event.position + camera.position - camera.midpoint)
 
 # This might make more sense under the SelectDraw class
 # For multiplayer, we need to do the box selection cordinates and pass them along.
 func _finalize_box_selection(event):
 	is_selecting = false
 	# Ending point of the rectangle selection
-	var selection_end = (event.position + camera.position - camera_adjustment)
+	var selection_end = (event.position + camera.position - camera.midpoint)
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 	
 	# This is where we append the command.
-	execute_box_selection.rpc(selection_end, selection_start)
+	_execute_box_selection.rpc(selection_end, selection_start)
 
 @rpc("any_peer", "call_local", "reliable")
-func execute_box_selection(rectangle_end, rectangle_start):
+func _execute_box_selection(rectangle_end, rectangle_start):
 	# Extents means distance from the middle of the rectangle.
 	selection_rectangle.extents = abs(rectangle_end - rectangle_start) / 2
 	# Look at our 2D world.
@@ -214,7 +215,7 @@ func execute_box_selection(rectangle_end, rectangle_start):
 	query.collide_with_bodies = false
 	query.collide_with_areas = true
 	# Any collision shapes in this area are "selected"
-	selected_areas = space.intersect_shape(query, 255)
+	var selected_areas := space.intersect_shape(query, 255)
 	for area in selected_areas:
 		# TODO: This seems error prone. Maybe add a check to see if it has a parent first?
 		if area.collider.name == "MouseDetection":
@@ -247,7 +248,7 @@ func _read_shift_command(event):
 	elif event is InputEventMouseButton:
 		# If we're working with shift commands, we draw lines from the units to where the commands
 		# are going.
-		var event_position = (event.position + camera.position - camera_adjustment)
+		var event_position = (event.position + camera.position - camera.midpoint)
 		if previous_mouse_location == null:
 			for unit in selected:
 				select_draw.queue_shift_line(unit.position, event_position)
@@ -291,7 +292,7 @@ func _read_and_queue_command(event):
 				command_issued = ["stop", null, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 	elif event is InputEventMouseButton:
-		var event_position = (event.position + camera.position - camera_adjustment)
+		var event_position = (event.position + camera.position - camera.midpoint)
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				command_issued = ["left_click", event_position, Time.get_ticks_msec()]
