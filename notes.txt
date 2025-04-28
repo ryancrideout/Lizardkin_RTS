@@ -65,3 +65,4 @@ https://www.youtube.com/watch?v=V4a_J38XdHk (BatteryAcidDev - Add Multiplayer to
 https://www.youtube.com/watch?v=a_67y1OtRcw (Syncing multiple entities?)
 https://www.youtube.com/watch?v=MoRl9kQb6L0 (Godot + Steam P2P Multiplayer)
 https://www.youtube.com/watch?v=n8D3vEx7NAE (DevLogLogan - FPS Multiplayer?!)
+https://forum.godotengine.org/t/online-multiplayer-error-when-queue-free-player/90925/10 (Possible solution to the queue free problem)

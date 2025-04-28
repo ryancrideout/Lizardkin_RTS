@@ -1,7 +1,8 @@
-[gd_scene load_steps=9 format=3 uid="uid://b7ugc3r6o6dyl"]
+[gd_scene load_steps=10 format=3 uid="uid://b7ugc3r6o6dyl"]
 
 [ext_resource type="Script" uid="uid://dh7ch5y7gvltv" path="res://src/units/Unit.gd" id="1_q6g0w"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="2_tcpql"]
+[ext_resource type="Resource" uid="uid://c7rpt4ka57vxb" path="res://resources/unit_data/lizardkin.tres" id="2_tnsxs"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="3_koxk3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a8vbw"]
@@ -19,6 +20,7 @@ properties/0/replication_mode = 1
 
 [node name="Unit" type="CharacterBody2D" groups=["Unit"]]
 script = ExtResource("1_q6g0w")
+stats = ExtResource("2_tnsxs")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_a8vbw")

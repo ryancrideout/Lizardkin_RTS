@@ -7,11 +7,11 @@ var unit_owner
 @export var unit_owner_id := 0
 @export var unit_color := ""
 @export var valid_commanders := []
+@export var stats: UnitData
 
 var selected = false
 var movement_target = Vector2.ZERO
 var previous_movement_target = Vector2.ZERO
-var movement_speed = 100
 var target_max = 6.0 # How far away we stop from the target
 var previous_distance_to_target
 const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
@@ -19,8 +19,9 @@ var movement_group = []
 
 # Combat Parameters
 var attack_target = null
-var attack_range = 20
-var damage = 12
+var attack_range
+var damage
+var movement_speed
 var possible_targets = []
 
 @onready var stop_timer = $StopTimer
@@ -49,6 +50,17 @@ func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
 	previous_movement_target = position
+	
+	_initialize_stats()
+
+func _initialize_stats():
+	movement_speed = stats.movement_speed
+	attack_range = stats.attack_range
+	damage = stats.damage
+	health_component.initialize_healthbar(stats.max_health)
+
+func _process(_delta: float) -> void:
+	is_alive()
 
 func set_unit_owner(player_node):
 	unit_owner = player_node
@@ -68,33 +80,30 @@ func deselect():
 	# I am unsure if I'll commit to this.
 	$Sprite2D.z_index = 9
 
-# Note - this is NOT deprecated.
-func move_to_target(_delta: float, target_position: Vector2):
+# Not to be confused with "move_along_path", "move_to_target" is for moving
+# toward targets to attack.
+func move_to_target(target_position: Vector2):
 	velocity = Vector2.ZERO
 	# Calculate the velocity to target, if applicible.
 	velocity = position.direction_to(target_position) * movement_speed
-	move_with_avoidance()
+	_move_with_avoidance()
 
-func move_along_path(delta):
+func move_along_path():
 	if !navigation_agent.is_navigation_finished():
 		var next_path_position = navigation_agent.get_next_path_position()
 		velocity = position.direction_to(next_path_position) * movement_speed
-		# Needs to be looked at, but I think the idea is here.
-		#if get_slide_collision_count() and stop_timer.is_stopped():
-			#stop_timer.start()
-		move_with_avoidance()
-		check_for_colliders_reaching_target()
-		check_for_movement_progress(delta)
+		_move_with_avoidance()
+		_check_for_colliders_reaching_target()
+		_check_for_movement_progress()
 
-func check_for_movement_progress(_delta: float):
+func _check_for_movement_progress():
 	if (state_machine.state == state_machine.states.moving or 
 		state_machine.state == state_machine.states.engaging):
 		if movement_command_timer.is_stopped(): 
 			previous_distance_to_target = position.distance_to(movement_target)
 			movement_command_timer.start()
 
-# This could possibly go inside the State Machine?
-func check_for_colliders_reaching_target():
+func _check_for_colliders_reaching_target():
 	# TODO: Change this to be compatible with shift commands.
 	if stop_timer.is_stopped():
 		# Might be better to do a check to see what the final position is, and if far enough away, 
@@ -104,10 +113,10 @@ func check_for_colliders_reaching_target():
 			for unit in movement_group:
 				if unit.get_ref():
 					if unit.get_ref() == collider:
-						if collider.reached_target():
+						if collider._has_reached_target():
 							stop_timer.start()
 
-func reached_target() -> bool:
+func _has_reached_target() -> bool:
 	return movement_target == position
 
 func set_movement_target(target):
@@ -121,19 +130,18 @@ func set_movement_target(target):
 	movement_group = active_commander.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
-	
-# Does this need "target" to be passed in?
-func move_with_avoidance():
+
+func set_previous_movement_target(target):
+	previous_movement_target = target
+
+func _move_with_avoidance():
 	rays.rotation = velocity.angle()
 	if _obstacle_ahead():
 		var viable_ray = _get_viable_ray()
 		if viable_ray:
 			velocity = Vector2.RIGHT.rotated(rays.rotation + viable_ray.rotation) * movement_speed
 	move_and_slide()
-	
-func set_previous_movement_target(target):
-	previous_movement_target = target
-	
+
 func recalculate_path():
 	navigation_agent.target_position = movement_target
 
@@ -176,8 +184,8 @@ func attack_target_within_range() -> bool:
 
 # Checks if the unit is alive, and if not, kills them.
 func is_alive() -> bool:
-	if health_component.current_health <= 0:
-		state_machine.die.rpc()
+	if health_component.value <= 0:
+		state_machine.set_dying_state.rpc()
 		collision_shape.disabled = true
 		return false
 	else:
