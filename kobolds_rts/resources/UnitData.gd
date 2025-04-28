@@ -1,0 +1,8 @@
+extends Resource
+
+class_name UnitData
+
+@export var movement_speed: float
+@export var attack_range: float
+@export var damage: float
+@export var max_health: float

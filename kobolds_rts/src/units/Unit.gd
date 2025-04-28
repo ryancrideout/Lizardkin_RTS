@@ -7,11 +7,11 @@ var unit_owner
 @export var unit_owner_id := 0
 @export var unit_color := ""
 @export var valid_commanders := []
+@export var stats: UnitData
 
 var selected = false
 var movement_target = Vector2.ZERO
 var previous_movement_target = Vector2.ZERO
-var movement_speed = 100
 var target_max = 6.0 # How far away we stop from the target
 var previous_distance_to_target
 const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
@@ -19,8 +19,9 @@ var movement_group = []
 
 # Combat Parameters
 var attack_target = null
-var attack_range = 20
-var damage = 12
+var attack_range
+var damage
+var movement_speed
 var possible_targets = []
 
 @onready var stop_timer = $StopTimer
@@ -49,6 +50,14 @@ func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
 	previous_movement_target = position
+	
+	_initialize_stats()
+
+func _initialize_stats():
+	movement_speed = stats.movement_speed
+	attack_range = stats.attack_range
+	damage = stats.damage
+	health_component.initialize_healthbar(stats.max_health)
 
 func _process(_delta: float) -> void:
 	is_alive()
@@ -175,7 +184,7 @@ func attack_target_within_range() -> bool:
 
 # Checks if the unit is alive, and if not, kills them.
 func is_alive() -> bool:
-	if health_component.current_health <= 0:
+	if health_component.value <= 0:
 		state_machine.set_dying_state.rpc()
 		collision_shape.disabled = true
 		return false
