@@ -47,7 +47,7 @@ func send_player_information(player_name: String, id: int):
 @rpc("any_peer", "call_local", "reliable")
 func start_game():
 	# Set the game type
-	GameManager._set_game_type(GameManager.MULTI_PLAYER)
+	GameManager.set_game_type(GameManager.MULTI_PLAYER)
 
 	var scene = load("res://maps/MultiplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)

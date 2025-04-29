@@ -1,10 +1,15 @@
 extends Node
 
+@export var ScoreManagerScene = preload("res://src/score_manager/ScoreManager.tscn")
+
 var Players = {}
 
 # Width and Height are in pixels
 var map_width
 var map_height
+
+## Team manager
+var TEAMS = {}
 
 # Menu related variables
 const SINGLE_PLAYER = "single_player"
@@ -12,7 +17,16 @@ const MULTI_PLAYER = "multi_player"
 # Default to Single Player unless otherwise specified.
 var game_type = SINGLE_PLAYER
 
-func _set_game_type(string):
+func instantiate_teams():
+	TEAMS[TEAMS.size()] = {
+		"players": [],
+		"score_manager": _instantiate_score_manager()
+	}
+
+func _instantiate_score_manager():
+	return ScoreManagerScene.instantiate()
+
+func set_game_type(string):
 	match string:
 		SINGLE_PLAYER:
 			game_type = SINGLE_PLAYER

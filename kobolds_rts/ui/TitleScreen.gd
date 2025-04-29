@@ -2,7 +2,7 @@ extends Control
 
 func _on_single_player_pressed() -> void:
 	# Set the game type
-	GameManager._set_game_type(GameManager.SINGLE_PLAYER)
+	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
 	
 	# Add the player to Game Manger
 	if !GameManager.Players.has(0):
@@ -13,6 +13,9 @@ func _on_single_player_pressed() -> void:
 			"score": 0,
 			"color": null,
 		}
+	
+	GameManager.instantiate_teams()
+	# print(GameManager.TEAMS[0].score_manager.score) # This works! # "Nothing yet!"
 	
 	var scene = load("res://maps/SingleplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)
