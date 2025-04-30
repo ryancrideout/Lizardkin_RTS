@@ -37,6 +37,7 @@ func send_player_information(player_name: String, id: int):
 			"id": id,
 			"score": 0,
 			"color": null,
+			"team": 0,
 		}
 		
 	if multiplayer.is_server():

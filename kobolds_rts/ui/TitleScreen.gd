@@ -12,6 +12,7 @@ func _on_single_player_pressed() -> void:
 			"id": 1,
 			"score": 0,
 			"color": null,
+			"team": 0,
 		}
 	
 	GameManager.instantiate_teams()

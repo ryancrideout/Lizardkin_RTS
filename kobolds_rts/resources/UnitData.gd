@@ -6,3 +6,4 @@ class_name UnitData
 @export var attack_range: float
 @export var damage: float
 @export var max_health: float
+@export var score_bounty: float

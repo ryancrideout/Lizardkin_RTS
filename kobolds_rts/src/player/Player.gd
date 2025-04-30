@@ -7,6 +7,7 @@ class_name Player
 var player_id = 0
 var player_color = "orange"
 var network_id = 1
+var team = 0
 
 # Helper variables for Player actions
 var selected = []

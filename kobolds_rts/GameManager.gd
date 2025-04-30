@@ -9,7 +9,7 @@ var map_width
 var map_height
 
 ## Team manager
-var TEAMS = {}
+var Teams = {}
 
 # Menu related variables
 const SINGLE_PLAYER = "single_player"
@@ -18,7 +18,7 @@ const MULTI_PLAYER = "multi_player"
 var game_type = SINGLE_PLAYER
 
 func instantiate_teams():
-	TEAMS[TEAMS.size()] = {
+	Teams[Teams.size()] = {
 		"players": [],
 		"score_manager": _instantiate_score_manager()
 	}
@@ -35,3 +35,8 @@ func set_game_type(string):
 
 func get_game_type() -> String:
 	return game_type
+
+func receive_score_bounty(team_id, score_bounty):
+	Teams[team_id].score_manager.add_bounty(score_bounty)
+	print(score_bounty)
+	print(team_id)
