@@ -38,5 +38,9 @@ func get_game_type() -> String:
 
 func receive_score_bounty(team_id, score_bounty):
 	Teams[team_id].score_manager.add_bounty(score_bounty)
+	# Need to update the player's HUD display as well.
+	var players = Teams[team_id].players
+	for player in players:
+		player.score_hud.add_bounty_to_actual_score(score_bounty)
 	# print(score_bounty) # This works... but this gets called a LOT.
 	# print(team_id)

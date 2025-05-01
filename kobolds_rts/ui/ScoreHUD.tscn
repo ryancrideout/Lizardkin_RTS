@@ -5,7 +5,13 @@
 [node name="ScoreHUD" type="Node"]
 script = ExtResource("1_5yx1d")
 
-[node name="Label" type="Label" parent="."]
+[node name="ScoreTitle" type="Label" parent="."]
 offset_right = 40.0
 offset_bottom = 23.0
-text = "This is where the score will be"
+text = "Score"
+
+[node name="ScoreValue" type="Label" parent="."]
+offset_left = 60.0
+offset_right = 134.0
+offset_bottom = 23.0
+text = "00000000"

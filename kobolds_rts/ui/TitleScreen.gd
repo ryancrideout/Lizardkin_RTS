@@ -10,7 +10,7 @@ func _on_single_player_pressed() -> void:
 		GameManager.Players[0] = {
 			"name": "Default Player",
 			"id": 1,
-			"score": 0,
+			"player_id": 0,
 			"color": null,
 			"team": 0,
 		}

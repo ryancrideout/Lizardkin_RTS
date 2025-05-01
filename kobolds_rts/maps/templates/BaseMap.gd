@@ -29,7 +29,10 @@ func _instantiate_players():
 		current_player.team = index
 		# Todo - setup proper team management.
 		GameManager.Players[player_id].team = index
-		GameManager.Teams[index].players.append(index)
+		GameManager.Players[player_id].player_id = index
+		# Maybe this is the spicy way to do things?
+		# GameManager.Teams[index].players.append(index)
+		GameManager.Teams[index].players.append(current_player)
 		current_player.network_id = GameManager.Players[player_id].id
 		add_child(current_player)
 		player_map[index] = current_player

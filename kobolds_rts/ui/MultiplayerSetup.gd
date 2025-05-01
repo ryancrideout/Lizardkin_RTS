@@ -35,7 +35,7 @@ func send_player_information(player_name: String, id: int):
 		GameManager.Players[id] = {
 			"name": player_name,
 			"id": id,
-			"score": 0,
+			"player_id": 0,
 			"color": null,
 			"team": 0,
 		}
