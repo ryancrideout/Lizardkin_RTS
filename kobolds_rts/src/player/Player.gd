@@ -30,6 +30,7 @@ var command_to_issue
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
 @onready var pause_menu = $CanvasLayer/PauseMenu
+@onready var score_hud = $CanvasLayer/ScoreHUD
 
 func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)

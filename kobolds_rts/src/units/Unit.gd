@@ -27,6 +27,7 @@ var movement_speed
 var score_bounty
 var possible_targets = []
 var last_attacker_team
+var bounty_claimed := false
 
 @onready var stop_timer = $StopTimer
 @onready var movement_command_timer = $MovementCommandTimer
@@ -192,7 +193,9 @@ func is_alive() -> bool:
 	if health_component.value <= 0:
 		state_machine.set_dying_state.rpc()
 		# Give the Game Manager the score bounty so that it can pass it off.
-		GameManager.receive_score_bounty(last_attacker_team, score_bounty)
+		if last_attacker_team != null and bounty_claimed != true:
+			GameManager.receive_score_bounty(last_attacker_team, score_bounty)
+			bounty_claimed = true
 		collision_shape.disabled = true
 		return false
 	else:

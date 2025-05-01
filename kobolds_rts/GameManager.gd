@@ -38,5 +38,5 @@ func get_game_type() -> String:
 
 func receive_score_bounty(team_id, score_bounty):
 	Teams[team_id].score_manager.add_bounty(score_bounty)
-	print(score_bounty)
-	print(team_id)
+	# print(score_bounty) # This works... but this gets called a LOT.
+	# print(team_id)

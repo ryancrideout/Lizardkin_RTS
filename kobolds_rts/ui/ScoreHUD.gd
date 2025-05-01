@@ -1,1 +1,3 @@
-extends Control
+extends Node
+
+@onready var label = $Label
