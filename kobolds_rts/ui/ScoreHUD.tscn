@@ -5,13 +5,20 @@
 [node name="ScoreHUD" type="Node"]
 script = ExtResource("1_5yx1d")
 
-[node name="ScoreTitle" type="Label" parent="."]
-offset_right = 40.0
-offset_bottom = 23.0
-text = "Score"
-
-[node name="ScoreValue" type="Label" parent="."]
-offset_left = 60.0
-offset_right = 134.0
-offset_bottom = 23.0
+[node name="ScoreLabel" type="Label" parent="."]
+offset_left = 40.0
+offset_top = 20.0
+offset_right = 114.0
+offset_bottom = 43.0
 text = "00000000"
+
+[node name="ComboLabel" type="Label" parent="."]
+offset_left = 370.0
+offset_top = 20.0
+offset_right = 466.0
+offset_bottom = 43.0
+text = "0000 Combo"
+
+[node name="ComboHUDTimer" type="Timer" parent="."]
+wait_time = 10.0
+one_shot = true

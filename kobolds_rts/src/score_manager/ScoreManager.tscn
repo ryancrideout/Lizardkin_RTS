@@ -7,9 +7,8 @@ layout_mode = 3
 anchors_preset = 0
 script = ExtResource("1_iyqj4")
 
-[node name="Label" type="Label" parent="."]
-top_level = true
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 23.0
-text = "THIS IS THE SCORE"
+[node name="ComboTimer" type="Timer" parent="."]
+wait_time = 10.0
+one_shot = true
+
+[connection signal="timeout" from="ComboTimer" to="." method="_on_ComboTimer_timeout"]

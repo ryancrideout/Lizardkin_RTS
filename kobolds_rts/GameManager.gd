@@ -20,11 +20,14 @@ var game_type = SINGLE_PLAYER
 func instantiate_teams():
 	Teams[Teams.size()] = {
 		"players": [],
-		"score_manager": _instantiate_score_manager()
+		"score_manager": _instantiate_score_manager(Teams.size())
 	}
-
-func _instantiate_score_manager():
-	return ScoreManagerScene.instantiate()
+	
+func _instantiate_score_manager(team_id):
+	var score_manager = ScoreManagerScene.instantiate()
+	score_manager.set_team(team_id)
+	get_tree().root.add_child(score_manager)
+	return score_manager
 
 func set_game_type(string):
 	match string:
@@ -42,5 +45,8 @@ func receive_score_bounty(team_id, score_bounty):
 	var players = Teams[team_id].players
 	for player in players:
 		player.score_hud.add_bounty_to_actual_score(score_bounty)
-	# print(score_bounty) # This works... but this gets called a LOT.
-	# print(team_id)
+		player.score_hud.increment_combo()
+
+func reset_combo_timer_for_players(team_id):
+	for player in Teams[team_id].players:
+		player.score_hud.reset_combo()
