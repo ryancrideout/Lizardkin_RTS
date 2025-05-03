@@ -4,6 +4,7 @@ extends Node
 @onready var combo_label = $ComboLabel
 @onready var combo_hud_timer = $ComboHUDTimer
 @onready var combo_bar = $ComboBar
+@onready var combo_background = $ComboBackground
 
 var actual_score = 0
 var display_score = 0
@@ -17,6 +18,9 @@ func _process(_delta: float) -> void:
 	# This is what slides the combo from the right of the screen to the left.
 	if combo_label.position.x > 370.0:
 		combo_label.position.x -= 20.0
+		
+	if combo_background.position.x > 369.0:
+		combo_background.position.x -= 20.0
 		
 	if combo_bar.value >= combo_hud_timer.get_time_left():
 		combo_bar.value = combo_hud_timer.get_time_left()
@@ -44,17 +48,22 @@ func increment_combo():
 	combo_hud_timer.start()
 	if combo_value >= 2:
 		combo_label.visible = true
+		combo_background.visible = true
+		combo_bar.visible = true
 	_update_display_combo()
 
 func reset_combo():
 	combo_value = 0
 	combo_label.visible = false
+	combo_background.visible = false
+	combo_bar.visible = false
 	_update_display_combo()
 	
 # Technically this only sets the position of the combo timer, but this
 # will facilitate it being moved in the future.
 func _slide_combo_display():
 	combo_label.position.x = 490.0
+	combo_background.position.x = 489.0
 
 # This should be redundant, but in case the HUD combo timer times out,
 # reset the combo. This could lead to desync issues, so I may need to 
