@@ -7,6 +7,7 @@ class_name Player
 var player_id = 0
 var player_color = "orange"
 var network_id = 1
+var team = 0
 
 # Helper variables for Player actions
 var selected = []
@@ -29,9 +30,14 @@ var command_to_issue
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
 @onready var pause_menu = $CanvasLayer/PauseMenu
+@onready var score_hud = $CanvasLayer/ScoreHUD
 
 func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
+	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
+		score_hud.set_should_be_visible(true)
+	else:
+		score_hud.set_should_be_visible(false)
 
 func _physics_process(_delta) -> void:
 	# Do we have to call these as .rpc() functions? 32:07 in the FPS video.

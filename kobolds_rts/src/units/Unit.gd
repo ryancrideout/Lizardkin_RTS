@@ -4,6 +4,8 @@ class_name Unit
 
 # We may need to add a multiplayer syncrhonizer to unit, and add a bunch of variables.
 var unit_owner
+# TODO: Replace 'unit_owner_id', 'unit_color' and 'valid_commanders' with the 
+#       appropriate unit_owner values. 'valid_commanders' could be replaced with 'team'.
 @export var unit_owner_id := 0
 @export var unit_color := ""
 @export var valid_commanders := []
@@ -22,7 +24,10 @@ var attack_target = null
 var attack_range
 var damage
 var movement_speed
+var score_bounty
 var possible_targets = []
+var last_attacker_team
+var bounty_claimed := false
 
 @onready var stop_timer = $StopTimer
 @onready var movement_command_timer = $MovementCommandTimer
@@ -57,6 +62,7 @@ func _initialize_stats():
 	movement_speed = stats.movement_speed
 	attack_range = stats.attack_range
 	damage = stats.damage
+	score_bounty = stats.score_bounty
 	health_component.initialize_healthbar(stats.max_health)
 
 func _process(_delta: float) -> void:
@@ -186,6 +192,10 @@ func attack_target_within_range() -> bool:
 func is_alive() -> bool:
 	if health_component.value <= 0:
 		state_machine.set_dying_state.rpc()
+		# Give the Game Manager the score bounty so that it can pass it off.
+		if last_attacker_team != null and bounty_claimed != true:
+			GameManager.receive_score_bounty(last_attacker_team, score_bounty)
+			bounty_claimed = true
 		collision_shape.disabled = true
 		return false
 	else:
@@ -202,3 +212,6 @@ func _get_viable_ray() -> RayCast2D:
 
 func is_dying() -> bool:
 	return state_machine.state == state_machine.states.dying
+
+func set_last_attacker_team(enemy_player_team):
+	last_attacker_team = enemy_player_team

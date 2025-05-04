@@ -1,10 +1,15 @@
 extends Node
 
+@export var ScoreManagerScene = preload("res://src/score_manager/ScoreManager.tscn")
+
 var Players = {}
 
 # Width and Height are in pixels
 var map_width
 var map_height
+
+## Team manager
+var Teams = {}
 
 # Menu related variables
 const SINGLE_PLAYER = "single_player"
@@ -12,7 +17,22 @@ const MULTI_PLAYER = "multi_player"
 # Default to Single Player unless otherwise specified.
 var game_type = SINGLE_PLAYER
 
-func _set_game_type(string):
+func instantiate_teams(number_of_teams):
+	var index = 0
+	while index < number_of_teams:
+		Teams[Teams.size()] = {
+			"players": [],
+			"score_manager": _instantiate_score_manager(Teams.size())
+		}
+		index += 1
+	
+func _instantiate_score_manager(team_id):
+	var score_manager = ScoreManagerScene.instantiate()
+	score_manager.set_team(team_id)
+	get_tree().root.add_child(score_manager)
+	return score_manager
+
+func set_game_type(string):
 	match string:
 		SINGLE_PLAYER:
 			game_type = SINGLE_PLAYER
@@ -21,3 +41,19 @@ func _set_game_type(string):
 
 func get_game_type() -> String:
 	return game_type
+
+func receive_score_bounty(team_id, score_bounty):
+	Teams[team_id].score_manager.add_bounty(score_bounty)
+	# Need to update the player's HUD display as well.
+	var players = Teams[team_id].players
+	for player in players:
+		player.score_hud.add_bounty_to_actual_score(score_bounty)
+		player.score_hud.increment_combo()
+
+func reset_combo_timer_for_players(team_id):
+	for player in Teams[team_id].players:
+		player.score_hud.reset_combo()
+		
+func add_score_bounty_for_players(team_id, score_bounty):
+	for player in Teams[team_id].players:
+		player.score_hud.add_bounty_to_actual_score(score_bounty)

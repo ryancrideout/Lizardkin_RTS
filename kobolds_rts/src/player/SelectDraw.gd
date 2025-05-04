@@ -1,4 +1,3 @@
-# extends Node2D
 extends CanvasItem
 
 var selection_start = Vector2.ZERO
