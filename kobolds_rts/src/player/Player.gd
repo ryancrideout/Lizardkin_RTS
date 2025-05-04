@@ -34,6 +34,10 @@ var command_to_issue
 
 func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
+	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
+		score_hud.set_should_be_visible(true)
+	else:
+		score_hud.set_should_be_visible(false)
 
 func _physics_process(_delta) -> void:
 	# Do we have to call these as .rpc() functions? 32:07 in the FPS video.

@@ -49,6 +49,7 @@ func send_player_information(player_name: String, id: int):
 func start_game():
 	# Set the game type
 	GameManager.set_game_type(GameManager.MULTI_PLAYER)
+	GameManager.instantiate_teams(2)
 
 	var scene = load("res://maps/MultiplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)

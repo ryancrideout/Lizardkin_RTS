@@ -17,11 +17,14 @@ const MULTI_PLAYER = "multi_player"
 # Default to Single Player unless otherwise specified.
 var game_type = SINGLE_PLAYER
 
-func instantiate_teams():
-	Teams[Teams.size()] = {
-		"players": [],
-		"score_manager": _instantiate_score_manager(Teams.size())
-	}
+func instantiate_teams(number_of_teams):
+	var index = 0
+	while index < number_of_teams:
+		Teams[Teams.size()] = {
+			"players": [],
+			"score_manager": _instantiate_score_manager(Teams.size())
+		}
+		index += 1
 	
 func _instantiate_score_manager(team_id):
 	var score_manager = ScoreManagerScene.instantiate()
