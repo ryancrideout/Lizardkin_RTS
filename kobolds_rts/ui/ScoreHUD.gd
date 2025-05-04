@@ -12,7 +12,7 @@ var combo_value = 0
 
 func _process(_delta: float) -> void:
 	if display_score < actual_score:
-		display_score += 20.0
+		display_score += 10.0
 		_update_display_score()
 		
 	# This is what slides the combo from the right of the screen to the left.

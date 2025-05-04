@@ -50,3 +50,7 @@ func receive_score_bounty(team_id, score_bounty):
 func reset_combo_timer_for_players(team_id):
 	for player in Teams[team_id].players:
 		player.score_hud.reset_combo()
+		
+func add_score_bounty_for_players(team_id, score_bounty):
+	for player in Teams[team_id].players:
+		player.score_hud.add_bounty_to_actual_score(score_bounty)
