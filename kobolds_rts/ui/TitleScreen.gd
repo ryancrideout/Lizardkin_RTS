@@ -16,7 +16,6 @@ func _on_single_player_pressed() -> void:
 		}
 	
 	GameManager.instantiate_teams(1)
-	# print(GameManager.TEAMS[0].score_manager.score) # This works! # "Nothing yet!"
 	
 	var scene = load("res://maps/SingleplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)
