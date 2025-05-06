@@ -16,10 +16,11 @@ script = ExtResource("1_ub6i5")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
 layout_mode = 0
-offset_left = 165.0
-offset_top = 40.0
-offset_right = 314.0
-offset_bottom = 211.0
+offset_left = 180.0
+offset_top = 30.0
+offset_right = 329.0
+offset_bottom = 271.0
+scale = Vector2(0.8, 0.8)
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
@@ -36,6 +37,14 @@ text = "Options"
 layout_mode = 2
 text = "Restart"
 
+[node name="SaveGame" type="Button" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Save Game"
+
+[node name="LoadGame" type="Button" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Load Game"
+
 [node name="ExitToMainMenu" type="Button" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 text = "Exit to Main Menu"
@@ -47,5 +56,7 @@ text = "Exit Game"
 [connection signal="pressed" from="MarginContainer/VBoxContainer/Resume" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/Options" to="." method="_on_options_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/Restart" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="MarginContainer/VBoxContainer/SaveGame" to="." method="_on_save_game_pressed"]
+[connection signal="pressed" from="MarginContainer/VBoxContainer/LoadGame" to="." method="_on_load_game_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/ExitToMainMenu" to="." method="_on_exit_to_main_menu_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/ExitGame" to="." method="_on_exit_game_pressed"]
