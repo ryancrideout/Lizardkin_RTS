@@ -66,3 +66,8 @@ https://www.youtube.com/watch?v=a_67y1OtRcw (Syncing multiple entities?)
 https://www.youtube.com/watch?v=MoRl9kQb6L0 (Godot + Steam P2P Multiplayer)
 https://www.youtube.com/watch?v=n8D3vEx7NAE (DevLogLogan - FPS Multiplayer?!)
 https://forum.godotengine.org/t/online-multiplayer-error-when-queue-free-player/90925/10 (Possible solution to the queue free problem)
+
+Save and Load Functionality:
+https://docs.godotengine.org/en/stable/tutorials/io/saving_games.html
+https://docs.godotengine.org/en/stable/tutorials/scripting/filesystem.html#doc-filesystem
+https://www.youtube.com/watch?v=_DP5QLJxVVI

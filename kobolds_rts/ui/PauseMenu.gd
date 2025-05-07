@@ -35,7 +35,13 @@ func _on_exit_to_main_menu_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
 
 func _on_save_game_pressed() -> void:
-	pass # Replace with function body.
+	# [GameManager:<Node#30232544600>, TitleScreen:<Control#31356618087>, ScoreManager:<Control#34863056272>, Game:<Node2D#42815456652>]
+	# ScoreManager comes from GameManager adding it to the root, that's okay.
+	# Game makes sense.
+	print(get_tree().root.get_children())
+	for child in get_tree().root.get_children():
+		print(child.name)
+		print(child.get_children())
 
 func _on_load_game_pressed() -> void:
 	pass # Replace with function body.
