@@ -14,8 +14,8 @@ func _ready():
 	for child in get_children():
 		if is_instance_of(child, Unit):
 			_set_unit_parameters(child)
-
-		if is_instance_of(child, NavigationRegion2D):
+			
+		if child.is_in_group("TileMap"):
 			_set_map_dimensions(child)
 
 	# After we've looked at all of the children nodes, we can initalize the player cameras.
@@ -49,8 +49,8 @@ func _set_unit_parameters(unit: Unit):
 	if player_map.has(unit.unit_owner_id):
 		unit.set_unit_owner(player_map[unit.unit_owner_id])
 
-func _set_map_dimensions(child: NavigationRegion2D):
-	# Get the children of the NavigationRegion2D, we're looking for the TileMapLayer
+func _set_map_dimensions(child: Node2D):
+	# Get the children of the TileMap Node, we're looking for the TileMapLayer
 	var temp_width = 0
 	var temp_height = 0
 	for tile_layer in child.get_children():

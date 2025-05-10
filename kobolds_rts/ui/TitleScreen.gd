@@ -17,7 +17,7 @@ func _on_single_player_pressed() -> void:
 	
 	GameManager.instantiate_teams(1)
 	
-	var scene = load("res://maps/SingleplayerTestMap.tscn").instantiate()
+	var scene = load("res://maps/SingleplayerTestMap/SingleplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)
 	get_tree().set_current_scene(scene)
 	self.hide()

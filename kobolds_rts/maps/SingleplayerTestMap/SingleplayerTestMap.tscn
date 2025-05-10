@@ -1,0 +1,63 @@
+[gd_scene load_steps=5 format=3 uid="uid://8k60s65t3khb"]
+
+[ext_resource type="Script" uid="uid://dwvmi3njq3wyt" path="res://maps/SingleplayerTestMap/SingleplayerTestMap.gd" id="1_r0x5m"]
+[ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://src/player/Player.tscn" id="1_vq1qa"]
+[ext_resource type="PackedScene" uid="uid://d0xpwxxntn3vw" path="res://maps/SingleplayerTestMap/SingleplayerTestMapTileMap.tscn" id="3_kqd2l"]
+[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="4_5kc3v"]
+
+[node name="Game" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_r0x5m")
+PlayerScene = ExtResource("1_vq1qa")
+
+[node name="SingleplayerTestMapTileMap" parent="." instance=ExtResource("3_kqd2l")]
+
+[node name="lizardkin" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(30, 29)
+unit_color = "orange"
+valid_commanders = [0]
+
+[node name="lizardkin2" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(30, 70)
+unit_color = "orange"
+valid_commanders = [0]
+
+[node name="lizardkin3" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(29, 114)
+unit_color = "orange"
+valid_commanders = [0]
+
+[node name="lizardkin4" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(29, 160)
+unit_color = "orange"
+valid_commanders = [0]
+
+[node name="lizardkin5" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(29, 201)
+unit_color = "orange"
+valid_commanders = [0]
+
+[node name="Lizardkin" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(443, 31)
+unit_owner_id = 1
+unit_color = "light_blue"
+
+[node name="Lizardkin2" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(443, 74)
+unit_owner_id = 1
+unit_color = "light_blue"
+
+[node name="Lizardkin3" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(444, 118)
+unit_owner_id = 1
+unit_color = "light_blue"
+
+[node name="Lizardkin4" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(443, 164)
+unit_owner_id = 1
+unit_color = "light_blue"
+
+[node name="Lizardkin5" parent="." instance=ExtResource("4_5kc3v")]
+position = Vector2(443, 208)
+unit_owner_id = 1
+unit_color = "light_blue"

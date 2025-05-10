@@ -33,6 +33,7 @@ project/assembly_name="Kobolds_RTS"
 [global_group]
 
 Unit=""
+TileMap=""
 
 [input]
 
