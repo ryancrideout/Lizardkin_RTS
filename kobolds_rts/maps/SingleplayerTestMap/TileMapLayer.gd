@@ -5,6 +5,8 @@ extends TileMapLayer
 func _use_tile_data_runtime_update(coords: Vector2i) -> bool:
 	if coords in boulder_layer.get_used_cells_by_id(1):
 		return true
+	if coords in boulder_layer.get_used_cells_by_id(0):
+		return true
 	return false
 	
 func _tile_data_runtime_update(_coords: Vector2i, tile_data: TileData) -> void:

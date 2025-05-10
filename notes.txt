@@ -71,3 +71,4 @@ Save and Load Functionality:
 https://docs.godotengine.org/en/stable/tutorials/io/saving_games.html
 https://docs.godotengine.org/en/stable/tutorials/scripting/filesystem.html#doc-filesystem
 https://www.youtube.com/watch?v=_DP5QLJxVVI
+https://www.youtube.com/watch?v=xG2GGniUa5o (This is a better tutorial for the theory of things)

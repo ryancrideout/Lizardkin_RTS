@@ -1,6 +1,6 @@
 [gd_scene load_steps=8 format=4 uid="uid://rl7ivo5ujrof"]
 
-[ext_resource type="Script" uid="uid://cp3rc2dklpmtg" path="res://maps/MultiplayerTestMap.gd" id="1_3nhfr"]
+[ext_resource type="Script" uid="uid://cp3rc2dklpmtg" path="res://maps/MultiplayerTestMap/MultiplayerTestMap.gd" id="1_3nhfr"]
 [ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="1_bfuj8"]
 [ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="2_0lixn"]
 [ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://src/player/Player.tscn" id="2_oxq8f"]
