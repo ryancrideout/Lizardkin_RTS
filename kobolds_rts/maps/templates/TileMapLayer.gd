@@ -1,11 +1,9 @@
 extends TileMapLayer
 
-@onready var boulder_layer = $"../BoulderLayer"
+@onready var terrain_layer = $"../TerrainLayer"
 
 func _use_tile_data_runtime_update(coords: Vector2i) -> bool:
-	if coords in boulder_layer.get_used_cells_by_id(1):
-		return true
-	if coords in boulder_layer.get_used_cells_by_id(0):
+	if coords in terrain_layer.get_used_cells():
 		return true
 	return false
 	
