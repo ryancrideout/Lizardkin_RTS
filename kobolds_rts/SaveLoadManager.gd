@@ -31,7 +31,9 @@ var player_data: Dictionary = {
 
 
 var game_manager_data: Dictionary = {
-	
+	"game_type": "",
+	"Players": [],
+	"Teams": [],
 }
 
 var score_manager_data: Dictionary = {
