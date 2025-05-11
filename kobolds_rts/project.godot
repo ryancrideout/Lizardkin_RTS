@@ -35,6 +35,8 @@ project/assembly_name="Kobolds_RTS"
 
 Unit=""
 TileMap=""
+Game=""
+Player=""
 
 [input]
 

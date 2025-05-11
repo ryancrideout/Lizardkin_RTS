@@ -7,6 +7,9 @@ class_name BaseMap
 var player_map = {}
 
 func _ready():
+	# Do we need some logic to say whether or not we're loading from a save file?
+	# Because if we load from a save file, we're going to be instantiating things
+	# separately. 
 	_enable_y_sort()
 	_instantiate_players()
 
