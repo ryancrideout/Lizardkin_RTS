@@ -42,9 +42,11 @@ func _on_save_game_pressed() -> void:
 	for child in get_tree().root.get_children():
 		print(child.name)
 		print(child.get_children())
+	
+	SaveLoadManager.save_game()
 
 func _on_load_game_pressed() -> void:
-	pass # Replace with function body.
+	SaveLoadManager.load_game()
 
 func _on_exit_game_pressed() -> void:
 	get_tree().quit()
