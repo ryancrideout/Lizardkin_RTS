@@ -45,6 +45,10 @@ func _on_save_game_pressed() -> void:
 	Game:<Node2D#43402659213>]
 	"""
 	for root_scene in get_tree().root.get_children():
+		# I think we have to figure this out before players.
+		if root_scene.name == "GameManager":
+			print("Shoryuken!")
+		
 		if root_scene.is_in_group("Game"):
 			# Iterate over the game scenes
 			for child in root_scene.get_children():
@@ -53,6 +57,7 @@ func _on_save_game_pressed() -> void:
 
 				if child.is_in_group("Player"):
 					print("Hi I'm Daisy!")
+					
 				#print(child.name)
 				#print(child.get_children())
 	
