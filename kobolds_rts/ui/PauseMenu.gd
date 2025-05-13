@@ -56,7 +56,7 @@ func _on_save_game_pressed() -> void:
 					SaveLoadManager.save_tilemap_location(child.scene_file_path)
 
 				if child.is_in_group("Player"):
-					print("Hi I'm Daisy!")
+					SaveLoadManager.save_player_data(child)
 					
 				#print(child.name)
 				#print(child.get_children())
