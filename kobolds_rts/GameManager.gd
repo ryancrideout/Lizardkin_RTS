@@ -9,7 +9,10 @@ var map_width
 var map_height
 
 ## Team manager
-var Teams = {}
+var Teams = {
+	# "players": [],
+	# "score_manager": ScoreManager
+}
 
 # Menu related variables
 const SINGLE_PLAYER = "single_player"
@@ -57,3 +60,13 @@ func reset_combo_timer_for_players(team_id):
 func add_score_bounty_for_players(team_id, score_bounty):
 	for player in Teams[team_id].players:
 		player.score_hud.add_bounty_to_actual_score(score_bounty)
+
+func clear_data():
+	# Clears the Game Manager data and sets the values to default
+	Players = {}
+	# Have to go through and "free" the Score Managers as they are an object
+	for team in Teams:
+		team.score_manager.queue_free()
+	Teams = {}
+	
+	game_type = SINGLE_PLAYER

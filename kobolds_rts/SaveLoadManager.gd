@@ -29,7 +29,6 @@ var player_data: Dictionary = {
 	# We DO need camera stuff though.
 }
 
-
 var game_manager_data: Dictionary = {
 	"game_type": "",
 	"Players": [],
@@ -57,5 +56,19 @@ func load_game():
 		# print(save_data.TileMap) # This works!!
 		print(save_data) # This works!!
 
-func save_tilemap_location(tilemp_location: String):
-	contents_to_save.TileMapLocation = tilemp_location
+func save_tilemap_location(tilemap_location: String):
+	contents_to_save.TileMapLocation = tilemap_location
+	
+func save_game_manager_data():
+	# GameManager data is global, so we can just save the information here.
+	game_manager_data.game_type = GameManager.game_type
+	
+	# Save Player data in Game Manager
+	for player_id in GameManager.Players.keys():
+		var game_manager_player_data = GameManager.Players[player_id].duplicate()
+		game_manager_data.Players.append(game_manager_player_data)
+
+	contents_to_save.GameManager = game_manager_data
+	
+	# TODO: Save Team Data... which somehow means keeping track of
+	#       Score Manager data as well.

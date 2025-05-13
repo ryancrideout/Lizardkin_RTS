@@ -47,7 +47,7 @@ func _on_save_game_pressed() -> void:
 	for root_scene in get_tree().root.get_children():
 		# I think we have to figure this out before players.
 		if root_scene.name == "GameManager":
-			print("Shoryuken!")
+			SaveLoadManager.save_game_manager_data()
 		
 		if root_scene.is_in_group("Game"):
 			# Iterate over the game scenes
