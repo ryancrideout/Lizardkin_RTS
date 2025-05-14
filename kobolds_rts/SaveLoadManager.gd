@@ -55,7 +55,55 @@ func load_game():
 		
 		var save_data = data.duplicate()
 		# print(save_data.TileMap) # This works!!
-		print(save_data) # This works!!
+		# print(save_data) # This works!!
+		"""
+		{ "TileMapLocation": "res://maps/SingleplayerTestMap/SingleplayerTestMapTileMap.tscn", 
+		"Units": [], 
+		"Players": [
+			{ "player_id": 0, 
+			"player_color": "orange", 
+			"network_id": 1, 
+			"team": 0, 
+			"camera_position": (240.0, 135.0) }
+			], 
+		"ScoreManagers": [], 
+		"GameManager": { 
+			"game_type": "single_player", 
+			"Players": [
+				{ "name": "Default Player", 
+				"id": 1, 
+				"player_id": 0, 
+				"color": <null>,
+				 "team": 0 }
+				], 
+			"Teams": [] } }
+		"""
+		# TODO: Put this into a function?
+		# Initialize the Base Map, we'll use this a foundation.
+		
+		var BaseMapScene = preload("res://maps/templates/BaseMap.tscn")
+		var base_map = BaseMapScene.instantiate()
+		# TODO: Add this to the root tree later - Have to add the variables later.
+		# TODO: Change the BaseMap _ready function to have different properties if
+		#       we're loading from a save file.
+		# base_map.set_variable(value)
+		# get_tree().root.add_child(base_map)
+
+		# Set Game Manager Information - first we clear it.
+		GameManager.clear_data()
+		GameManager.load_data(save_data.GameManager)
+		
+		# Initialize the players
+		var PlayerScene = preload("res://src/player/Player.tscn")
+		for player in save_data.Players:
+			var player_object = PlayerScene.instantiate()
+			# Set player data. player_object.load_data()
+			base_map.add_child(player_object)
+			pass
+			
+		# Add the base_map to the root current scene or whatever
+		# and make it the default one.
+
 
 func _clear_contents_to_save():
 	# Empty out "contents_to_save" as well as other relevant data needed for saving.

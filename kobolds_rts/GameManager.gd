@@ -70,3 +70,11 @@ func clear_data():
 	Teams = {}
 	
 	game_type = SINGLE_PLAYER
+
+func load_data(save_data: Dictionary):
+	# This loads data from a save file and into the Game Manager.
+	game_type = save_data.game_type
+	for player in save_data.Players:
+		Players[Players.size()] = player
+	for team in save_data.Teams:
+		Teams[Teams.size()] = team
