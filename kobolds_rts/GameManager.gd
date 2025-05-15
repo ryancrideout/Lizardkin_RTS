@@ -65,8 +65,8 @@ func clear_data():
 	# Clears the Game Manager data and sets the values to default
 	Players = {}
 	# Have to go through and "free" the Score Managers as they are an object
-	for team in Teams:
-		team.score_manager.queue_free()
+	for team_id in Teams:
+		Teams[team_id].score_manager.queue_free()
 	Teams = {}
 	
 	game_type = SINGLE_PLAYER

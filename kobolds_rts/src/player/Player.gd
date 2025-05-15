@@ -39,6 +39,14 @@ func _ready():
 	else:
 		score_hud.set_should_be_visible(false)
 
+func load_data(save_data: Dictionary):
+	player_id = save_data.player_id
+	player_color = save_data.player_color
+	network_id = save_data.network_id
+	team = save_data.team
+	# I wonder if we should have some sort of setter for the camera position.
+	camera.position = save_data.camera_position
+
 func _physics_process(_delta) -> void:
 	# Do we have to call these as .rpc() functions? 32:07 in the FPS video.
 	# @rpc("call_local")

@@ -5,13 +5,15 @@ class_name BaseMap
 @export var PlayerScene : PackedScene
 
 var player_map = {}
+var is_loaded_from_save = false
 
 func _ready():
 	# Do we need some logic to say whether or not we're loading from a save file?
 	# Because if we load from a save file, we're going to be instantiating things
 	# separately. 
 	_enable_y_sort()
-	_instantiate_players()
+	if not is_loaded_from_save:
+		_instantiate_players()
 
 	# Start going though all of the child nodes that exist on the map.
 	for child in get_children():

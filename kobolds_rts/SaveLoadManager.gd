@@ -83,11 +83,17 @@ func load_game():
 		
 		var BaseMapScene = preload("res://maps/templates/BaseMap.tscn")
 		var base_map = BaseMapScene.instantiate()
+		base_map.is_loaded_from_save = true
 		# TODO: Add this to the root tree later - Have to add the variables later.
 		# TODO: Change the BaseMap _ready function to have different properties if
 		#       we're loading from a save file.
 		# base_map.set_variable(value)
 		# get_tree().root.add_child(base_map)
+		
+		# Add the tile map to the base map.
+		var TileMapScene = load(save_data.TileMapLocation)
+		var tile_map = TileMapScene.instantiate()
+		base_map.add_child(tile_map)
 
 		# Set Game Manager Information - first we clear it.
 		GameManager.clear_data()
@@ -99,10 +105,21 @@ func load_game():
 			var player_object = PlayerScene.instantiate()
 			# Set player data. player_object.load_data()
 			base_map.add_child(player_object)
-			pass
 			
 		# Add the base_map to the root current scene or whatever
 		# and make it the default one.
+		var present_scene = get_tree().current_scene
+		get_tree().root.add_child(base_map)
+		get_tree().set_current_scene(base_map)
+		
+		# print(base_map.get_children())
+		# [SingleplayerTestMapTileMap:<Node2D#61270394680>, Player:<Node2D#61320726326>]
+
+		# print(get_tree().root)
+		# get_tree().root.remove_child(present_scene)
+		present_scene.queue_free()
+		# present_scene.hide()
+		# self.hide()
 
 
 func _clear_contents_to_save():
