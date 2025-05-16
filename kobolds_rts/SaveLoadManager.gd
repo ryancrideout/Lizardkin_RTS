@@ -101,16 +101,18 @@ func load_game():
 		
 		# Initialize the players
 		var PlayerScene = preload("res://src/player/Player.tscn")
-		for player in save_data.Players:
-			var player_object = PlayerScene.instantiate()
-			# Set player data. player_object.load_data()
-			base_map.add_child(player_object)
+		#for player in save_data.Players:
+			#var player_object = PlayerScene.instantiate()
+			## Set player data. player_object.load_data()
+			## Maybe try adding the players later?
+			#base_map.add_child(player_object)
 			
 		# Add the base_map to the root current scene or whatever
 		# and make it the default one.
 		var present_scene = get_tree().current_scene
 		get_tree().root.add_child(base_map)
 		get_tree().set_current_scene(base_map)
+		# scene_tree.change_scene_to_file(base_map)
 		
 		# print(base_map.get_children())
 		# [SingleplayerTestMapTileMap:<Node2D#61270394680>, Player:<Node2D#61320726326>]

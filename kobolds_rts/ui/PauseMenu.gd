@@ -82,6 +82,7 @@ func _on_save_game_pressed() -> void:
 
 func _on_load_game_pressed() -> void:
 	SaveLoadManager.load_game()
+	_resume()
 
 func _on_exit_game_pressed() -> void:
 	get_tree().quit()

@@ -67,6 +67,7 @@ func _physics_process(_delta) -> void:
 		issue_units_command.rpc(command_to_issue, position_modifier)
 
 func _unhandled_input(event: InputEvent) -> void:
+	# print(event) # This isn't working on load either.
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
 		# Left click functionality - select units if none selected.
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
