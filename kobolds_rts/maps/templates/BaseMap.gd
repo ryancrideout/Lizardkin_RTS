@@ -27,6 +27,8 @@ func _ready():
 
 	# After we've looked at all of the children nodes, we can initalize the player cameras.
 	_initialize_player_cameras()
+	# After everything else has been loaded, resume all timers.
+	GameManager.resume_all_combo_timers()
 
 func _instantiate_players():
 	var index = 0
@@ -56,6 +58,61 @@ func _instantiate_data_from_load():
 	# Need to set up Team Data, Get Score Manager working...
 	# instantiate_teams_from_load?
 	# Maybe pause the timer...
+	# Instantiate a Score Manager, with the new values,
+	# however pause the timer on start, and then start it
+	# when it is all done.
+	
+	# Go through children nodes and add the Players
+	var children_nodes = get_children()
+	for child in children_nodes:
+		if child.is_in_group("Player"):
+			GameManager.Teams[child.team].players.append(child)
+	
+	var ScoreManagerScene = preload("res://src/score_manager/ScoreManager.tscn")
+	
+	# Instantiate Score Managers
+	for team_data in GameManager.Teams:
+		var score_data = team_data.score_manager
+		var score_manager = ScoreManagerScene.instantiate()
+		score_manager.load_data(score_data)
+		get_tree().root.add_child(score_manager)
+		GameManager.Teams.score_manager = score_manager
+		
+		# Also for each player, set the score data?
+		for player in team_data.players:
+			player.score_hud.load_data(score_data)
+	
+	# Team Data
+	"""
+	Teams[Teams.size()] = {
+	"players": [],
+	"score_manager": _instantiate_score_manager(Teams.size())
+	}
+	"""
+	
+	# What we currently have:
+	"""
+	Teams[team_id] = {
+	"players": [],
+	# We don't want to actually initialize the score_manager
+	"score_manager": game_manager_save_data.Teams[team_id].score_data
+	}
+	"""
+	
+	# Data from load file
+	"""
+	"Teams": [
+		{
+			"team_id": 0,
+			"score_data: {
+				"combo_time_left": 0.0,
+				"score": 0,
+				"combo": 0,
+				"team": 0,
+			}
+		}
+	] } 
+	"""
 	pass
 
 func _initialize_player_cameras():

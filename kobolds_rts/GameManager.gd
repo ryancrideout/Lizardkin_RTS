@@ -83,3 +83,12 @@ func load_data(game_manager_save_data: Dictionary):
 			# We don't want to actually initialize the score_manager
 			"score_manager": game_manager_save_data.Teams[team_id].score_data
 		}
+
+# This is used in loading up a save game, we go through and resume the combo
+# timers for the score managers and the player HUD displays.
+func resume_all_combo_timers():
+	for team_id in Teams:
+		var player_list = Teams[team_id].players
+		for player in player_list:
+			player.score_hud.resume_combo_hud_timer()
+		Teams[team_id].score_manager.resume_combo_timer()
