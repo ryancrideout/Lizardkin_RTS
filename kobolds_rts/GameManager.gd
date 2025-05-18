@@ -71,10 +71,15 @@ func clear_data():
 	
 	game_type = SINGLE_PLAYER
 
-func load_data(save_data: Dictionary):
+func load_data(game_manager_save_data: Dictionary):
 	# This loads data from a save file and into the Game Manager.
-	game_type = save_data.game_type
-	for player in save_data.Players:
+	game_type = game_manager_save_data.game_type
+	for player in game_manager_save_data.Players:
 		Players[Players.size()] = player
-	for team in save_data.Teams:
-		Teams[Teams.size()] = team
+	for team_id in game_manager_save_data.Teams.keys():
+		# var score_manager = ScoreManagerScene.instantiate()
+		Teams[team_id] = {
+			"players": [],
+			# We don't want to actually initialize the score_manager
+			"score_manager": game_manager_save_data.Teams[team_id].score_data
+		}

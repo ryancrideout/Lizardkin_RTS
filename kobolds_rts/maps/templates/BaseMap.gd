@@ -5,28 +5,16 @@ class_name BaseMap
 @export var PlayerScene : PackedScene
 
 var player_map = {}
-var is_loaded_from_save = false
+var is_loaded_game = false
 
 func _ready():
 	# Do we need some logic to say whether or not we're loading from a save file?
 	# Because if we load from a save file, we're going to be instantiating things
 	# separately. 
 	_enable_y_sort()
-	if not is_loaded_from_save:
-		# print(get_tree().root.get_children())
-		"""
-		[GameManager:<Node#30232544600>, SaveLoadManager:<Node#35752248678>, 
-		TitleScreen:<Control#36624663913>, ScoreManager:<Control#40399537564>, 
-		Game:<Node2D#44744836502>]
-		"""
-		_instantiate_players()
+	if is_loaded_game:
+		_instantiate_data_from_load()
 	else:
-		"""
-		[GameManager:<Node#30232544600>, SaveLoadManager:<Node#35752248678>, 
-		TitleScreen:<Control#36624663913>, ScoreManager:<Control#40399537564>, 
-		Game:<Node2D#44744836502>, @Node2D@2:<Node2D#72611792688>]
-		"""
-		# print(get_tree().root.get_children())
 		_instantiate_players()
 
 	# Start going though all of the child nodes that exist on the map.
@@ -42,9 +30,9 @@ func _ready():
 
 func _instantiate_players():
 	var index = 0
-	# If we have no PackedScene (due to loading), load the scene manually.
-	if PlayerScene == null:
-		PlayerScene = preload("res://src/player/Player.tscn")
+	## If we have no PackedScene (due to loading), load the scene manually.
+	#if PlayerScene == null:
+		#PlayerScene = preload("res://src/player/Player.tscn")
 	for player_id in GameManager.Players:
 		var current_player = PlayerScene.instantiate()
 		current_player.player_id = index
@@ -62,6 +50,13 @@ func _instantiate_players():
 				## Current spawn implementation breaks camera, we might want to revisit this.
 				#current_player.global_position = spawn.global_position
 		index += 1
+
+func _instantiate_data_from_load():
+	# Don't need to instantiate players,
+	# Need to set up Team Data, Get Score Manager working...
+	# instantiate_teams_from_load?
+	# Maybe pause the timer...
+	pass
 
 func _initialize_player_cameras():
 	# print(player_map) # This is empty... need to set the player map.

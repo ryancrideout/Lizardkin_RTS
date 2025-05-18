@@ -5,6 +5,7 @@ extends Control
 var score = 0
 var combo = 0
 var team = 0
+var default_timer_duration = 10.0
 
 func set_team(team_id):
 	team = team_id
@@ -16,7 +17,10 @@ func add_bounty(bounty):
 	_restart_combo_timer()
 
 func _restart_combo_timer():
-	combo_timer.start()
+	combo_timer.start(default_timer_duration)
+	
+func _start_timer_from_load(_time_value):
+	pass
 
 func _on_ComboTimer_timeout() -> void:
 	var combo_bonus = _calculate_combo_bonus()
@@ -75,3 +79,6 @@ func _calculate_combo_bonus():
 		combo_index += 1
 		
 	return combo_bonus
+
+func get_combo_time_left():
+	return combo_timer.time_left
