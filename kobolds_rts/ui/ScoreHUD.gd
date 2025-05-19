@@ -100,7 +100,7 @@ func load_data(save_data: Dictionary):
 	}
 	"""
 	actual_score = save_data.score
-	display_score = save_data.score
+	# display_score = save_data.score
 	combo_value = save_data.combo
 	if combo_value >= 2:
 		# Note "should_be_visible" only gets sets for multiplayer games... which should be fine
@@ -111,6 +111,7 @@ func load_data(save_data: Dictionary):
 			combo_bar.visible = true
 	
 	_set_timer_from_load(save_data.combo_time_left)
+	_update_display_combo()
 
 func resume_combo_hud_timer():
 	combo_hud_timer.set_paused(false)

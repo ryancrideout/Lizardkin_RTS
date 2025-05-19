@@ -28,13 +28,14 @@ func _ready():
 	# After we've looked at all of the children nodes, we can initalize the player cameras.
 	_initialize_player_cameras()
 	# After everything else has been loaded, resume all timers.
-	GameManager.resume_all_combo_timers()
+	if is_loaded_game:
+		GameManager.resume_all_combo_timers()
 
 func _instantiate_players():
 	var index = 0
-	## If we have no PackedScene (due to loading), load the scene manually.
-	#if PlayerScene == null:
-		#PlayerScene = preload("res://src/player/Player.tscn")
+	# If we have no PackedScene (due to loading), load the scene manually.
+	if PlayerScene == null:
+		PlayerScene = preload("res://src/player/Player.tscn")
 	for player_id in GameManager.Players:
 		var current_player = PlayerScene.instantiate()
 		current_player.player_id = index
