@@ -8,6 +8,7 @@ var player_id = 0
 var player_color = "orange"
 var network_id = 1
 var team = 0
+var starting_camera_position = null
 
 # Helper variables for Player actions
 var selected = []
@@ -45,7 +46,7 @@ func load_data(save_data: Dictionary):
 	network_id = save_data.network_id
 	team = save_data.team
 	# I wonder if we should have some sort of setter for the camera position.
-	camera.position = save_data.camera_position
+	starting_camera_position = save_data.camera_position
 
 func _physics_process(_delta) -> void:
 	# Do we have to call these as .rpc() functions? 32:07 in the FPS video.

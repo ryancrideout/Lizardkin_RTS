@@ -124,11 +124,6 @@ func load_game():
 		for player in save_data.Players:
 			var player_object = PlayerScene.instantiate()
 			player_object.load_data(player)
-			# We also need to set the score data for each player... 
-			# Ohhh jesus.
-			
-			# Set player data. player_object.load_data()
-			# Maybe try adding the players later?
 			base_map.add_child(player_object)
 			
 		# Add the base_map to the root current scene or whatever

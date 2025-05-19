@@ -21,6 +21,8 @@ func set_camera_parameters():
 	var right_limit = GameManager.map_width
 	var bottom_limit = GameManager.map_height
 	_set_limits(0, 0, right_limit, bottom_limit)
+	if get_parent().starting_camera_position != null:
+		position = get_parent().starting_camera_position
 
 func _physics_process(_delta: float) -> void:
 	# Move camera with WASD or Arrow Keys

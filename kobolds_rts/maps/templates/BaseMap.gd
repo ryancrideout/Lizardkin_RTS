@@ -67,16 +67,21 @@ func _instantiate_data_from_load():
 	for child in children_nodes:
 		if child.is_in_group("Player"):
 			GameManager.Teams[child.team].players.append(child)
+			player_map[child.player_id] = child
 	
 	var ScoreManagerScene = preload("res://src/score_manager/ScoreManager.tscn")
 	
 	# Instantiate Score Managers
-	for team_data in GameManager.Teams:
-		var score_data = team_data.score_manager
+	# print(GameManager.Teams)
+	for team_id in GameManager.Teams:
+		var team_data = GameManager.Teams[team_id]
+		var score_data = team_data.score_data
 		var score_manager = ScoreManagerScene.instantiate()
-		score_manager.load_data(score_data)
 		get_tree().root.add_child(score_manager)
-		GameManager.Teams.score_manager = score_manager
+		# print(GameManager.Teams)
+		score_manager.load_data(score_data)
+		# get_tree().root.add_child(score_manager)
+		GameManager.Teams[team_id].score_manager = score_manager
 		
 		# Also for each player, set the score data?
 		for player in team_data.players:
@@ -116,7 +121,6 @@ func _instantiate_data_from_load():
 	pass
 
 func _initialize_player_cameras():
-	# print(player_map) # This is empty... need to set the player map.
 	for player_id in player_map:
 		player_map[player_id].camera.set_camera_parameters()
 

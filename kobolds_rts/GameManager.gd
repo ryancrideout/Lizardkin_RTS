@@ -76,12 +76,13 @@ func load_data(game_manager_save_data: Dictionary):
 	game_type = game_manager_save_data.game_type
 	for player in game_manager_save_data.Players:
 		Players[Players.size()] = player
-	for team_id in game_manager_save_data.Teams.keys():
+	for team in game_manager_save_data.Teams:
 		# var score_manager = ScoreManagerScene.instantiate()
-		Teams[team_id] = {
+		Teams[team.team_id] = {
 			"players": [],
 			# We don't want to actually initialize the score_manager
-			"score_manager": game_manager_save_data.Teams[team_id].score_data
+			"score_manager": null,
+			"score_data": game_manager_save_data.Teams[team.team_id].score_data
 		}
 
 # This is used in loading up a save game, we go through and resume the combo
