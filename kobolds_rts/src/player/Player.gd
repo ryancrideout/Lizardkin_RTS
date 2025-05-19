@@ -45,7 +45,7 @@ func load_data(save_data: Dictionary):
 	player_color = save_data.player_color
 	network_id = save_data.network_id
 	team = save_data.team
-	# I wonder if we should have some sort of setter for the camera position.
+
 	starting_camera_position = save_data.camera_position
 
 func _physics_process(_delta) -> void:
@@ -68,7 +68,6 @@ func _physics_process(_delta) -> void:
 		issue_units_command.rpc(command_to_issue, position_modifier)
 
 func _unhandled_input(event: InputEvent) -> void:
-	# print(event) # This isn't working on load either.
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
 		# Left click functionality - select units if none selected.
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:

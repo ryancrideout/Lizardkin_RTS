@@ -8,9 +8,6 @@ var player_map = {}
 var is_loaded_game = false
 
 func _ready():
-	# Do we need some logic to say whether or not we're loading from a save file?
-	# Because if we load from a save file, we're going to be instantiating things
-	# separately. 
 	_enable_y_sort()
 	if is_loaded_game:
 		_instantiate_data_from_load()
@@ -33,14 +30,14 @@ func _ready():
 
 func _instantiate_players():
 	var index = 0
-	# If we have no PackedScene (due to loading), load the scene manually.
+	# If we have no PackedScene, load the scene manually.
 	if PlayerScene == null:
 		PlayerScene = preload("res://src/player/Player.tscn")
 	for player_id in GameManager.Players:
 		var current_player = PlayerScene.instantiate()
 		current_player.player_id = index
 		current_player.team = index
-		# Todo - setup proper team management.
+		# TODO: Setup proper team management.
 		GameManager.Players[player_id].team = index
 		GameManager.Players[player_id].player_id = index
 		GameManager.Teams[index].players.append(current_player)
@@ -55,15 +52,7 @@ func _instantiate_players():
 		index += 1
 
 func _instantiate_data_from_load():
-	# Don't need to instantiate players,
-	# Need to set up Team Data, Get Score Manager working...
-	# instantiate_teams_from_load?
-	# Maybe pause the timer...
-	# Instantiate a Score Manager, with the new values,
-	# however pause the timer on start, and then start it
-	# when it is all done.
-	
-	# Go through children nodes and add the Players
+	# Go through children nodes and add the Players to the Teams and player map.
 	var children_nodes = get_children()
 	for child in children_nodes:
 		if child.is_in_group("Player"):
@@ -73,53 +62,17 @@ func _instantiate_data_from_load():
 	var ScoreManagerScene = preload("res://src/score_manager/ScoreManager.tscn")
 	
 	# Instantiate Score Managers
-	# print(GameManager.Teams)
 	for team_id in GameManager.Teams:
 		var team_data = GameManager.Teams[team_id]
 		var score_data = team_data.score_data
 		var score_manager = ScoreManagerScene.instantiate()
 		get_tree().root.add_child(score_manager)
-		# print(GameManager.Teams)
 		score_manager.load_data(score_data)
-		# get_tree().root.add_child(score_manager)
 		GameManager.Teams[team_id].score_manager = score_manager
 		
-		# Also for each player, set the score data?
+		# Also for each player, set the score data for the score HUD.
 		for player in team_data.players:
 			player.score_hud.load_data(score_data)
-	
-	# Team Data
-	"""
-	Teams[Teams.size()] = {
-	"players": [],
-	"score_manager": _instantiate_score_manager(Teams.size())
-	}
-	"""
-	
-	# What we currently have:
-	"""
-	Teams[team_id] = {
-	"players": [],
-	# We don't want to actually initialize the score_manager
-	"score_manager": game_manager_save_data.Teams[team_id].score_data
-	}
-	"""
-	
-	# Data from load file
-	"""
-	"Teams": [
-		{
-			"team_id": 0,
-			"score_data: {
-				"combo_time_left": 0.0,
-				"score": 0,
-				"combo": 0,
-				"team": 0,
-			}
-		}
-	] } 
-	"""
-	pass
 
 func _initialize_player_cameras():
 	for player_id in player_map:

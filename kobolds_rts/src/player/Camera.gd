@@ -74,9 +74,6 @@ func _input(event):
 
 func _fix_out_of_bounds_camera():
 	# A check for, whenever the camera goes out of bounds, put it back in bounds.
-	#print("Yay")
-	#print(limit_right) # Has a value
-	#print(width) # Has NO value
 	if position.x > (limit_right - width / 2.0):
 		position.x = (limit_right - width / 2.0)
 	if position.x < (limit_left + width / 2.0):

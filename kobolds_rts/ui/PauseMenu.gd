@@ -20,9 +20,6 @@ func _on_options_pressed() -> void:
 	pass # Replace with function body.
 
 func _on_restart_pressed() -> void:
-	# Restart should only do something if it's a Single Player game. 
-	# If we have a Multiplayer game, we shouldn't have it do anything.
-	# TODO: Hide this button in multiplayer settings.
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
 		_resume()
 		_hide_menu()
@@ -35,9 +32,6 @@ func _on_exit_to_main_menu_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
 
 func _on_save_game_pressed() -> void:
-	# [GameManager:<Node#30232544600>, TitleScreen:<Control#31356618087>, ScoreManager:<Control#34863056272>, Game:<Node2D#42815456652>]
-	# ScoreManager comes from GameManager adding it to the root, that's okay.
-	# Game makes sense.
 	# print(get_tree().root.get_children())
 	"""
 	[GameManager:<Node#30232544600>, SaveLoadManager:<Node#30836524390>, 
@@ -57,26 +51,6 @@ func _on_save_game_pressed() -> void:
 
 				if child.is_in_group("Player"):
 					SaveLoadManager.save_player_data(child)
-					
-				#print(child.name)
-				#print(child.get_children())
-	
-	"""
-	Game 
-	[SingleplayerTestMapTileMap:<Node2D#43419436427>, 
-	lizardkin:<CharacterBody2D#43469768076>, 
-	lizardkin2:<CharacterBody2D#43889198568>, 
-	lizardkin3:<CharacterBody2D#44308628992>, 
-	lizardkin4:<CharacterBody2D#44728059416>, 
-	lizardkin5:<CharacterBody2D#45147489840>, 
-	Lizardkin:<CharacterBody2D#45566920264>, 
-	Lizardkin2:<CharacterBody2D#45986350688>, 
-	Lizardkin3:<CharacterBody2D#46405781112>, 
-	Lizardkin4:<CharacterBody2D#46825211536>, 
-	Lizardkin5:<CharacterBody2D#47244641960>, 
-	Player:<Node2D#48234497453>]
-
-	"""
 	
 	SaveLoadManager.save_game()
 

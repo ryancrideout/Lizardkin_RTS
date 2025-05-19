@@ -91,16 +91,7 @@ func _on_ComboHUDTimer_timeout() -> void:
 	reset_combo()
 
 func load_data(save_data: Dictionary):
-	"""
-	"score_data: {
-	"combo_time_left": 0.0,
-	"score": 0,
-	"combo": 0,
-	"team": 0,
-	}
-	"""
 	actual_score = save_data.score
-	# display_score = save_data.score
 	combo_value = save_data.combo
 	if combo_value >= 2:
 		# Note "should_be_visible" only gets sets for multiplayer games... which should be fine
