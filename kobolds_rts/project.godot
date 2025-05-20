@@ -19,6 +19,7 @@ config/icon="uid://bjtg5akvb2j5u"
 [autoload]
 
 GameManager="*res://GameManager.gd"
+SaveLoadManager="*res://SaveLoadManager.gd"
 
 [display]
 
@@ -34,6 +35,8 @@ project/assembly_name="Kobolds_RTS"
 
 Unit=""
 TileMap=""
+Game=""
+Player=""
 
 [input]
 

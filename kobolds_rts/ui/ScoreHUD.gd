@@ -10,6 +10,7 @@ extends Node
 var actual_score = 0
 var display_score = 0
 var combo_value = 0
+var default_timer_duration = 10.0
 # This is so we can't see the other player's scores.
 var should_be_visible = true
 
@@ -50,7 +51,7 @@ func _update_display_combo():
 
 func increment_combo():
 	combo_value += 1
-	combo_hud_timer.start()
+	combo_hud_timer.start(default_timer_duration)
 	if combo_value >= 2:
 		if should_be_visible:
 			combo_label.visible = true
@@ -88,3 +89,25 @@ func _hide_all_elements():
 # remove this.
 func _on_ComboHUDTimer_timeout() -> void:
 	reset_combo()
+
+func load_data(save_data: Dictionary):
+	actual_score = save_data.score
+	combo_value = save_data.combo
+	if combo_value >= 2:
+		# Note "should_be_visible" only gets sets for multiplayer games... which should be fine
+		# as I don't think we will have save/load functionality for multiplayer.
+		if should_be_visible:
+			combo_label.visible = true
+			combo_background.visible = true
+			combo_bar.visible = true
+	
+	_set_timer_from_load(save_data.combo_time_left)
+	_update_display_combo()
+
+func resume_combo_hud_timer():
+	combo_hud_timer.set_paused(false)
+
+# Load the timer from a save file, but pause it so we have time to load everything else first.
+func _set_timer_from_load(time_value):
+	combo_hud_timer.set_paused(true)
+	combo_hud_timer.start(time_value)

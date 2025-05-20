@@ -20,9 +20,6 @@ func _on_options_pressed() -> void:
 	pass # Replace with function body.
 
 func _on_restart_pressed() -> void:
-	# Restart should only do something if it's a Single Player game. 
-	# If we have a Multiplayer game, we shouldn't have it do anything.
-	# TODO: Hide this button in multiplayer settings.
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
 		_resume()
 		_hide_menu()
@@ -35,16 +32,34 @@ func _on_exit_to_main_menu_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
 
 func _on_save_game_pressed() -> void:
-	# [GameManager:<Node#30232544600>, TitleScreen:<Control#31356618087>, ScoreManager:<Control#34863056272>, Game:<Node2D#42815456652>]
-	# ScoreManager comes from GameManager adding it to the root, that's okay.
-	# Game makes sense.
-	print(get_tree().root.get_children())
-	for child in get_tree().root.get_children():
-		print(child.name)
-		print(child.get_children())
+	# print(get_tree().root.get_children())
+	"""
+	[GameManager:<Node#30232544600>, SaveLoadManager:<Node#30836524390>, 
+	TitleScreen:<Control#31708939625>, ScoreManager:<Control#35181823370>, 
+	Game:<Node2D#43402659213>]
+	"""
+	for root_scene in get_tree().root.get_children():
+		# I think we have to figure this out before players.
+		if root_scene.name == "GameManager":
+			SaveLoadManager.save_game_manager_data()
+		
+		if root_scene.is_in_group("Game"):
+			# Iterate over the game scenes
+			for child in root_scene.get_children():
+				if child.is_in_group("TileMap"):
+					SaveLoadManager.save_tilemap_location(child.scene_file_path)
+
+				if child.is_in_group("Player"):
+					SaveLoadManager.save_player_data(child)
+					
+				if child.is_in_group("Unit"):
+					SaveLoadManager.save_unit_data(child)
+	
+	SaveLoadManager.save_game()
 
 func _on_load_game_pressed() -> void:
-	pass # Replace with function body.
+	SaveLoadManager.load_game()
+	_resume()
 
 func _on_exit_game_pressed() -> void:
 	get_tree().quit()

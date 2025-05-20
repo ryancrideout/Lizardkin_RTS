@@ -8,7 +8,7 @@
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_pso28"]
 
-[node name="Player" type="Node2D"]
+[node name="Player" type="Node2D" groups=["Player"]]
 script = ExtResource("1_kl6od")
 
 [node name="Camera2D" type="Camera2D" parent="."]

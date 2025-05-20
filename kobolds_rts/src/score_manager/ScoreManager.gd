@@ -5,9 +5,24 @@ extends Control
 var score = 0
 var combo = 0
 var team = 0
+var default_timer_duration = 10.0
 
 func set_team(team_id):
 	team = team_id
+
+func load_data(save_data: Dictionary):
+	"""
+	"score_data: {
+	"combo_time_left": 0.0,
+	"score": 0,
+	"combo": 0,
+	"team": 0,
+	}
+	"""
+	score = save_data.score
+	combo = save_data.combo
+	team = save_data.team
+	_set_timer_from_load(save_data.combo_time_left)
 
 # Whenever a unit dies, we add the bounty.
 func add_bounty(bounty):
@@ -16,7 +31,15 @@ func add_bounty(bounty):
 	_restart_combo_timer()
 
 func _restart_combo_timer():
-	combo_timer.start()
+	combo_timer.start(default_timer_duration)
+	
+func resume_combo_timer():
+	combo_timer.set_paused(false)
+
+# Load the timer from a save file, but pause it so we have time to load everything else first.
+func _set_timer_from_load(time_value):
+	combo_timer.set_paused(true)
+	combo_timer.start(time_value)
 
 func _on_ComboTimer_timeout() -> void:
 	var combo_bonus = _calculate_combo_bonus()
@@ -75,3 +98,6 @@ func _calculate_combo_bonus():
 		combo_index += 1
 		
 	return combo_bonus
+
+func get_combo_time_left():
+	return combo_timer.time_left

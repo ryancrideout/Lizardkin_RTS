@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://src/player/Player.tscn" id="2_oxq8f"]
 [ext_resource type="PackedScene" uid="uid://cir75cex31sxl" path="res://maps/MultiplayerTestMap/MultiplayerTestMapTileMap.tscn" id="3_0rbo0"]
 
-[node name="Game" type="Node2D"]
+[node name="Game" type="Node2D" groups=["Game"]]
 y_sort_enabled = true
 script = ExtResource("1_3nhfr")
 PlayerScene = ExtResource("2_oxq8f")

@@ -8,6 +8,7 @@ var player_id = 0
 var player_color = "orange"
 var network_id = 1
 var team = 0
+var starting_camera_position = null
 
 # Helper variables for Player actions
 var selected = []
@@ -38,6 +39,14 @@ func _ready():
 		score_hud.set_should_be_visible(true)
 	else:
 		score_hud.set_should_be_visible(false)
+
+func load_data(save_data: Dictionary):
+	player_id = save_data.player_id
+	player_color = save_data.player_color
+	network_id = save_data.network_id
+	team = save_data.team
+
+	starting_camera_position = save_data.camera_position
 
 func _physics_process(_delta) -> void:
 	# Do we have to call these as .rpc() functions? 32:07 in the FPS video.

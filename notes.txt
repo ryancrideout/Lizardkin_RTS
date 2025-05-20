@@ -53,6 +53,9 @@ https://godotengine.org/asset-library/asset/3284
 Godot Tilemap Tutorial:
 https://www.youtube.com/watch?v=ZutpG0_CYrQ
 
+Godot Navigation TileMap Tutorial:
+https://www.youtube.com/watch?v=yT22SXYpoYM
+
 Godot Audio Tutorial:
 https://www.youtube.com/watch?v=07Kyqqg31FI
 

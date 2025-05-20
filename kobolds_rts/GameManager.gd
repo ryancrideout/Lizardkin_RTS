@@ -9,13 +9,17 @@ var map_width
 var map_height
 
 ## Team manager
-var Teams = {}
+var Teams = {
+	# "players": [],
+	# "score_manager": ScoreManager
+}
 
 # Menu related variables
 const SINGLE_PLAYER = "single_player"
 const MULTI_PLAYER = "multi_player"
 # Default to Single Player unless otherwise specified.
 var game_type = SINGLE_PLAYER
+var is_loaded_game = false
 
 func instantiate_teams(number_of_teams):
 	var index = 0
@@ -57,3 +61,36 @@ func reset_combo_timer_for_players(team_id):
 func add_score_bounty_for_players(team_id, score_bounty):
 	for player in Teams[team_id].players:
 		player.score_hud.add_bounty_to_actual_score(score_bounty)
+
+func clear_data():
+	# Clears the Game Manager data and sets the values to default
+	Players = {}
+	# Have to go through and "free" the Score Managers as they are an object
+	for team_id in Teams:
+		Teams[team_id].score_manager.queue_free()
+	Teams = {}
+	
+	game_type = SINGLE_PLAYER
+
+func load_data(game_manager_save_data: Dictionary):
+	# This loads data from a save file and into the Game Manager.
+	game_type = game_manager_save_data.game_type
+	for player in game_manager_save_data.Players:
+		Players[Players.size()] = player
+	for team in game_manager_save_data.Teams:
+		# var score_manager = ScoreManagerScene.instantiate()
+		Teams[team.team_id] = {
+			"players": [],
+			# We don't want to actually initialize the score_manager
+			"score_manager": null,
+			"score_data": game_manager_save_data.Teams[team.team_id].score_data
+		}
+
+# This is used in loading up a save game, we go through and resume the combo
+# timers for the score managers and the player HUD displays.
+func resume_all_combo_timers():
+	for team_id in Teams:
+		var player_list = Teams[team_id].players
+		for player in player_list:
+			player.score_hud.resume_combo_hud_timer()
+		Teams[team_id].score_manager.resume_combo_timer()
