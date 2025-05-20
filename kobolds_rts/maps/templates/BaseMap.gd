@@ -57,6 +57,13 @@ func _instantiate_players():
 				#current_player.global_position = spawn.global_position
 		index += 1
 
+# This should only be called when we load a game.
+func instantiate_units():
+	for child in get_children():
+		if is_instance_of(child, Unit):
+			_set_unit_parameters(child)
+			_set_unit_selection(child)
+
 func _instantiate_data_from_load():
 	# Go through children nodes and add the Players to the Teams and player map.
 	var children_nodes = get_children()
@@ -96,8 +103,9 @@ func _set_unit_selection(unit: Unit):
 		var commander = player_map[unit.active_commander]
 		unit.active_commander = commander
 		if unit.selected == true:
+			unit.select()
 			commander.selected.append(unit)
-			commander.weakref_selected.append(unit)
+			commander.weakref_selected.append(weakref(unit))
 
 func _set_movement_groups():
 	for player_id in player_map:

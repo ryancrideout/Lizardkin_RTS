@@ -135,13 +135,6 @@ func load_game():
 			player_object.load_data(player)
 			base_map.add_child(player_object)
 			
-		## Instantiate the units
-		#for unit in save_data.Units:
-			#var UnitScene = load(unit.unit_file_location)
-			#var unit_object = UnitScene.instantiate()
-			#unit_object.load_data(unit)
-			#base_map.add_child(unit_object)
-			
 		# Add the base_map to the root current scene and make it the default one.
 		var present_scene = get_tree().current_scene
 		get_tree().root.add_child(base_map)
@@ -153,8 +146,9 @@ func load_game():
 			var unit_object = UnitScene.instantiate()
 			base_map.add_child(unit_object)
 			unit_object.load_data(unit)
-			
-
+		
+		base_map.instantiate_units()
+		
 		# Get rid of the previous scene.
 		present_scene.queue_free()
 
@@ -223,12 +217,6 @@ func save_unit_data(unit):
 	unit_data_copy.selected = unit.selected
 	unit_data_copy.movement_target = unit.movement_target
 	unit_data_copy.previous_movement_target = unit.previous_movement_target
-	# Movement group will have to be changed, not sure how to handle that.
-	# Maybe we recalculate it somehow... and we do need it.
-	"""
-	[<EncodedObjectAsID#-9223371978218404029>, <EncodedObjectAsID#-9223371978201626815>, <EncodedObjectAsID#-9223371978184850022>, <EncodedObjectAsID#-9223371978168072810>, <EncodedObjectAsID#-9223371978151295596>]
-	"""
-	# unit_data_copy.movement_group = unit.movement_group
 	unit_data_copy.attack_target = unit.attack_target
 	unit_data_copy.last_attacker_team = unit.last_attacker_team
 	unit_data_copy.bounty_claimed = unit.bounty_claimed

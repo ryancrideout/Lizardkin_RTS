@@ -50,10 +50,11 @@ func _ready() -> void:
 		material = load(material_location)
 	# Will have to remove this in the future.
 	else:
-		if unit_color == "light_blue":
-			material = load("res://materials/light_blue_material.tres")
-		if unit_color == "orange":
-			material = load("res://materials/orange_material.tres")
+		_set_color(unit_color)
+		#if unit_color == "light_blue":
+			#material = load("res://materials/light_blue_material.tres")
+		#if unit_color == "orange":
+			#material = load("res://materials/orange_material.tres")
 		
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
@@ -72,6 +73,7 @@ func load_data(unit_data):
 	position = unit_data.position
 	unit_owner_id = unit_data.unit_owner_id
 	unit_color = unit_data.unit_color
+	_set_color(unit_color)
 	valid_commanders = unit_data.valid_commanders
 	selected = unit_data.selected
 	movement_target = unit_data.movement_target
@@ -89,6 +91,12 @@ func load_data(unit_data):
 	state_machine.current_command = unit_data.current_command
 	state_machine.command_name_list = unit_data.command_name_list
 	state_machine.command_position_list = unit_data.command_position_list
+	
+func _set_color(unit_color):
+	if unit_color == "light_blue":
+		material = load("res://materials/light_blue_material.tres")
+	if unit_color == "orange":
+		material = load("res://materials/orange_material.tres")
 
 func _process(_delta: float) -> void:
 	is_alive()
