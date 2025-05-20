@@ -18,7 +18,7 @@ var unit_data: Dictionary = {
 	"selected": false,
 	"movement_target": null,
 	"previous_movement_target": null,
-	"movement_group": [],
+	# "movement_group": [],
 	"attack_target": null,
 	"last_attacker_team": null,
 	"bounty_claimed": false,
@@ -135,19 +135,25 @@ func load_game():
 			player_object.load_data(player)
 			base_map.add_child(player_object)
 			
-		# Instantiate the units
-		# Note, if a unit is selected, add it's relevant player's selected unit pool...
-		# Maybe do that later?
-		for unit in save_data.Units:
-			var UnitScene = load(unit_data.unit_file_location)
-			var unit_object = UnitScene.instantiate()
-			unit_object.load_data(unit)
-			base_map.add_child(unit_object)
+		## Instantiate the units
+		#for unit in save_data.Units:
+			#var UnitScene = load(unit.unit_file_location)
+			#var unit_object = UnitScene.instantiate()
+			#unit_object.load_data(unit)
+			#base_map.add_child(unit_object)
 			
 		# Add the base_map to the root current scene and make it the default one.
 		var present_scene = get_tree().current_scene
 		get_tree().root.add_child(base_map)
 		get_tree().set_current_scene(base_map)
+		
+		# Instantiate the units
+		for unit in save_data.Units:
+			var UnitScene = load(unit.unit_file_location)
+			var unit_object = UnitScene.instantiate()
+			base_map.add_child(unit_object)
+			unit_object.load_data(unit)
+			
 
 		# Get rid of the previous scene.
 		present_scene.queue_free()
@@ -217,12 +223,20 @@ func save_unit_data(unit):
 	unit_data_copy.selected = unit.selected
 	unit_data_copy.movement_target = unit.movement_target
 	unit_data_copy.previous_movement_target = unit.previous_movement_target
-	unit_data_copy.movement_group = unit.movement_group
+	# Movement group will have to be changed, not sure how to handle that.
+	# Maybe we recalculate it somehow... and we do need it.
+	"""
+	[<EncodedObjectAsID#-9223371978218404029>, <EncodedObjectAsID#-9223371978201626815>, <EncodedObjectAsID#-9223371978184850022>, <EncodedObjectAsID#-9223371978168072810>, <EncodedObjectAsID#-9223371978151295596>]
+	"""
+	# unit_data_copy.movement_group = unit.movement_group
 	unit_data_copy.attack_target = unit.attack_target
 	unit_data_copy.last_attacker_team = unit.last_attacker_team
 	unit_data_copy.bounty_claimed = unit.bounty_claimed
 	unit_data_copy.possible_targets = unit.possible_targets
-	unit_data_copy.active_commander = unit.active_commander
+	if unit.active_commander != null:
+		unit_data_copy.active_commander = unit.active_commander.player_id
+	else:
+		unit_data_copy.active_commander = null
 	
 	unit_data_copy.current_health = unit.health_component.value
 	

@@ -19,9 +19,12 @@ func _ready():
 	for child in get_children():
 		if is_instance_of(child, Unit):
 			_set_unit_parameters(child)
+			_set_unit_selection(child)
 			
 		if child.is_in_group("TileMap"):
 			_set_map_dimensions(child)
+			
+	_set_movement_groups()
 
 	# After we've looked at all of the children nodes, we can initalize the player cameras.
 	_initialize_player_cameras()
@@ -85,11 +88,21 @@ func _set_unit_parameters(unit: Unit):
 	if player_map.has(unit.unit_owner_id):
 		var player = player_map[unit.unit_owner_id]
 		unit.set_unit_owner(player)
-		# Selected is weird because we're not setting the "selected" status of the unit,
-		# rather putting selected units in the player's control.
+			
+func _set_unit_selection(unit: Unit):
+	# There should be no way to be selected and not have an active commander.
+	if unit.active_commander != null:
+		# At this point, "unit.active_commander" should be an ID value.
+		var commander = player_map[unit.active_commander]
+		unit.active_commander = commander
 		if unit.selected == true:
-			player.selected.append(unit)
-			player.weakref_selected.append(unit)
+			commander.selected.append(unit)
+			commander.weakref_selected.append(unit)
+
+func _set_movement_groups():
+	for player_id in player_map:
+		for unit in player_map[player_id].weakref_selected:
+			unit.movement_group = player_map[player_id].get_movement_group()
 
 func _set_map_dimensions(child: Node2D):
 	# Get the children of the TileMap Node, we're looking for the TileMapLayer

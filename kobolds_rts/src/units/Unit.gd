@@ -28,6 +28,9 @@ var score_bounty
 var possible_targets = []
 var last_attacker_team
 var bounty_claimed := false
+# Ideally we leave this to the health component, but we need a temporary storage location
+# if we load data from a save file.
+# var current_health
 
 @onready var stop_timer = $StopTimer
 @onready var movement_command_timer = $MovementCommandTimer
@@ -73,7 +76,7 @@ func load_data(unit_data):
 	selected = unit_data.selected
 	movement_target = unit_data.movement_target
 	previous_movement_target = unit_data.previous_movement_target
-	movement_group = unit_data.movement_group
+	# movement_group = unit_data.movement_group
 	attack_target = unit_data.attack_target
 	last_attacker_team = unit_data.last_attacker_team
 	bounty_claimed = unit_data.bounty_claimed
