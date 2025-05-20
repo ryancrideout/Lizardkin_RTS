@@ -5,11 +5,12 @@ class_name BaseMap
 @export var PlayerScene : PackedScene
 
 var player_map = {}
-var is_loaded_game = false
 
 func _ready():
+	# Pause the game while we load everything.
+	get_tree().paused = true
 	_enable_y_sort()
-	if is_loaded_game:
+	if GameManager.is_loaded_game:
 		_instantiate_data_from_load()
 	else:
 		_instantiate_players()
@@ -25,8 +26,10 @@ func _ready():
 	# After we've looked at all of the children nodes, we can initalize the player cameras.
 	_initialize_player_cameras()
 	# After everything else has been loaded, resume all timers.
-	if is_loaded_game:
+	if GameManager.is_loaded_game:
 		GameManager.resume_all_combo_timers()
+	# Resume the game
+	get_tree().paused = false
 
 func _instantiate_players():
 	var index = 0
@@ -80,7 +83,13 @@ func _initialize_player_cameras():
 
 func _set_unit_parameters(unit: Unit):
 	if player_map.has(unit.unit_owner_id):
-		unit.set_unit_owner(player_map[unit.unit_owner_id])
+		var player = player_map[unit.unit_owner_id]
+		unit.set_unit_owner(player)
+		# Selected is weird because we're not setting the "selected" status of the unit,
+		# rather putting selected units in the player's control.
+		if unit.selected == true:
+			player.selected.append(unit)
+			player.weakref_selected.append(unit)
 
 func _set_map_dimensions(child: Node2D):
 	# Get the children of the TileMap Node, we're looking for the TileMapLayer

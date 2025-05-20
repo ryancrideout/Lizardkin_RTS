@@ -19,6 +19,7 @@ const SINGLE_PLAYER = "single_player"
 const MULTI_PLAYER = "multi_player"
 # Default to Single Player unless otherwise specified.
 var game_type = SINGLE_PLAYER
+var is_loaded_game = false
 
 func instantiate_teams(number_of_teams):
 	var index = 0

@@ -51,6 +51,9 @@ func _on_save_game_pressed() -> void:
 
 				if child.is_in_group("Player"):
 					SaveLoadManager.save_player_data(child)
+					
+				if child.is_in_group("Unit"):
+					SaveLoadManager.save_unit_data(child)
 	
 	SaveLoadManager.save_game()
 

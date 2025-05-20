@@ -11,7 +11,25 @@ var contents_to_save: Dictionary = {
 }
 
 var unit_data: Dictionary = {
-	
+	"unit_file_location": null,
+	"unit_owner_id": 0,
+	"unit_color": "",
+	"valid_commanders": [],
+	"selected": false,
+	"movement_target": null,
+	"previous_movement_target": null,
+	"movement_group": [],
+	"attack_target": null,
+	"last_attacker_team": null,
+	"bounty_claimed": false,
+	"possible_targets": null,
+	"active_commander": null,
+	"current_health": 0,
+	"state": null,
+	"current_command": [],
+	"command_name_list": [],
+	"command_position_list": [],
+	"position": Vector2.ZERO,
 }
 
 var player_data: Dictionary = {
@@ -100,7 +118,7 @@ func load_game():
 		"""
 		var BaseMapScene = preload("res://maps/templates/BaseMap.tscn")
 		var base_map = BaseMapScene.instantiate()
-		base_map.is_loaded_game = true
+		GameManager.is_loaded_game = true
 		
 		# Add the tile map to the base map.
 		var TileMapScene = load(save_data.TileMapLocation)
@@ -116,6 +134,15 @@ func load_game():
 			var player_object = PlayerScene.instantiate()
 			player_object.load_data(player)
 			base_map.add_child(player_object)
+			
+		# Instantiate the units
+		# Note, if a unit is selected, add it's relevant player's selected unit pool...
+		# Maybe do that later?
+		for unit in save_data.Units:
+			var UnitScene = load(unit_data.unit_file_location)
+			var unit_object = UnitScene.instantiate()
+			unit_object.load_data(unit)
+			base_map.add_child(unit_object)
 			
 		# Add the base_map to the root current scene and make it the default one.
 		var present_scene = get_tree().current_scene
@@ -178,3 +205,30 @@ func save_player_data(player):
 	player_data_copy.camera_position = player.camera.position
 
 	contents_to_save.Players.append(player_data_copy)
+	
+func save_unit_data(unit):
+	var unit_data_copy = unit_data.duplicate()
+	
+	unit_data_copy.unit_file_location = unit.scene_file_path
+	unit_data_copy.position = unit.position
+	unit_data_copy.unit_owner_id = unit.unit_owner_id
+	unit_data_copy.unit_color = unit.unit_color
+	unit_data_copy.valid_commanders = unit.valid_commanders
+	unit_data_copy.selected = unit.selected
+	unit_data_copy.movement_target = unit.movement_target
+	unit_data_copy.previous_movement_target = unit.previous_movement_target
+	unit_data_copy.movement_group = unit.movement_group
+	unit_data_copy.attack_target = unit.attack_target
+	unit_data_copy.last_attacker_team = unit.last_attacker_team
+	unit_data_copy.bounty_claimed = unit.bounty_claimed
+	unit_data_copy.possible_targets = unit.possible_targets
+	unit_data_copy.active_commander = unit.active_commander
+	
+	unit_data_copy.current_health = unit.health_component.value
+	
+	unit_data_copy.state = unit.state_machine.state
+	unit_data_copy.current_command = unit.state_machine.current_command
+	unit_data_copy.command_name_list = unit.state_machine.command_name_list
+	unit_data_copy.command_position_list = unit.state_machine.command_position_list
+	
+	contents_to_save.Units.append(unit_data_copy)
