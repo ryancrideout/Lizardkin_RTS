@@ -20,7 +20,6 @@ const movement_threshold = 0.5 # How much movement we need to do to determine if
 var movement_group = []
 
 # Combat Parameters
-# Do a physics process, and if this gets set, do a notification or something.
 var attack_target = null
 var attack_range
 var damage
@@ -43,7 +42,6 @@ var bounty_claimed := false
 var active_commander
 
 func _ready() -> void:
-	# print("I am ready") # 2
 	if unit_owner:
 		var material_location = "res://materials/%s_material.tres" % unit_owner.player_color
 		material = load(material_location)
@@ -54,8 +52,6 @@ func _ready() -> void:
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
 	previous_movement_target = position
-	# print(movement_target) # This is zero, understandably so.
-	# print(previous_movement_target)
 	
 	_initialize_stats()
 
@@ -66,23 +62,16 @@ func _initialize_stats():
 	score_bounty = stats.score_bounty
 	health_component.initialize_healthbar(stats.max_health)
 
-#func set_position(new_position):
-	#position = new_position
-
 func load_data(unit_data):
-	# print("Data loaded") # 3
-	# position = unit_data.position
+	# NOTE: Does not set the position.
 	unit_owner_id = unit_data.unit_owner_id
 	unit_color = unit_data.unit_color
 	_set_color(unit_color)
 	valid_commanders = unit_data.valid_commanders
 	selected = unit_data.selected
-	# print(movement_target)
 	movement_target = unit_data.movement_target
-	# print(movement_target)
 	previous_movement_target = unit_data.previous_movement_target
 	attack_target = unit_data.attack_target
-	# print(attack_target) # This is empty.
 	last_attacker_team = unit_data.last_attacker_team
 	bounty_claimed = unit_data.bounty_claimed
 	possible_targets = unit_data.possible_targets
@@ -90,15 +79,8 @@ func load_data(unit_data):
 	
 	health_component.value = unit_data.current_health
 	
-	# We might need to do a "set_state" call.
-	# print(state_machine.state)
 	state_machine.state = unit_data.state
-	# print(state_machine.state) # State is zero... for some reason.
 	state_machine.current_command = unit_data.current_command
-	# print("Do we have a current command?")
-	# print(state_machine.current_command) # This is empty. # []
-	# print(unit_data.current_command) # This is empty. # []
-	# print(position) # I think this always the same.
 	state_machine.command_name_list = unit_data.command_name_list
 	state_machine.command_position_list = unit_data.command_position_list
 	
@@ -212,7 +194,6 @@ func _is_a_closer_than_b(target_a, target_b):
 func closest_enemy():
 	if possible_targets.size() > 0:
 		possible_targets.sort_custom(_is_a_closer_than_b)
-		# print("Do we make a closest enemy call?") # Yes, yes we do.
 		return possible_targets[0]
 	else:
 		return null

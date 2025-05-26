@@ -145,14 +145,8 @@ func load_game():
 			var UnitScene = load(unit.unit_file_location)
 			var unit_object = UnitScene.instantiate()
 			unit_object.set_position(unit.position)
-			# unit_data.position
-			# Maybe we can prep some commands for the unit object here?
-			# print(unit_object.position) # Starts at (0, 0)
 			base_map.add_child(unit_object)
-			# print("This is the load data call")
 			unit_object.load_data(unit)
-			# Oooh are the movement groups even being set?
-			# I don't think so, that'll need to be set
 		
 		base_map.instantiate_units()
 		
