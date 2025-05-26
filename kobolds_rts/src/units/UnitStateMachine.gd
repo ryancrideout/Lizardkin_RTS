@@ -31,11 +31,14 @@ enum CommandModifiers {
 var command_modifier = CommandModifiers.NONE
 
 func _ready():
+	# print("Unit State Machine is Loaded") # 1
 	_add_state("idle")
 	_add_state("moving")
 	_add_state("engaging")
 	_add_state("attacking")
 	_add_state("dying")
+	# # Change this so that this doesn't happen if we have a state set.
+	# print(state) # Ooo.. technically we set the state _after_ this call is made.
 	call_deferred("_set_state", states.idle)
 
 func _physics_process(_delta: float) -> void:
@@ -47,6 +50,7 @@ func _physics_process(_delta: float) -> void:
 # To the input command. 
 func process_command(command_name, command_position, is_shift_command):
 	# If NOT a shift command, clear the shift queue - 
+	# print("Does process command get triggered?") # NO IT DOES NOT.
 	if !is_shift_command:
 		command_name_list.clear()
 		command_position_list.clear()
@@ -118,6 +122,7 @@ func _state_logic():
 		states.moving:
 			parent.move_along_path()
 		states.engaging:
+			# print("Quoi?") # Okay THIS is getting tripped.
 			if parent.attack_target.get_ref():
 				parent.move_to_target(parent.attack_target.get_ref().position)
 			else:
@@ -144,6 +149,8 @@ func _get_transition():
 				Commands.NONE:
 					if parent.closest_enemy() != null:
 						parent.attack_target = weakref(parent.closest_enemy())
+						# Okay this is getting tripped somehow.
+						# print("We set engaging from idle?!")
 						_set_state(states.engaging)
 
 		states.moving:
@@ -206,6 +213,9 @@ func _update_sprite():
 			parent.animation_player.play("Death")
 
 func _set_state(new_state):
+	# We're setting states.engaging... fo rsome reason.
+	#if new_state == states.engaging:
+		#print("AAAH")
 	previous_state = state
 	state = new_state
 	

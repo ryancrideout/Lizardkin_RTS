@@ -58,6 +58,7 @@ func _on_save_game_pressed() -> void:
 	SaveLoadManager.save_game()
 
 func _on_load_game_pressed() -> void:
+	# print("LOADING GAME")
 	SaveLoadManager.load_game()
 	_resume()
 
