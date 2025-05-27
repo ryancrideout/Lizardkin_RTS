@@ -29,6 +29,9 @@ var possible_targets = []
 var last_attacker_team
 var bounty_claimed := false
 
+# Helper variable that helps with load games.
+var load_state
+
 @onready var stop_timer = $StopTimer
 @onready var movement_command_timer = $MovementCommandTimer
 @onready var sprite = $Sprite2D
@@ -62,6 +65,14 @@ func _initialize_stats():
 	score_bounty = stats.score_bounty
 	health_component.initialize_healthbar(stats.max_health)
 
+func set_load_state(unit_state):
+	load_state = unit_state
+
+func load_movement_target(loaded_movement_target):
+	movement_target = loaded_movement_target
+	if movement_target != null:
+		recalculate_path()
+
 func load_data(unit_data):
 	# NOTE: Does not set the position.
 	unit_owner_id = unit_data.unit_owner_id
@@ -69,7 +80,9 @@ func load_data(unit_data):
 	_set_color(unit_color)
 	valid_commanders = unit_data.valid_commanders
 	selected = unit_data.selected
-	movement_target = unit_data.movement_target
+	#movement_target = unit_data.movement_target
+	#if movement_target != null:
+		#recalculate_path()
 	previous_movement_target = unit_data.previous_movement_target
 	attack_target = unit_data.attack_target
 	last_attacker_team = unit_data.last_attacker_team
@@ -79,10 +92,14 @@ func load_data(unit_data):
 	
 	health_component.value = unit_data.current_health
 	
-	state_machine.state = unit_data.state
+	# state_machine.state = unit_data.state
 	state_machine.current_command = unit_data.current_command
+	#print("I AM THE CURRENT COMMAND!")
+	#print(state_machine.current_command)
 	state_machine.command_name_list = unit_data.command_name_list
+	# Usually empty
 	state_machine.command_position_list = unit_data.command_position_list
+	# Usually empty
 	
 func _set_color(unit_color_string):
 	if unit_color_string == "light_blue":

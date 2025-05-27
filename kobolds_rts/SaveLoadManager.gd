@@ -145,7 +145,10 @@ func load_game():
 			var UnitScene = load(unit.unit_file_location)
 			var unit_object = UnitScene.instantiate()
 			unit_object.set_position(unit.position)
+			# unit_object.load_movement_target(unit.movement_target)
+			unit_object.set_load_state(unit.state)
 			base_map.add_child(unit_object)
+			unit_object.load_movement_target(unit.movement_target)
 			unit_object.load_data(unit)
 		
 		base_map.instantiate_units()
