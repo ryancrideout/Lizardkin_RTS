@@ -29,7 +29,18 @@ func _on_exit_to_main_menu_pressed() -> void:
 	_resume()
 	_hide_menu()
 	# TODO: Set it up to disconnect from Multiplayer, if needed?
-	get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
+	# get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
+	var present_scene = get_tree().current_scene
+	var TitleScreenScene = preload("res://ui/TitleScreen.tscn")
+	var title_screen = TitleScreenScene.instantiate()
+	get_tree().root.add_child(title_screen)
+	get_tree().set_current_scene(title_screen)
+	
+	# Probably redundant, but I have this as a failsafe in case it's needed.
+	GameManager.is_loaded_game = false
+	
+	# Get rid of the previous scene.
+	present_scene.queue_free()
 
 func _on_save_game_pressed() -> void:
 	# print(get_tree().root.get_children())
