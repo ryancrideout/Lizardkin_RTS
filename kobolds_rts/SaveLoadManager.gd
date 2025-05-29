@@ -18,7 +18,6 @@ var unit_data: Dictionary = {
 	"selected": false,
 	"movement_target": null,
 	"previous_movement_target": null,
-	# "movement_group": [],
 	"attack_target": null,
 	"last_attacker_team": null,
 	"bounty_claimed": false,
@@ -26,6 +25,8 @@ var unit_data: Dictionary = {
 	"active_commander": null,
 	"current_health": 0,
 	"state": null,
+	"command": null,
+	"command_modifier": null,
 	"current_command": [],
 	"command_name_list": [],
 	"command_position_list": [],
@@ -73,49 +74,7 @@ func load_game():
 		file.close()
 		
 		var save_data = data.duplicate()
-		# Save data looks something like this.
-		"""
-		{ 
-			"TileMapLocation": "res://maps/SingleplayerTestMap/SingleplayerTestMapTileMap.tscn", 
-			"Units": [], 
-			"Players": [
-				{ 
-					"player_id": 0, 
-					"player_color": "orange", 
-					"network_id": 1, 
-					"team": 0, 
-					"camera_position": (240.0, 135.0)
-				},
-				...
-			], 
-			"ScoreManagers": [], 
-			"GameManager": { 
-				"game_type": "single_player", 
-				"Players": [
-					{ 
-						"name": "Default Player", 
-						"id": 1, 
-						"player_id": 0, 
-						"color": <null>,
-				 		"team": 0 
-					}
-					...
-				], 
-				"Teams": [
-					{
-						"team_id": 0,
-						"score_manager": <null>
-						"score_data: {
-							"combo_time_left": 0.0,
-							"score": 0,
-							"combo": 0,
-							"team": 0,
-						}
-					}
-					...
-				] 
-			} 
-		"""
+
 		var BaseMapScene = preload("res://maps/templates/BaseMap.tscn")
 		var base_map = BaseMapScene.instantiate()
 		GameManager.is_loaded_game = true
@@ -233,6 +192,8 @@ func save_unit_data(unit):
 	unit_data_copy.current_health = unit.health_component.value
 	
 	unit_data_copy.state = unit.state_machine.state
+	unit_data_copy.command = unit.state_machine.command
+	unit_data_copy.command_modifier = unit.state_machine.command_modifier
 	unit_data_copy.current_command = unit.state_machine.current_command
 	unit_data_copy.command_name_list = unit.state_machine.command_name_list
 	unit_data_copy.command_position_list = unit.state_machine.command_position_list
