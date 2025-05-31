@@ -29,6 +29,9 @@ var possible_targets = []
 var last_attacker_team
 var bounty_claimed := false
 
+# Helper variable that helps with load games.
+var load_state
+
 @onready var stop_timer = $StopTimer
 @onready var movement_command_timer = $MovementCommandTimer
 @onready var sprite = $Sprite2D
@@ -61,33 +64,43 @@ func _initialize_stats():
 	damage = stats.damage
 	score_bounty = stats.score_bounty
 	health_component.initialize_healthbar(stats.max_health)
+
+func set_load_state(unit_state):
+	load_state = unit_state
 	
+func set_attack_target(unit):
+	attack_target = weakref(unit)
+
+func load_movement_target(loaded_movement_target):
+	movement_target = loaded_movement_target
+	if movement_target != null:
+		recalculate_path()
+
 func load_data(unit_data):
-	position = unit_data.position
+	# NOTE: Does not set the position.
 	unit_owner_id = unit_data.unit_owner_id
 	unit_color = unit_data.unit_color
 	_set_color(unit_color)
 	valid_commanders = unit_data.valid_commanders
 	selected = unit_data.selected
-	movement_target = unit_data.movement_target
+
 	previous_movement_target = unit_data.previous_movement_target
-	attack_target = unit_data.attack_target
 	last_attacker_team = unit_data.last_attacker_team
 	bounty_claimed = unit_data.bounty_claimed
-	possible_targets = unit_data.possible_targets
 	active_commander = unit_data.active_commander
 	
 	health_component.value = unit_data.current_health
 	
-	state_machine.state = unit_data.state
+	state_machine.command = unit_data.command
+	state_machine.command_modifier = unit_data.command_modifier
 	state_machine.current_command = unit_data.current_command
-	state_machine.command_name_list = unit_data.command_name_list
-	state_machine.command_position_list = unit_data.command_position_list
+	state_machine.command_name_list = unit_data.command_name_list 	# Usually empty
+	state_machine.command_position_list = unit_data.command_position_list 	# Usually empty
 	
-func _set_color(unit_color):
-	if unit_color == "light_blue":
+func _set_color(unit_color_string):
+	if unit_color_string == "light_blue":
 		material = load("res://materials/light_blue_material.tres")
-	if unit_color == "orange":
+	if unit_color_string == "orange":
 		material = load("res://materials/orange_material.tres")
 
 func _process(_delta: float) -> void:
@@ -186,6 +199,13 @@ func _on_VisionRange_body_exited(body: Node2D) -> void:
 		possible_targets.erase(body)
 
 func _is_a_closer_than_b(target_a, target_b):
+	# Target a is dead, so target b is "closer".
+	if not is_instance_valid(target_a):
+		return false
+	# Target b is dead, so target a is "closer".
+	if not is_instance_valid(target_b):
+		return true
+	# Actual comparison happens here.
 	if position.distance_to(target_a.position) < position.distance_to(target_b.position):
 		return true
 	else:

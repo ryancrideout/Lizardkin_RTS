@@ -110,7 +110,9 @@ func _deselect_all():
 		if unit.get_ref():
 			# Only deselect units that don't have the "Attack Move" modifier.
 			unit_command_modifier = unit.get_ref().state_machine.command_modifier
+			# We're going to have to implement a "MOVE" command here as well.
 			if !(unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.ATTACK_MOVE
+				or unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.PATROL
 				or unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.AWAITING_COMMAND):
 				unit.get_ref().deselect()
 				selected.erase(unit.get_ref())

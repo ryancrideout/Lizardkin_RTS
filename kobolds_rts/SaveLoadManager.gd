@@ -18,14 +18,15 @@ var unit_data: Dictionary = {
 	"selected": false,
 	"movement_target": null,
 	"previous_movement_target": null,
-	# "movement_group": [],
-	"attack_target": null,
+	"attack_target_position": null,
 	"last_attacker_team": null,
 	"bounty_claimed": false,
 	"possible_targets": null,
 	"active_commander": null,
 	"current_health": 0,
 	"state": null,
+	"command": null,
+	"command_modifier": null,
 	"current_command": [],
 	"command_name_list": [],
 	"command_position_list": [],
@@ -38,8 +39,6 @@ var player_data: Dictionary = {
 	"network_id": 0,
 	"team": 0,
 	"camera_position": Vector2.ZERO,
-	# I don't think we need to save selected or weakref_selected,
-	# But we do need to make sure they're initialized when units are loaded.
 }
 
 var game_manager_data: Dictionary = {
@@ -73,56 +72,17 @@ func load_game():
 		file.close()
 		
 		var save_data = data.duplicate()
-		# Save data looks something like this.
-		"""
-		{ 
-			"TileMapLocation": "res://maps/SingleplayerTestMap/SingleplayerTestMapTileMap.tscn", 
-			"Units": [], 
-			"Players": [
-				{ 
-					"player_id": 0, 
-					"player_color": "orange", 
-					"network_id": 1, 
-					"team": 0, 
-					"camera_position": (240.0, 135.0)
-				},
-				...
-			], 
-			"ScoreManagers": [], 
-			"GameManager": { 
-				"game_type": "single_player", 
-				"Players": [
-					{ 
-						"name": "Default Player", 
-						"id": 1, 
-						"player_id": 0, 
-						"color": <null>,
-				 		"team": 0 
-					}
-					...
-				], 
-				"Teams": [
-					{
-						"team_id": 0,
-						"score_manager": <null>
-						"score_data: {
-							"combo_time_left": 0.0,
-							"score": 0,
-							"combo": 0,
-							"team": 0,
-						}
-					}
-					...
-				] 
-			} 
-		"""
+
 		var BaseMapScene = preload("res://maps/templates/BaseMap.tscn")
 		var base_map = BaseMapScene.instantiate()
+		base_map.name = "Game"
+		base_map.add_to_group("Game")
 		GameManager.is_loaded_game = true
 		
 		# Add the tile map to the base map.
 		var TileMapScene = load(save_data.TileMapLocation)
 		var tile_map = TileMapScene.instantiate()
+		tile_map.add_to_group("TileMap")
 		base_map.add_child(tile_map)
 
 		# Set Game Manager Information - first we clear it.
@@ -132,6 +92,7 @@ func load_game():
 		var PlayerScene = preload("res://src/player/Player.tscn")
 		for player in save_data.Players:
 			var player_object = PlayerScene.instantiate()
+			player_object.add_to_group("Player")
 			player_object.load_data(player)
 			base_map.add_child(player_object)
 			
@@ -141,11 +102,40 @@ func load_game():
 		get_tree().set_current_scene(base_map)
 		
 		# Instantiate the units
+		var unit_parameters = {}
 		for unit in save_data.Units:
 			var UnitScene = load(unit.unit_file_location)
 			var unit_object = UnitScene.instantiate()
+			unit_object.add_to_group("Unit")
+			unit_object.set_position(unit.position)
+			# unit_object.load_movement_target(unit.movement_target)
+			unit_object.set_load_state(unit.state)
 			base_map.add_child(unit_object)
+			unit_object.load_movement_target(unit.movement_target)
 			unit_object.load_data(unit)
+			# Prep variables to set unit attackers
+			# Need to include "possible_targets"
+			unit_parameters[unit.position] = {
+				"attackers" = [],
+				"unit_object" = unit_object,
+				"possible_targets" = unit.possible_targets,
+			}
+		
+		# Set the attackers for the units
+		for unit in save_data.Units:
+			if unit.attack_target_position != null:
+				var attacking_unit = unit_parameters[unit.position].unit_object
+				unit_parameters[unit.attack_target_position].attackers.append(attacking_unit)
+		
+		# Set the attack_target parameter and possible_targets for units
+		for key in unit_parameters.keys():
+			var parameters = unit_parameters[key]
+			var unit_instance = parameters.unit_object
+			for attacker in parameters.attackers:
+				attacker.set_attack_target(unit_instance)
+			# Add the units in the possible targets
+			for target_position in parameters.possible_targets:
+				unit_instance.possible_targets.append(unit_parameters[target_position].unit_object)
 		
 		base_map.instantiate_units()
 		
@@ -208,6 +198,7 @@ func save_player_data(player):
 	
 func save_unit_data(unit):
 	var unit_data_copy = unit_data.duplicate()
+	unit_data_copy.possible_targets = []
 	
 	unit_data_copy.unit_file_location = unit.scene_file_path
 	unit_data_copy.position = unit.position
@@ -217,10 +208,19 @@ func save_unit_data(unit):
 	unit_data_copy.selected = unit.selected
 	unit_data_copy.movement_target = unit.movement_target
 	unit_data_copy.previous_movement_target = unit.previous_movement_target
-	unit_data_copy.attack_target = unit.attack_target
 	unit_data_copy.last_attacker_team = unit.last_attacker_team
 	unit_data_copy.bounty_claimed = unit.bounty_claimed
-	unit_data_copy.possible_targets = unit.possible_targets
+	# Note for attack_target and possible_targets, because they reference other units,
+	# we have to save the positions and then use those as identifiers thanks to how
+	# Godot handles saving and loading.
+	if unit.attack_target:
+		unit_data_copy.attack_target_position = unit.attack_target.get_ref().position
+	else:
+		unit_data_copy.attack_target_position = null
+	for target in unit.possible_targets:
+		if is_instance_valid(target):
+			unit_data_copy.possible_targets.append(target.position)
+
 	if unit.active_commander != null:
 		unit_data_copy.active_commander = unit.active_commander.player_id
 	else:
@@ -229,6 +229,8 @@ func save_unit_data(unit):
 	unit_data_copy.current_health = unit.health_component.value
 	
 	unit_data_copy.state = unit.state_machine.state
+	unit_data_copy.command = unit.state_machine.command
+	unit_data_copy.command_modifier = unit.state_machine.command_modifier
 	unit_data_copy.current_command = unit.state_machine.current_command
 	unit_data_copy.command_name_list = unit.state_machine.command_name_list
 	unit_data_copy.command_position_list = unit.state_machine.command_position_list

@@ -36,7 +36,10 @@ func _ready():
 	_add_state("engaging")
 	_add_state("attacking")
 	_add_state("dying")
-	call_deferred("_set_state", states.idle)
+	if get_parent().load_state != null:
+		call_deferred("_set_state", get_parent().load_state)
+	else:
+		call_deferred("_set_state", states.idle)
 
 func _physics_process(_delta: float) -> void:
 	if state != null:

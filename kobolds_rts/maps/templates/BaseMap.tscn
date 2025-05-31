@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" uid="uid://b4tj66fs5v8kk" path="res://maps/templates/BaseMap.gd" id="1_3vdkm"]
 
-[node name="Game" type="Node2D"]
+[node name="Game" type="Node2D" groups=["Game"]]
 script = ExtResource("1_3vdkm")
