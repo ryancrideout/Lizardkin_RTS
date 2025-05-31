@@ -92,7 +92,7 @@ func load_data(unit_data):
 	# This too, needs to be calculated.
 	#
 	#
-	possible_targets = unit_data.possible_targets
+	# possible_targets = unit_data.possible_targets
 	#
 	#
 	active_commander = unit_data.active_commander
@@ -207,6 +207,13 @@ func _on_VisionRange_body_exited(body: Node2D) -> void:
 		possible_targets.erase(body)
 
 func _is_a_closer_than_b(target_a, target_b):
+	# Target a is dead, so target b is "closer".
+	if not is_instance_valid(target_a):
+		return false
+	# Target b is dead, so target a is "closer".
+	if not is_instance_valid(target_b):
+		return true
+	# Actual comparison happens here.
 	if position.distance_to(target_a.position) < position.distance_to(target_b.position):
 		return true
 	else:

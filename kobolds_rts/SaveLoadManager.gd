@@ -120,7 +120,7 @@ func load_game():
 			unit_parameters[unit.position] = {
 				"attackers" = [],
 				"unit_object" = unit_object,
-				"possible_targets" = [],
+				"possible_targets" = unit.possible_targets,
 			}
 		
 		# Set the attackers for the units
@@ -132,8 +132,16 @@ func load_game():
 		# Set the attack_target parameter for units
 		for key in unit_parameters.keys():
 			var parameters = unit_parameters[key]
+			# print(parameters)
+			var unit_instance = parameters.unit_object
 			for attacker in parameters.attackers:
-				attacker.set_attack_target(parameters.unit_object)
+				attacker.set_attack_target(unit_instance)
+			# Add the units in the possible targets
+			for target_position in parameters.possible_targets:
+				# print(parameters.possible_targets)
+				# print(target_position)
+				# print(unit_parameters[target_position].unit_object)
+				unit_instance.possible_targets.append(unit_parameters[target_position].unit_object)
 		"""
 		unit_positions = {
 			unit_position_1: [attack_target_1, attack_target_2...]
@@ -204,6 +212,7 @@ func save_player_data(player):
 	
 func save_unit_data(unit):
 	var unit_data_copy = unit_data.duplicate()
+	unit_data_copy.possible_targets = []
 	
 	unit_data_copy.unit_file_location = unit.scene_file_path
 	unit_data_copy.position = unit.position
@@ -222,7 +231,9 @@ func save_unit_data(unit):
 	unit_data_copy.bounty_claimed = unit.bounty_claimed
 	#
 	# This needs to be changed to positions
-	unit_data_copy.possible_targets = unit.possible_targets
+	for target in unit.possible_targets:
+		# unit_data_copy.possible_targets = unit.possible_targets
+		unit_data_copy.possible_targets.append(target.position)
 	#
 	#
 	#
