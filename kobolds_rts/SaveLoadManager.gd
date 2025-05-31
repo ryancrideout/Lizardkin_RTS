@@ -18,7 +18,7 @@ var unit_data: Dictionary = {
 	"selected": false,
 	"movement_target": null,
 	"previous_movement_target": null,
-	"attack_target": null,
+	"attack_target_position": null,
 	"last_attacker_team": null,
 	"bounty_claimed": false,
 	"possible_targets": null,
@@ -77,11 +77,14 @@ func load_game():
 
 		var BaseMapScene = preload("res://maps/templates/BaseMap.tscn")
 		var base_map = BaseMapScene.instantiate()
+		base_map.name = "Game"
+		base_map.add_to_group("Game")
 		GameManager.is_loaded_game = true
 		
 		# Add the tile map to the base map.
 		var TileMapScene = load(save_data.TileMapLocation)
 		var tile_map = TileMapScene.instantiate()
+		tile_map.add_to_group("TileMap")
 		base_map.add_child(tile_map)
 
 		# Set Game Manager Information - first we clear it.
@@ -91,6 +94,7 @@ func load_game():
 		var PlayerScene = preload("res://src/player/Player.tscn")
 		for player in save_data.Players:
 			var player_object = PlayerScene.instantiate()
+			player_object.add_to_group("Player")
 			player_object.load_data(player)
 			base_map.add_child(player_object)
 			
@@ -100,15 +104,44 @@ func load_game():
 		get_tree().set_current_scene(base_map)
 		
 		# Instantiate the units
+		var unit_parameters = {}
 		for unit in save_data.Units:
 			var UnitScene = load(unit.unit_file_location)
 			var unit_object = UnitScene.instantiate()
+			unit_object.add_to_group("Unit")
 			unit_object.set_position(unit.position)
 			# unit_object.load_movement_target(unit.movement_target)
 			unit_object.set_load_state(unit.state)
 			base_map.add_child(unit_object)
 			unit_object.load_movement_target(unit.movement_target)
 			unit_object.load_data(unit)
+			# Prep variables to set unit attackers
+			# Need to include "possible_targets"
+			unit_parameters[unit.position] = {
+				"attackers" = [],
+				"unit_object" = unit_object,
+				"possible_targets" = [],
+			}
+		
+		# Set the attackers for the units
+		for unit in save_data.Units:
+			if unit.attack_target_position != null:
+				var attacking_unit = unit_parameters[unit.position].unit_object
+				unit_parameters[unit.attack_target_position].attackers.append(attacking_unit)
+		
+		# Set the attack_target parameter for units
+		for key in unit_parameters.keys():
+			var parameters = unit_parameters[key]
+			for attacker in parameters.attackers:
+				attacker.set_attack_target(parameters.unit_object)
+		"""
+		unit_positions = {
+			unit_position_1: [attack_target_1, attack_target_2...]
+		}
+		
+		for attack_target in unit_position_1:
+			attact_target_1.attack_target = unit_position_1
+		"""
 		
 		base_map.instantiate_units()
 		
@@ -180,10 +213,19 @@ func save_unit_data(unit):
 	unit_data_copy.selected = unit.selected
 	unit_data_copy.movement_target = unit.movement_target
 	unit_data_copy.previous_movement_target = unit.previous_movement_target
-	unit_data_copy.attack_target = unit.attack_target
+	# Will need to calculate this one the fly.
+	if unit.attack_target:
+		unit_data_copy.attack_target_position = unit.attack_target.get_ref().position
+	else:
+		unit_data_copy.attack_target_position = null
 	unit_data_copy.last_attacker_team = unit.last_attacker_team
 	unit_data_copy.bounty_claimed = unit.bounty_claimed
+	#
+	# This needs to be changed to positions
 	unit_data_copy.possible_targets = unit.possible_targets
+	#
+	#
+	#
 	if unit.active_commander != null:
 		unit_data_copy.active_commander = unit.active_commander.player_id
 	else:

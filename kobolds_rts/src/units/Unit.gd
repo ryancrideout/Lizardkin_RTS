@@ -67,6 +67,9 @@ func _initialize_stats():
 
 func set_load_state(unit_state):
 	load_state = unit_state
+	
+func set_attack_target(unit):
+	attack_target = weakref(unit)
 
 func load_movement_target(loaded_movement_target):
 	movement_target = loaded_movement_target
@@ -82,10 +85,16 @@ func load_data(unit_data):
 	selected = unit_data.selected
 
 	previous_movement_target = unit_data.previous_movement_target
-	attack_target = unit_data.attack_target
+	# This needs to be calculated somehow.
+	# attack_target = unit_data.attack_target_position
 	last_attacker_team = unit_data.last_attacker_team
 	bounty_claimed = unit_data.bounty_claimed
+	# This too, needs to be calculated.
+	#
+	#
 	possible_targets = unit_data.possible_targets
+	#
+	#
 	active_commander = unit_data.active_commander
 	
 	health_component.value = unit_data.current_health

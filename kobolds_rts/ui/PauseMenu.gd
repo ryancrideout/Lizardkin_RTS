@@ -43,12 +43,29 @@ func _on_exit_to_main_menu_pressed() -> void:
 	present_scene.queue_free()
 
 func _on_save_game_pressed() -> void:
-	# print(get_tree().root.get_children())
+	#print(get_tree().root.get_children())
+	#for child in get_tree().root.get_children():
+		#print(child.name)
 	"""
 	[GameManager:<Node#30232544600>, SaveLoadManager:<Node#30836524390>, 
 	TitleScreen:<Control#31708939625>, ScoreManager:<Control#35181823370>, 
 	Game:<Node2D#43402659213>]
 	"""
+	# Saved game
+	"""
+	[GameManager:<Node#30232544600>, SaveLoadManager:<Node#37530633574>, 
+	TitleScreen:<Control#37580965225>, @Node2D@2:<Node2D#59726890819>, 
+	@Control@3:<Control#60733523746>]
+	"""
+	"""
+	GameManager
+	SaveLoadManager
+	TitleScreen
+	@Node2D@2
+	@Control@3
+
+	"""
+	# add_to_group("Game")
 	for root_scene in get_tree().root.get_children():
 		# I think we have to figure this out before players.
 		if root_scene.name == "GameManager":
