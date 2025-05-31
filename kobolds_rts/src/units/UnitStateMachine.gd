@@ -36,7 +36,6 @@ func _ready():
 	_add_state("engaging")
 	_add_state("attacking")
 	_add_state("dying")
-	# Change this so that this doesn't happen if we have a state set.
 	if get_parent().load_state != null:
 		call_deferred("_set_state", get_parent().load_state)
 	else:

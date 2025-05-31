@@ -39,8 +39,6 @@ var player_data: Dictionary = {
 	"network_id": 0,
 	"team": 0,
 	"camera_position": Vector2.ZERO,
-	# I don't think we need to save selected or weakref_selected,
-	# But we do need to make sure they're initialized when units are loaded.
 }
 
 var game_manager_data: Dictionary = {
@@ -129,27 +127,15 @@ func load_game():
 				var attacking_unit = unit_parameters[unit.position].unit_object
 				unit_parameters[unit.attack_target_position].attackers.append(attacking_unit)
 		
-		# Set the attack_target parameter for units
+		# Set the attack_target parameter and possible_targets for units
 		for key in unit_parameters.keys():
 			var parameters = unit_parameters[key]
-			# print(parameters)
 			var unit_instance = parameters.unit_object
 			for attacker in parameters.attackers:
 				attacker.set_attack_target(unit_instance)
 			# Add the units in the possible targets
 			for target_position in parameters.possible_targets:
-				# print(parameters.possible_targets)
-				# print(target_position)
-				# print(unit_parameters[target_position].unit_object)
 				unit_instance.possible_targets.append(unit_parameters[target_position].unit_object)
-		"""
-		unit_positions = {
-			unit_position_1: [attack_target_1, attack_target_2...]
-		}
-		
-		for attack_target in unit_position_1:
-			attact_target_1.attack_target = unit_position_1
-		"""
 		
 		base_map.instantiate_units()
 		
@@ -222,21 +208,19 @@ func save_unit_data(unit):
 	unit_data_copy.selected = unit.selected
 	unit_data_copy.movement_target = unit.movement_target
 	unit_data_copy.previous_movement_target = unit.previous_movement_target
-	# Will need to calculate this one the fly.
+	unit_data_copy.last_attacker_team = unit.last_attacker_team
+	unit_data_copy.bounty_claimed = unit.bounty_claimed
+	# Note for attack_target and possible_targets, because they reference other units,
+	# we have to save the positions and then use those as identifiers thanks to how
+	# Godot handles saving and loading.
 	if unit.attack_target:
 		unit_data_copy.attack_target_position = unit.attack_target.get_ref().position
 	else:
 		unit_data_copy.attack_target_position = null
-	unit_data_copy.last_attacker_team = unit.last_attacker_team
-	unit_data_copy.bounty_claimed = unit.bounty_claimed
-	#
-	# This needs to be changed to positions
 	for target in unit.possible_targets:
-		# unit_data_copy.possible_targets = unit.possible_targets
-		unit_data_copy.possible_targets.append(target.position)
-	#
-	#
-	#
+		if is_instance_valid(target):
+			unit_data_copy.possible_targets.append(target.position)
+
 	if unit.active_commander != null:
 		unit_data_copy.active_commander = unit.active_commander.player_id
 	else:
