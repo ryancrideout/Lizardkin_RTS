@@ -64,11 +64,11 @@ func _physics_process(_delta: float) -> void:
 		if position.y < (limit_bottom - height / 2.0):
 			position.y += mouse_step
 			
-	if Input.is_action_just_released("mouse_wheel_up") and zoom > ZOOM_MAX:
+	if Input.is_action_just_released("mouse_wheel_down") and zoom > ZOOM_MAX:
 		zoom_in = true
 		zoom_out = false
 
-	if Input.is_action_just_released("mouse_wheel_down") and zoom < ZOOM_MIN:
+	if Input.is_action_just_released("mouse_wheel_up") and zoom < ZOOM_MIN:
 		zoom_out = true
 
 	if zoom_in == true :
