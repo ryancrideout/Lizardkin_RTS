@@ -81,7 +81,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 		if is_selecting:
 			if event is InputEventMouseMotion:
-				select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera.midpoint), is_selecting)
+				var scaled_selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
+				select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
 
 		# Handle Shift Logic here. When we first press shift, collect commands.
 		if selected != [] and Input.is_action_pressed("shift"):
@@ -204,14 +205,14 @@ func _flock_movement(units, position_modifier):
 func _start_box_selection(event):
 	is_selecting = true
 	# Starting point of the rectangle selection
-	selection_start = (event.position + camera.position - camera.midpoint)
+	selection_start = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 
 # This might make more sense under the SelectDraw class
 # For multiplayer, we need to do the box selection cordinates and pass them along.
 func _finalize_box_selection(event):
 	is_selecting = false
 	# Ending point of the rectangle selection
-	var selection_end = (event.position + camera.position - camera.midpoint)
+	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 	
 	# This is where we append the command.
@@ -265,7 +266,7 @@ func _read_shift_command(event):
 	elif event is InputEventMouseButton:
 		# If we're working with shift commands, we draw lines from the units to where the commands
 		# are going.
-		var event_position = (event.position + camera.position - camera.midpoint)
+		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 		if previous_mouse_location == null:
 			for unit in selected:
 				select_draw.queue_shift_line(unit.position, event_position)
@@ -309,7 +310,7 @@ func _read_and_queue_command(event):
 				command_issued = ["stop", null, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 	elif event is InputEventMouseButton:
-		var event_position = (event.position + camera.position - camera.midpoint)
+		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				command_issued = ["left_click", event_position, Time.get_ticks_msec()]
