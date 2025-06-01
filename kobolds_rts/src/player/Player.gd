@@ -81,7 +81,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 		if is_selecting:
 			if event is InputEventMouseMotion:
-				select_draw.update_selecting_status(selection_start, (event.position + camera.position - camera.midpoint), is_selecting)
+				var scaled_selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
+				select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
 
 		# Handle Shift Logic here. When we first press shift, collect commands.
 		if selected != [] and Input.is_action_pressed("shift"):
@@ -202,29 +203,15 @@ func _flock_movement(units, position_modifier):
 
 # This might make more sense under the SelectDraw class
 func _start_box_selection(event):
-	# Notes:
-	# Event position is the same whether or not it's on the camera or here.
-	# Need to do
-	# (9.0, 3.0) -> (147.0, 92.0) # 3.7ish zoom
-	# Zoom out is 0.5
-	# Zoom in is 3.0, etc.
-	# When ZOOMED IN, selection is larger than we want, need to shrink it.
-	# When ZOOMED OUT, selection is smaller than we want, need to enlarge it.
-	# camera midpoint is (240.0, 135.0)
-	
-	# Probably need to offset the event position with camera position somehow, and then scale the selection.
-	# Top left position is 0,0. Bottom right is the full dimensions of the map.
-
 	is_selecting = true
 	# Starting point of the rectangle selection
-	selection_start = (event.position + camera.position - camera.midpoint)
+	selection_start = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 
 # This might make more sense under the SelectDraw class
 # For multiplayer, we need to do the box selection cordinates and pass them along.
 func _finalize_box_selection(event):
 	is_selecting = false
-	# Ending point of the rectangle selection
-	var selection_end = (event.position + camera.position - camera.midpoint)
+	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 	
 	# This is where we append the command.
