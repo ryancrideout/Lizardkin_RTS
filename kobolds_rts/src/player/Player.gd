@@ -265,7 +265,7 @@ func _read_shift_command(event):
 	elif event is InputEventMouseButton:
 		# If we're working with shift commands, we draw lines from the units to where the commands
 		# are going.
-		var event_position = (event.position + camera.position - camera.midpoint)
+		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 		if previous_mouse_location == null:
 			for unit in selected:
 				select_draw.queue_shift_line(unit.position, event_position)
@@ -309,7 +309,7 @@ func _read_and_queue_command(event):
 				command_issued = ["stop", null, Time.get_ticks_msec()]
 				command_list.append(command_issued)
 	elif event is InputEventMouseButton:
-		var event_position = (event.position + camera.position - camera.midpoint)
+		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				command_issued = ["left_click", event_position, Time.get_ticks_msec()]

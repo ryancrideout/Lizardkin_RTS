@@ -74,10 +74,20 @@ func _physics_process(_delta: float) -> void:
 	if zoom_in == true :
 		zoom = lerp(zoom, zoom - Vector2(0.1,0.1), ZOOM_SPEED)
 		zoom_in = false
+		_set_width(viewport_size[0] / zoom[0])
+		_set_height(viewport_size[1] / zoom[1])
+		var zoom_right_limit = GameManager.map_width / zoom[0]
+		var zoom_bottom_limit = GameManager.map_height / zoom[1]
+		_set_limits(0, 0, zoom_right_limit, zoom_bottom_limit)
 
 	if zoom_out == true :
 		zoom = lerp(zoom, zoom + Vector2(0.1,0.1), ZOOM_SPEED)
 		zoom_out = false
+		_set_width(viewport_size[0] / zoom[0])
+		_set_height(viewport_size[1] / zoom[1])
+		var zoom_right_limit = GameManager.map_width / zoom[0]
+		var zoom_bottom_limit = GameManager.map_height / zoom[1]
+		_set_limits(0, 0, zoom_right_limit, zoom_bottom_limit)
 		
 	# Reset the camera position if it ever goes out of bounds.
 	_fix_out_of_bounds_camera()
