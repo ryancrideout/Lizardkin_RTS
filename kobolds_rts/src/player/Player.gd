@@ -211,6 +211,7 @@ func _start_box_selection(event):
 # For multiplayer, we need to do the box selection cordinates and pass them along.
 func _finalize_box_selection(event):
 	is_selecting = false
+	# Ending point of the rectangle selection
 	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 	
