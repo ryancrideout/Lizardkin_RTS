@@ -35,34 +35,34 @@ func _physics_process(_delta: float) -> void:
 	# if Input.is_action_pressed("ui_right") or Input.is_key_label_pressed(KEY_D):
 	if Input.is_action_pressed("ui_right"):
 		if position.x < (limit_right - width / 2.0):
-			position.x += keyboard_step
+			position.x += keyboard_step * OptionsManager.scroll_rate
 	# if Input.is_action_pressed("ui_left") or Input.is_key_label_pressed(KEY_A):
 	if Input.is_action_pressed("ui_left"):
 		if position.x > (limit_left + width / 2.0):
-			position.x -= keyboard_step
+			position.x -= keyboard_step * OptionsManager.scroll_rate
 	# if Input.is_action_pressed("ui_up") or Input.is_key_label_pressed(KEY_W):
 	if Input.is_action_pressed("ui_up"):
 		if position.y > (limit_top + height / 2.0):
-			position.y -= keyboard_step
+			position.y -= keyboard_step * OptionsManager.scroll_rate
 	# if Input.is_action_pressed("ui_down") or Input.is_key_label_pressed(KEY_S):
 	if Input.is_action_pressed("ui_down"):
 		if position.y < (limit_bottom - height / 2.0):
-			position.y += keyboard_step
+			position.y += keyboard_step * OptionsManager.scroll_rate
 	
 	# Edge scrolling when the mouse gets close to the edge
 	var local_mouse_position = get_viewport().get_mouse_position()
 	if local_mouse_position.x < threshold:
 		if position.x > (limit_left + width / 2.0):
-			position.x -= mouse_step
+			position.x -= mouse_step * OptionsManager.scroll_rate
 	if local_mouse_position.x > viewport_size.x - threshold:
 		if position.x < (limit_right - width / 2.0):
-			position.x += mouse_step
+			position.x += mouse_step * OptionsManager.scroll_rate
 	if local_mouse_position.y < threshold:
 		if position.y > (limit_top + height / 2.0):
-			position.y -= mouse_step
+			position.y -= mouse_step * OptionsManager.scroll_rate
 	if local_mouse_position.y > viewport_size.y - threshold:
 		if position.y < (limit_bottom - height / 2.0):
-			position.y += mouse_step
+			position.y += mouse_step * OptionsManager.scroll_rate
 			
 	if Input.is_action_just_released("mouse_wheel_down") and zoom > ZOOM_MAX:
 		zoom_in = true

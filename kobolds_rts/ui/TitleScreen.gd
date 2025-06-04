@@ -1,5 +1,9 @@
 extends Control
 
+func _ready() -> void:
+	# Load up the options, dang it.
+	pass
+
 func _on_single_player_pressed() -> void:
 	# Set the game type
 	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
