@@ -17,7 +17,16 @@ func _on_resume_pressed() -> void:
 	_hide_menu()
 
 func _on_options_pressed() -> void:
-	pass # Replace with function body.
+	# TODO: Set it up to disconnect from Multiplayer, if needed?
+	# get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
+	var present_scene = get_tree().current_scene
+	var OptionsScreenScene = preload("res://ui/OptionsScreen.tscn")
+	var options_screen = OptionsScreenScene.instantiate()
+	options_screen.set_previous_scene(present_scene)
+	get_tree().root.add_child(options_screen)
+	get_tree().set_current_scene(options_screen)
+	_hide_menu()
+	set_mouse_filter(2)
 
 func _on_restart_pressed() -> void:
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
