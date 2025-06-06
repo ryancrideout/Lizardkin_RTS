@@ -7,7 +7,11 @@
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_q4b3u"]
 bg_color = Color(1, 1, 1, 1)
 
-[node name="ScoreHUD" type="Node"]
+[node name="ScoreHUD" type="Control"]
+z_as_relative = false
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
 script = ExtResource("1_5yx1d")
 
 [node name="ScoreLabel" type="Label" parent="."]
@@ -61,6 +65,7 @@ offset_left = 369.0
 offset_top = 25.0
 offset_right = 466.0
 offset_bottom = 39.0
+mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
 [connection signal="timeout" from="ComboHUDTimer" to="." method="_on_ComboHUDTimer_timeout"]

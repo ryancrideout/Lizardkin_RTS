@@ -18,6 +18,9 @@ func _on_DoneButton_pressed() -> void:
 	var present_scene = get_tree().current_scene
 	previous_scene.visible = true
 	get_tree().set_current_scene(previous_scene)
+	# Note if we're calling this from a title screen, nothing of 
+	# consequence should happen.
+	GameManager.reveal_player_score_huds()
 	
 	# Hide this scene
 	present_scene.queue_free()

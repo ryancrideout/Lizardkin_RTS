@@ -94,3 +94,16 @@ func resume_all_combo_timers():
 		for player in player_list:
 			player.score_hud.resume_combo_hud_timer()
 		Teams[team_id].score_manager.resume_combo_timer()
+
+func hide_player_score_huds():
+	for team_key in Teams:
+		for player in Teams[team_key].players:
+			player.score_hud.visible = false
+
+func reveal_player_score_huds():
+	for team_key in Teams:
+		for player in Teams[team_key].players:
+			# Safety net in case we exit a game and then go to menus.
+			if is_instance_valid(player):
+				if player.score_hud.should_be_visible:
+					player.score_hud.visible = true

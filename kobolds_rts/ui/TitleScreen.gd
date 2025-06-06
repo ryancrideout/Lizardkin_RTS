@@ -32,13 +32,13 @@ func _on_multi_player_pressed() -> void:
 
 func _on_options_pressed() -> void:
 	var present_scene = get_tree().current_scene
+	# set_mouse_filter(2)
 	var OptionsScreenScene = preload("res://ui/OptionsScreen.tscn")
 	var options_screen = OptionsScreenScene.instantiate()
 	options_screen.set_previous_scene(present_scene)
 	get_tree().root.add_child(options_screen)
 	get_tree().set_current_scene(options_screen)
 	visible = false
-	set_mouse_filter(2)
 	
 func _on_exit_pressed() -> void:
 	get_tree().quit()

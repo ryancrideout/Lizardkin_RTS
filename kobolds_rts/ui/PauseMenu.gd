@@ -26,7 +26,10 @@ func _on_options_pressed() -> void:
 	get_tree().root.add_child(options_screen)
 	get_tree().set_current_scene(options_screen)
 	_hide_menu()
-	set_mouse_filter(2)
+	GameManager.hide_player_score_huds()
+	# Another problem - camera may be way out of sync when we bring up the menu.
+	# Also we need to freeze camera inputs and screen scrolling.
+	# _resume() # Yeah the scene is paused... hmm..
 
 func _on_restart_pressed() -> void:
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
