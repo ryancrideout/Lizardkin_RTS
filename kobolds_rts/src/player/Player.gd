@@ -99,6 +99,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if Input.is_action_just_pressed("escape"):
 			# Set the camera position so the options menu can be synced up correctly.
 			pause_menu.set_camera_position(camera.get_screen_center_position() - camera.midpoint)
+			pause_menu.set_zoom_level(camera.zoom)
 			pause_menu.handle_pause_call()
 
 		## This is how / where we could implement cursor animations.

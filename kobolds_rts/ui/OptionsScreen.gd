@@ -13,7 +13,7 @@ func set_previous_scene(old_scene):
 	
 # If coming here from a pause menu, we need to know which one it is
 # so we can reveal it when we go back.
-func set_pause_menue(pause_node):
+func set_pause_menu(pause_node):
 	pause_menu = pause_node
 
 func _on_ScrollRateSlider_drag_ended(value_changed: bool) -> void:
@@ -25,6 +25,9 @@ func _on_DoneButton_pressed() -> void:
 	previous_scene.visible = true
 	if pause_menu != null:
 		pause_menu.reveal_menu()
+		# Again, an ugly way of doing this but I think this is the simplest way to go about this.
+		# Remember, it's Canvas Layer and then the Player.
+		pause_menu.get_parent().get_parent().camera.zoom = pause_menu.zoom_level
 	get_tree().set_current_scene(previous_scene)
 	# Note if we're calling this from a title screen, nothing of 
 	# consequence should happen.

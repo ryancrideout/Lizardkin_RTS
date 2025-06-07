@@ -4,6 +4,7 @@ extends Control
 @onready var save_game_button = $MarginContainer/VBoxContainer/SaveGame
 @onready var load_game_button = $MarginContainer/VBoxContainer/LoadGame
 var camera_position
+var zoom_level
 
 func _ready():
 	# Hide buttons that shouldn't be in the pause menu for Multiplayer.
@@ -24,8 +25,11 @@ func _on_options_pressed() -> void:
 	var OptionsScreenScene = preload("res://ui/OptionsScreen.tscn")
 	var options_screen = OptionsScreenScene.instantiate()
 	options_screen.set_previous_scene(present_scene)
-	options_screen.set_pause_menue(self)
+	options_screen.set_pause_menu(self)
 	options_screen.position = camera_position
+	# This is an ugly way of doing things and I don't love it, but I think it's the 
+	# simplest solution. Remember, it's Canvas Layer and then the Player.
+	get_parent().get_parent().camera.zoom = Vector2(1.0, 1.0)
 	get_tree().root.add_child(options_screen)
 	get_tree().set_current_scene(options_screen)
 	_hide_menu()
@@ -110,3 +114,6 @@ func handle_pause_call():
 		
 func set_camera_position(player_camera_position):
 	camera_position = player_camera_position
+	
+func set_zoom_level(camera_zoom):
+	zoom_level = camera_zoom
