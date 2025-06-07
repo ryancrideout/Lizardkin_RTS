@@ -98,7 +98,9 @@ func resume_all_combo_timers():
 func hide_player_score_huds():
 	for team_key in Teams:
 		for player in Teams[team_key].players:
-			player.score_hud.visible = false
+			# Safety net in case we exit a game and then go to menus.
+			if is_instance_valid(player):
+				player.score_hud.visible = false
 
 func reveal_player_score_huds():
 	for team_key in Teams:

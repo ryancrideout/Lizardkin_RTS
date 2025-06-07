@@ -2,6 +2,7 @@ extends Control
 
 @onready var scroll_rate_slider = $ScrollRateSlider
 var previous_scene
+var pause_menu
 
 func _ready():
 	# Make sure that the option values are up to date.
@@ -9,6 +10,11 @@ func _ready():
 
 func set_previous_scene(old_scene):
 	previous_scene = old_scene
+	
+# If coming here from a pause menu, we need to know which one it is
+# so we can reveal it when we go back.
+func set_pause_menue(pause_node):
+	pause_menu = pause_node
 
 func _on_ScrollRateSlider_drag_ended(value_changed: bool) -> void:
 	if value_changed:
@@ -17,6 +23,8 @@ func _on_ScrollRateSlider_drag_ended(value_changed: bool) -> void:
 func _on_DoneButton_pressed() -> void:
 	var present_scene = get_tree().current_scene
 	previous_scene.visible = true
+	if pause_menu != null:
+		pause_menu.reveal_menu()
 	get_tree().set_current_scene(previous_scene)
 	# Note if we're calling this from a title screen, nothing of 
 	# consequence should happen.

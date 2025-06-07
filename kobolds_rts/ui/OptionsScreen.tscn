@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bjji1bri4bx6u" path="res://ui/OptionsScreen.gd" id="1_j63dr"]
 
 [node name="OptionsScreen" type="Control"]
+process_mode = 3
 top_level = true
 z_index = 21
 z_as_relative = false

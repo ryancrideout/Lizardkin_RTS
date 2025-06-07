@@ -16,6 +16,7 @@ script = ExtResource("1_5yx1d")
 
 [node name="ScoreLabel" type="Label" parent="."]
 z_index = 1
+layout_mode = 0
 offset_left = 40.0
 offset_top = 20.0
 offset_right = 114.0
@@ -25,6 +26,7 @@ text = "00000000"
 [node name="ComboLabel" type="Label" parent="."]
 visible = false
 z_index = 1
+layout_mode = 0
 offset_left = 370.0
 offset_top = 20.0
 offset_right = 466.0
@@ -37,6 +39,7 @@ one_shot = true
 
 [node name="ComboBar" type="ProgressBar" parent="."]
 visible = false
+layout_mode = 0
 offset_left = 371.0
 offset_top = 42.0
 offset_right = 465.0
@@ -51,6 +54,7 @@ show_percentage = false
 
 [node name="ScoreBackground" type="ColorRect" parent="."]
 modulate = Color(1, 1, 1, 0.392157)
+layout_mode = 0
 offset_left = 39.0
 offset_top = 25.0
 offset_right = 114.0
@@ -61,6 +65,7 @@ color = Color(0, 0, 0, 1)
 [node name="ComboBackground" type="ColorRect" parent="."]
 visible = false
 modulate = Color(1, 1, 1, 0.392157)
+layout_mode = 0
 offset_left = 369.0
 offset_top = 25.0
 offset_right = 466.0

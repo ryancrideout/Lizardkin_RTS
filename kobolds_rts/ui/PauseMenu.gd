@@ -3,6 +3,7 @@ extends Control
 @onready var restart_button = $MarginContainer/VBoxContainer/Restart
 @onready var save_game_button = $MarginContainer/VBoxContainer/SaveGame
 @onready var load_game_button = $MarginContainer/VBoxContainer/LoadGame
+var camera_position
 
 func _ready():
 	# Hide buttons that shouldn't be in the pause menu for Multiplayer.
@@ -23,13 +24,16 @@ func _on_options_pressed() -> void:
 	var OptionsScreenScene = preload("res://ui/OptionsScreen.tscn")
 	var options_screen = OptionsScreenScene.instantiate()
 	options_screen.set_previous_scene(present_scene)
+	options_screen.set_pause_menue(self)
+	options_screen.position = camera_position
 	get_tree().root.add_child(options_screen)
 	get_tree().set_current_scene(options_screen)
 	_hide_menu()
 	GameManager.hide_player_score_huds()
 	# Another problem - camera may be way out of sync when we bring up the menu.
-	# Also we need to freeze camera inputs and screen scrolling.
-	# _resume() # Yeah the scene is paused... hmm..
+	# Also we need to freeze camera inputs and screen scrolling. SOLVED
+	# Resuming is no longer an issue, but we need to center the options scree
+	# based on where the player is looking.
 
 func _on_restart_pressed() -> void:
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
@@ -87,7 +91,7 @@ func _resume():
 func _pause():
 	get_tree().paused = true
 	
-func _reveal_menu():
+func reveal_menu():
 	visible = true
 	
 func _hide_menu():
@@ -95,7 +99,7 @@ func _hide_menu():
 
 func handle_pause_call():
 	if get_tree().paused == false:
-		_reveal_menu()
+		reveal_menu()
 		# Only pause if we're playing Single Player
 		if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
 			_pause()
@@ -103,3 +107,6 @@ func handle_pause_call():
 	elif get_tree().paused == true:
 		_hide_menu()
 		_resume()
+		
+func set_camera_position(player_camera_position):
+	camera_position = player_camera_position
