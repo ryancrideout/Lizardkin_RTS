@@ -87,6 +87,7 @@ func _on_load_game_pressed() -> void:
 	_resume()
 
 func _on_exit_game_pressed() -> void:
+	OptionsManager.save_options()
 	get_tree().quit()
 
 func _resume():

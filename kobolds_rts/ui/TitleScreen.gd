@@ -2,7 +2,7 @@ extends Control
 
 func _ready() -> void:
 	# Load up the options, dang it.
-	pass
+	OptionsManager.load_options()
 
 func _on_single_player_pressed() -> void:
 	# Set the game type
@@ -41,4 +41,5 @@ func _on_options_pressed() -> void:
 	visible = false
 	
 func _on_exit_pressed() -> void:
+	OptionsManager.save_options()
 	get_tree().quit()
