@@ -32,7 +32,6 @@ func _on_multi_player_pressed() -> void:
 
 func _on_options_pressed() -> void:
 	var present_scene = get_tree().current_scene
-	# set_mouse_filter(2)
 	var OptionsScreenScene = preload("res://ui/OptionsScreen.tscn")
 	var options_screen = OptionsScreenScene.instantiate()
 	options_screen.set_previous_scene(present_scene)

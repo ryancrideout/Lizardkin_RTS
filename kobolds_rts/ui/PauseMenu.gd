@@ -20,7 +20,6 @@ func _on_resume_pressed() -> void:
 
 func _on_options_pressed() -> void:
 	# TODO: Set it up to disconnect from Multiplayer, if needed?
-	# get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
 	var present_scene = get_tree().current_scene
 	var OptionsScreenScene = preload("res://ui/OptionsScreen.tscn")
 	var options_screen = OptionsScreenScene.instantiate()
@@ -34,10 +33,7 @@ func _on_options_pressed() -> void:
 	get_tree().set_current_scene(options_screen)
 	_hide_menu()
 	GameManager.hide_player_score_huds()
-	# Another problem - camera may be way out of sync when we bring up the menu.
-	# Also we need to freeze camera inputs and screen scrolling. SOLVED
-	# Resuming is no longer an issue, but we need to center the options scree
-	# based on where the player is looking.
+
 
 func _on_restart_pressed() -> void:
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
