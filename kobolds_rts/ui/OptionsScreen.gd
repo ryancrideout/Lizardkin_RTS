@@ -29,7 +29,6 @@ func _on_DoneButton_pressed() -> void:
 		# Remember, it's Canvas Layer and then the Player.
 		pause_menu.get_parent().get_parent().camera.zoom = pause_menu.zoom_level
 		pause_menu.get_parent().get_parent().camera.position = pause_menu.camera_position
-		# pause_menu.get_parent().get_parent().camera.position_smoothing_enabled = true
 	get_tree().set_current_scene(previous_scene)
 	# Note if we're calling this from a title screen, nothing of 
 	# consequence should happen.

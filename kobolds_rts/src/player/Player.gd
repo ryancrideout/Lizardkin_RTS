@@ -97,10 +97,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_read_and_queue_command(event)
 
 		if Input.is_action_just_pressed("escape"):
-			# Set the camera position so the options menu can be synced up correctly.
-			# I think what we should do is - force the position to be 0,0, disable camera movement,
-			# and then return the camera position to where it was, like the zoom thing.
-			# pause_menu.set_camera_position(camera.get_screen_center_position() - camera.midpoint)
 			pause_menu.set_camera_position(camera.get_screen_center_position())
 			pause_menu.set_zoom_level(camera.zoom)
 			pause_menu.handle_pause_call()

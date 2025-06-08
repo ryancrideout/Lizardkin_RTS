@@ -1,7 +1,6 @@
 extends Control
 
 func _ready() -> void:
-	# Load up the options, dang it.
 	OptionsManager.load_options()
 
 func _on_single_player_pressed() -> void:

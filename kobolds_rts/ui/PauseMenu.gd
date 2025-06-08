@@ -27,7 +27,6 @@ func _on_options_pressed() -> void:
 	var options_screen = OptionsScreenScene.instantiate()
 	options_screen.set_previous_scene(present_scene)
 	options_screen.set_pause_menu(self)
-	# options_screen.position = camera_position
 	# This is an ugly way of doing things and I don't love it, but I think it's the 
 	# simplest solution. Remember, it's Canvas Layer and then the Player.
 	get_parent().get_parent().camera.zoom = Vector2(1.0, 1.0)
