@@ -17,6 +17,8 @@ func _ready():
 func _on_resume_pressed() -> void:
 	_resume()
 	_hide_menu()
+	get_parent().get_parent().camera.position_smoothing_enabled = true
+	get_parent().get_parent().camera.is_paused = false
 
 func _on_options_pressed() -> void:
 	# TODO: Set it up to disconnect from Multiplayer, if needed?
@@ -25,15 +27,15 @@ func _on_options_pressed() -> void:
 	var options_screen = OptionsScreenScene.instantiate()
 	options_screen.set_previous_scene(present_scene)
 	options_screen.set_pause_menu(self)
-	options_screen.position = camera_position
+	# options_screen.position = camera_position
 	# This is an ugly way of doing things and I don't love it, but I think it's the 
 	# simplest solution. Remember, it's Canvas Layer and then the Player.
 	get_parent().get_parent().camera.zoom = Vector2(1.0, 1.0)
+	get_parent().get_parent().camera.position = get_parent().get_parent().camera.midpoint
 	get_tree().root.add_child(options_screen)
 	get_tree().set_current_scene(options_screen)
 	_hide_menu()
 	GameManager.hide_player_score_huds()
-
 
 func _on_restart_pressed() -> void:
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
@@ -99,6 +101,9 @@ func _hide_menu():
 	visible = false
 
 func handle_pause_call():
+	# Halt camera movement regardless if we're in single player or multiplayer.
+	get_parent().get_parent().camera.is_paused = true
+	get_parent().get_parent().camera.position_smoothing_enabled = false
 	if get_tree().paused == false:
 		reveal_menu()
 		# Only pause if we're playing Single Player
