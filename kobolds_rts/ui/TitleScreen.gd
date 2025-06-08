@@ -1,5 +1,8 @@
 extends Control
 
+func _ready() -> void:
+	OptionsManager.load_options()
+
 func _on_single_player_pressed() -> void:
 	# Set the game type
 	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
@@ -27,8 +30,14 @@ func _on_multi_player_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/MultiplayerSetup.tscn")
 
 func _on_options_pressed() -> void:
-	# Fill this out later. I think for now it can just be nothing.
-	pass 
+	var present_scene = get_tree().current_scene
+	var OptionsScreenScene = preload("res://ui/OptionsScreen.tscn")
+	var options_screen = OptionsScreenScene.instantiate()
+	options_screen.set_previous_scene(present_scene)
+	get_tree().root.add_child(options_screen)
+	get_tree().set_current_scene(options_screen)
+	visible = false
 	
 func _on_exit_pressed() -> void:
+	OptionsManager.save_options()
 	get_tree().quit()

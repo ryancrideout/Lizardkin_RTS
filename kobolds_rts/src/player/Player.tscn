@@ -9,6 +9,7 @@
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_pso28"]
 
 [node name="Player" type="Node2D" groups=["Player"]]
+z_as_relative = false
 script = ExtResource("1_kl6od")
 
 [node name="Camera2D" type="Camera2D" parent="."]
@@ -26,6 +27,7 @@ script = ExtResource("3_knrbi")
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
 [node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("4_yid1c")]
+z_as_relative = false
 
 [node name="ScoreHUD" parent="CanvasLayer" instance=ExtResource("5_565yv")]
 

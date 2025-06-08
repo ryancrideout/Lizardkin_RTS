@@ -20,6 +20,7 @@ config/icon="uid://bjtg5akvb2j5u"
 
 GameManager="*res://GameManager.gd"
 SaveLoadManager="*res://SaveLoadManager.gd"
+OptionsManager="*res://OptionsManager.gd"
 
 [display]
 

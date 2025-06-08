@@ -1,0 +1,61 @@
+[gd_scene load_steps=2 format=3 uid="uid://vjai2ldgdm1p"]
+
+[ext_resource type="Script" uid="uid://bjji1bri4bx6u" path="res://ui/OptionsScreen.gd" id="1_j63dr"]
+
+[node name="OptionsScreen" type="Control"]
+process_mode = 3
+top_level = true
+z_index = 21
+z_as_relative = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_j63dr")
+
+[node name="ScrollRateLabel" type="Label" parent="."]
+z_index = 21
+z_as_relative = false
+layout_mode = 0
+offset_left = 40.0
+offset_top = 8.0
+offset_right = 122.0
+offset_bottom = 31.0
+text = "Scroll Rate"
+
+[node name="ScrollRateSlider" type="HSlider" parent="."]
+z_index = 21
+z_as_relative = false
+layout_mode = 0
+offset_left = 30.0
+offset_top = 30.0
+offset_right = 210.0
+offset_bottom = 46.0
+min_value = 0.25
+max_value = 4.0
+step = 0.25
+value = 1.0
+
+[node name="DoneButton" type="Button" parent="."]
+z_index = 21
+z_as_relative = false
+layout_mode = 0
+offset_left = 410.0
+offset_top = 220.0
+offset_right = 459.0
+offset_bottom = 251.0
+text = "Done"
+
+[node name="ColorRect" type="ColorRect" parent="."]
+z_index = 20
+z_as_relative = false
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 270.0
+mouse_filter = 2
+color = Color(0.412239, 0.217002, 0.34875, 1)
+
+[connection signal="drag_ended" from="ScrollRateSlider" to="." method="_on_ScrollRateSlider_drag_ended"]
+[connection signal="pressed" from="DoneButton" to="." method="_on_DoneButton_pressed"]

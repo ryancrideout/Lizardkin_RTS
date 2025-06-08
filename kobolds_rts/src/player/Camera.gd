@@ -13,6 +13,7 @@ var keyboard_step = 10
 @onready var viewport_size = get_viewport().size
 
 var panning = false
+var is_paused = false
 
 const ZOOM_MAX = Vector2(0.2,0.2)
 const ZOOM_MIN = Vector2(6,6)
@@ -31,66 +32,67 @@ func set_camera_parameters():
 		position = get_parent().starting_camera_position
 
 func _physics_process(_delta: float) -> void:
-	# Move camera with WASD or Arrow Keys
-	# if Input.is_action_pressed("ui_right") or Input.is_key_label_pressed(KEY_D):
-	if Input.is_action_pressed("ui_right"):
-		if position.x < (limit_right - width / 2.0):
-			position.x += keyboard_step
-	# if Input.is_action_pressed("ui_left") or Input.is_key_label_pressed(KEY_A):
-	if Input.is_action_pressed("ui_left"):
-		if position.x > (limit_left + width / 2.0):
-			position.x -= keyboard_step
-	# if Input.is_action_pressed("ui_up") or Input.is_key_label_pressed(KEY_W):
-	if Input.is_action_pressed("ui_up"):
-		if position.y > (limit_top + height / 2.0):
-			position.y -= keyboard_step
-	# if Input.is_action_pressed("ui_down") or Input.is_key_label_pressed(KEY_S):
-	if Input.is_action_pressed("ui_down"):
-		if position.y < (limit_bottom - height / 2.0):
-			position.y += keyboard_step
-	
-	# Edge scrolling when the mouse gets close to the edge
-	var local_mouse_position = get_viewport().get_mouse_position()
-	if local_mouse_position.x < threshold:
-		if position.x > (limit_left + width / 2.0):
-			position.x -= mouse_step
-	if local_mouse_position.x > viewport_size.x - threshold:
-		if position.x < (limit_right - width / 2.0):
-			position.x += mouse_step
-	if local_mouse_position.y < threshold:
-		if position.y > (limit_top + height / 2.0):
-			position.y -= mouse_step
-	if local_mouse_position.y > viewport_size.y - threshold:
-		if position.y < (limit_bottom - height / 2.0):
-			position.y += mouse_step
-			
-	if Input.is_action_just_released("mouse_wheel_down") and zoom > ZOOM_MAX:
-		zoom_in = true
-		zoom_out = false
-
-	if Input.is_action_just_released("mouse_wheel_up") and zoom < ZOOM_MIN:
-		zoom_out = true
-
-	if zoom_in == true :
-		zoom = lerp(zoom, zoom - Vector2(0.1,0.1), ZOOM_SPEED)
-		zoom_in = false
-		_set_width(viewport_size[0] / zoom[0])
-		_set_height(viewport_size[1] / zoom[1])
-		var zoom_right_limit = GameManager.map_width / zoom[0]
-		var zoom_bottom_limit = GameManager.map_height / zoom[1]
-		_set_limits(0, 0, zoom_right_limit, zoom_bottom_limit)
-
-	if zoom_out == true :
-		zoom = lerp(zoom, zoom + Vector2(0.1,0.1), ZOOM_SPEED)
-		zoom_out = false
-		_set_width(viewport_size[0] / zoom[0])
-		_set_height(viewport_size[1] / zoom[1])
-		var zoom_right_limit = GameManager.map_width / zoom[0]
-		var zoom_bottom_limit = GameManager.map_height / zoom[1]
-		_set_limits(0, 0, zoom_right_limit, zoom_bottom_limit)
+	if not is_paused:
+		# Move camera with WASD or Arrow Keys
+		# if Input.is_action_pressed("ui_right") or Input.is_key_label_pressed(KEY_D):
+		if Input.is_action_pressed("ui_right"):
+			if position.x < (limit_right - width / 2.0):
+				position.x += keyboard_step * OptionsManager.scroll_rate
+		# if Input.is_action_pressed("ui_left") or Input.is_key_label_pressed(KEY_A):
+		if Input.is_action_pressed("ui_left"):
+			if position.x > (limit_left + width / 2.0):
+				position.x -= keyboard_step * OptionsManager.scroll_rate
+		# if Input.is_action_pressed("ui_up") or Input.is_key_label_pressed(KEY_W):
+		if Input.is_action_pressed("ui_up"):
+			if position.y > (limit_top + height / 2.0):
+				position.y -= keyboard_step * OptionsManager.scroll_rate
+		# if Input.is_action_pressed("ui_down") or Input.is_key_label_pressed(KEY_S):
+		if Input.is_action_pressed("ui_down"):
+			if position.y < (limit_bottom - height / 2.0):
+				position.y += keyboard_step * OptionsManager.scroll_rate
 		
-	# Reset the camera position if it ever goes out of bounds.
-	_fix_out_of_bounds_camera()
+		# Edge scrolling when the mouse gets close to the edge
+		var local_mouse_position = get_viewport().get_mouse_position()
+		if local_mouse_position.x < threshold:
+			if position.x > (limit_left + width / 2.0):
+				position.x -= mouse_step * OptionsManager.scroll_rate
+		if local_mouse_position.x > viewport_size.x - threshold:
+			if position.x < (limit_right - width / 2.0):
+				position.x += mouse_step * OptionsManager.scroll_rate
+		if local_mouse_position.y < threshold:
+			if position.y > (limit_top + height / 2.0):
+				position.y -= mouse_step * OptionsManager.scroll_rate
+		if local_mouse_position.y > viewport_size.y - threshold:
+			if position.y < (limit_bottom - height / 2.0):
+				position.y += mouse_step * OptionsManager.scroll_rate
+				
+		if Input.is_action_just_released("mouse_wheel_down") and zoom > ZOOM_MAX:
+			zoom_in = true
+			zoom_out = false
+
+		if Input.is_action_just_released("mouse_wheel_up") and zoom < ZOOM_MIN:
+			zoom_out = true
+
+		if zoom_in == true :
+			zoom = lerp(zoom, zoom - Vector2(0.1,0.1), ZOOM_SPEED)
+			zoom_in = false
+			_set_width(viewport_size[0] / zoom[0])
+			_set_height(viewport_size[1] / zoom[1])
+			var zoom_right_limit = GameManager.map_width / zoom[0]
+			var zoom_bottom_limit = GameManager.map_height / zoom[1]
+			_set_limits(0, 0, zoom_right_limit, zoom_bottom_limit)
+
+		if zoom_out == true :
+			zoom = lerp(zoom, zoom + Vector2(0.1,0.1), ZOOM_SPEED)
+			zoom_out = false
+			_set_width(viewport_size[0] / zoom[0])
+			_set_height(viewport_size[1] / zoom[1])
+			var zoom_right_limit = GameManager.map_width / zoom[0]
+			var zoom_bottom_limit = GameManager.map_height / zoom[1]
+			_set_limits(0, 0, zoom_right_limit, zoom_bottom_limit)
+			
+		# Reset the camera position if it ever goes out of bounds.
+		_fix_out_of_bounds_camera()
 
 func _input(event):
 	if event.is_action("mouse_wheel_click"):

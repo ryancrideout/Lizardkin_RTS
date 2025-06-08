@@ -45,6 +45,7 @@ shape = SubResource("RectangleShape2D_imqu3")
 [node name="UnitStateMachine" parent="." instance=ExtResource("2_tcpql")]
 
 [node name="HealthComponent" parent="." instance=ExtResource("3_koxk3")]
+z_as_relative = false
 
 [node name="VisionRange" type="Area2D" parent="."]
 visible = false

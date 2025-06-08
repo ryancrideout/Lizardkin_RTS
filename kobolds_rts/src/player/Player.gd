@@ -97,6 +97,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_read_and_queue_command(event)
 
 		if Input.is_action_just_pressed("escape"):
+			pause_menu.set_camera_position(camera.get_screen_center_position())
+			pause_menu.set_zoom_level(camera.zoom)
 			pause_menu.handle_pause_call()
 
 		## This is how / where we could implement cursor animations.
