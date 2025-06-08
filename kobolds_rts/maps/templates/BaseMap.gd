@@ -85,7 +85,8 @@ func _instantiate_data_from_load():
 		
 		# Also for each player, set the score data for the score HUD.
 		for player in team_data.players:
-			player.score_hud.load_data(score_data)
+			if is_instance_valid(player):
+				player.score_hud.load_data(score_data)
 
 func _initialize_player_cameras():
 	for player_id in player_map:
