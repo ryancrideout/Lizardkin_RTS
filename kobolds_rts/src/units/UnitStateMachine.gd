@@ -206,7 +206,7 @@ func _update_sprite():
 		states.attacking:
 			parent.animation_player.play("Attacking")
 		states.dying:
-			parent.animation_player.play("Death")
+			parent.animation_player.play("Death_Normal")
 
 func _set_state(new_state):
 	previous_state = state
