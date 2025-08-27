@@ -224,19 +224,87 @@ func _update_sprite():
 			parent.animation_player.play("Idle")
 		states.moving:
 			var direction_degree = determine_direction(parent.position, parent.movement_target)
-			if parent.position.x <= parent.movement_target.x:
-				parent.sprite.flip_h = false
-			elif parent.position.x > parent.movement_target.x:
+			#if parent.position.x <= parent.movement_target.x:
+				#parent.sprite.flip_h = false
+			#elif parent.position.x > parent.movement_target.x:
+				#parent.sprite.flip_h = true
+			# Put this in a function
+			if abs(direction_degree) > 90:
 				parent.sprite.flip_h = true
-			parent.animation_player.play("Walking")
+			elif abs(direction_degree) <= 90:
+				parent.sprite.flip_h = false
+			
+			# Remember, the horizonal flipping of the sprite gets handled for us.
+			if direction_degree <= 22.5 and direction_degree >= -22.5:
+				parent.animation_player.play("Walking_E")
+			elif direction_degree <= 67.5 and direction_degree >= 22.5:
+				parent.animation_player.play("Walking_SE")
+			elif direction_degree <= 112.5 and direction_degree >= 67.5:
+				parent.animation_player.play("Walking_S")
+			elif direction_degree <= 157.5 and direction_degree >= 112.5:
+				parent.animation_player.play("Walking_SE")
+			elif direction_degree <= 180.0 and direction_degree >= 157.5:
+				parent.animation_player.play("Walking_E")
+			elif direction_degree >= -67.5 and direction_degree <= -22.5:
+				parent.animation_player.play("Walking_NE")
+			elif direction_degree >= -112.5 and direction_degree <= -67.5:
+				parent.animation_player.play("Walking_N")
+			elif direction_degree >= -157.5 and direction_degree <= -112.5:
+				parent.animation_player.play("Walking_NE")
+			elif direction_degree >= -180.0 and direction_degree <= -157.5:
+				parent.animation_player.play("Walking_E")
 		states.engaging:
-			if parent.position.x <= parent.attack_target.get_ref().position.x:
-				parent.sprite.flip_h = false
-			elif parent.position.x > parent.attack_target.get_ref().position.x:
+			var direction_degree = determine_direction(parent.position, parent.attack_target.get_ref().position)
+			if abs(direction_degree) > 90:
 				parent.sprite.flip_h = true
-			parent.animation_player.play("Walking")
+			elif abs(direction_degree) <= 90:
+				parent.sprite.flip_h = false
+				
+			# Remember, the horizonal flipping of the sprite gets handled for us.
+			if direction_degree <= 22.5 and direction_degree >= -22.5:
+				parent.animation_player.play("Walking_E")
+			elif direction_degree <= 67.5 and direction_degree >= 22.5:
+				parent.animation_player.play("Walking_SE")
+			elif direction_degree <= 112.5 and direction_degree >= 67.5:
+				parent.animation_player.play("Walking_S")
+			elif direction_degree <= 157.5 and direction_degree >= 112.5:
+				parent.animation_player.play("Walking_SE")
+			elif direction_degree <= 180.0 and direction_degree >= 157.5:
+				parent.animation_player.play("Walking_E")
+			elif direction_degree >= -67.5 and direction_degree <= -22.5:
+				parent.animation_player.play("Walking_NE")
+			elif direction_degree >= -112.5 and direction_degree <= -67.5:
+				parent.animation_player.play("Walking_N")
+			elif direction_degree >= -157.5 and direction_degree <= -112.5:
+				parent.animation_player.play("Walking_NE")
+			elif direction_degree >= -180.0 and direction_degree <= -157.5:
+				parent.animation_player.play("Walking_E")
 		states.attacking:
-			parent.animation_player.play("Attacking")
+			var direction_degree = determine_direction(parent.position, parent.attack_target.get_ref().position)
+			if abs(direction_degree) > 90:
+				parent.sprite.flip_h = true
+			elif abs(direction_degree) <= 90:
+				parent.sprite.flip_h = false
+				
+			# Remember, the horizonal flipping of the sprite gets handled for us.
+			if direction_degree <= 22.5 and direction_degree >= -22.5:
+				parent.animation_player.play("Attacking_E")
+			elif direction_degree <= 67.5 and direction_degree >= 22.5:
+				parent.animation_player.play("Attacking_SE")
+			elif direction_degree <= 112.5 and direction_degree >= 67.5:
+				parent.animation_player.play("Attacking_S")
+			elif direction_degree <= 157.5 and direction_degree >= 112.5:
+				parent.animation_player.play("Attacking_SE")
+			elif direction_degree <= 180.0 and direction_degree >= 157.5:
+				parent.animation_player.play("Attacking_E")
+			elif direction_degree >= -67.5 and direction_degree <= -22.5:
+				parent.animation_player.play("Attacking_NE")
+			elif direction_degree >= -112.5 and direction_degree <= -67.5:
+				parent.animation_player.play("Attacking_N")
+			elif direction_degree >= -157.5 and direction_degree <= -112.5:
+				parent.animation_player.play("Attacking_NE")
+			elif direction_degree >= -180.0 and direction_degree <= -157.5:
+				parent.animation_player.play("Attacking_E")
 		states.dying:
 			parent.animation_player.play("Death_Normal")
 
@@ -304,7 +372,32 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 					parent.attack_target.get_ref().set_last_attacker_team(null)
 				if parent.attack_target.get_ref().is_alive():
 					if parent.attack_target_within_range():
-						parent.animation_player.play("Attacking")
+						# This really needs to be a function.
+						var direction_degree = determine_direction(parent.position, parent.attack_target.get_ref().position)
+						if abs(direction_degree) > 90:
+							parent.sprite.flip_h = true
+						elif abs(direction_degree) <= 90:
+							parent.sprite.flip_h = false
+							
+						# Remember, the horizonal flipping of the sprite gets handled for us.
+						if direction_degree <= 22.5 and direction_degree >= -22.5:
+							parent.animation_player.play("Attacking_E")
+						elif direction_degree <= 67.5 and direction_degree >= 22.5:
+							parent.animation_player.play("Attacking_SE")
+						elif direction_degree <= 112.5 and direction_degree >= 67.5:
+							parent.animation_player.play("Attacking_S")
+						elif direction_degree <= 157.5 and direction_degree >= 112.5:
+							parent.animation_player.play("Attacking_SE")
+						elif direction_degree <= 180.0 and direction_degree >= 157.5:
+							parent.animation_player.play("Attacking_E")
+						elif direction_degree >= -67.5 and direction_degree <= -22.5:
+							parent.animation_player.play("Attacking_NE")
+						elif direction_degree >= -112.5 and direction_degree <= -67.5:
+							parent.animation_player.play("Attacking_N")
+						elif direction_degree >= -157.5 and direction_degree <= -112.5:
+							parent.animation_player.play("Attacking_NE")
+						elif direction_degree >= -180.0 and direction_degree <= -157.5:
+							parent.animation_player.play("Attacking_E")
 					else:
 						_set_state(states.engaging)
 				else:
