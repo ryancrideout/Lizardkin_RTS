@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3 uid="uid://b1yghpxjbhqyn"]
+[gd_scene load_steps=27 format=3 uid="uid://b1yghpxjbhqyn"]
 
 [ext_resource type="Script" uid="uid://bqdyy0brttlw" path="res://src/units/lizardkin/Lizardkin.gd" id="1_eqkf1"]
 [ext_resource type="Resource" uid="uid://c7rpt4ka57vxb" path="res://resources/unit_data/lizardkin.tres" id="2_soc80"]
@@ -6,25 +6,10 @@
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="4_ixvd3"]
 [ext_resource type="Texture2D" uid="uid://ddhkj2f2bihhb" path="res://assets/lizardkin/Lizardkin_Spritesheet.png" id="4_soc80"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="5_nuyb3"]
+[ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="6_dpbuo"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ep50m"]
 radius = 7.5
-
-[sub_resource type="Animation" id="Animation_j8gnk"]
-resource_name = "Attacking"
-length = 0.6
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Sprite2D:frame")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
-"update": 1,
-"values": [16, 17, 18, 19, 20, 21]
-}
 
 [sub_resource type="Animation" id="Animation_oim7v"]
 resource_name = "Attacking_E"
@@ -106,22 +91,6 @@ tracks/0/keys = {
 "values": [Vector2i(0, 9), Vector2i(1, 9), Vector2i(2, 9), Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9)]
 }
 
-[sub_resource type="Animation" id="Animation_g1d8c"]
-resource_name = "Death"
-length = 0.6
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Sprite2D:frame")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.0666667, 0.133333, 0.166667, 0.233333, 0.3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
-"update": 1,
-"values": [24, 25, 26, 27, 28, 29]
-}
-
 [sub_resource type="Animation" id="Animation_soc80"]
 resource_name = "Death_Normal"
 length = 0.6
@@ -196,23 +165,6 @@ tracks/1/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [Vector2i(0, 12)]
-}
-
-[sub_resource type="Animation" id="Animation_5wyyv"]
-resource_name = "Walking"
-length = 0.8
-loop_mode = 1
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Sprite2D:frame")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
-"update": 1,
-"values": [8, 9, 10, 11, 12, 13, 14, 15]
 }
 
 [sub_resource type="Animation" id="Animation_re6p5"]
@@ -302,18 +254,15 @@ tracks/0/keys = {
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_fmara"]
 _data = {
-&"Attacking": SubResource("Animation_j8gnk"),
 &"Attacking_E": SubResource("Animation_oim7v"),
 &"Attacking_N": SubResource("Animation_3455n"),
 &"Attacking_NE": SubResource("Animation_ugnsa"),
 &"Attacking_S": SubResource("Animation_xx3c3"),
 &"Attacking_SE": SubResource("Animation_5hq7y"),
-&"Death": SubResource("Animation_g1d8c"),
 &"Death_Normal": SubResource("Animation_soc80"),
 &"Death_Sliced": SubResource("Animation_dpbuo"),
 &"Idle": SubResource("Animation_tgjob"),
 &"RESET": SubResource("Animation_4mw6f"),
-&"Walking": SubResource("Animation_5wyyv"),
 &"Walking_E": SubResource("Animation_re6p5"),
 &"Walking_N": SubResource("Animation_8dc5o"),
 &"Walking_NE": SubResource("Animation_qhod8"),
@@ -375,6 +324,8 @@ shape = SubResource("RectangleShape2D_8i2r0")
 [node name="MovementCommandTimer" type="Timer" parent="."]
 
 [node name="UnitStateMachine" parent="." instance=ExtResource("4_ixvd3")]
+
+[node name="AnimationHandler" parent="UnitStateMachine" instance=ExtResource("6_dpbuo")]
 
 [node name="HealthComponent" parent="." instance=ExtResource("5_nuyb3")]
 z_index = 6

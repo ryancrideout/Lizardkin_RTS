@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bcfogfwl75ya8"]
+
+[ext_resource type="Script" uid="uid://b6dy0o5mor6k4" path="res://src/units/AnimationHandler.gd" id="1_dwvip"]
+
+[node name="AnimationHandler" type="Node"]
+script = ExtResource("1_dwvip")

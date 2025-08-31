@@ -1,9 +1,10 @@
-[gd_scene load_steps=10 format=3 uid="uid://b7ugc3r6o6dyl"]
+[gd_scene load_steps=11 format=3 uid="uid://b7ugc3r6o6dyl"]
 
 [ext_resource type="Script" uid="uid://dh7ch5y7gvltv" path="res://src/units/Unit.gd" id="1_q6g0w"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="2_tcpql"]
 [ext_resource type="Resource" uid="uid://c7rpt4ka57vxb" path="res://resources/unit_data/lizardkin.tres" id="2_tnsxs"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="3_koxk3"]
+[ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="4_qeok4"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a8vbw"]
 
@@ -43,6 +44,8 @@ shape = SubResource("RectangleShape2D_imqu3")
 [node name="MovementCommandTimer" type="Timer" parent="."]
 
 [node name="UnitStateMachine" parent="." instance=ExtResource("2_tcpql")]
+
+[node name="AnimationHandler" parent="UnitStateMachine" instance=ExtResource("4_qeok4")]
 
 [node name="HealthComponent" parent="." instance=ExtResource("3_koxk3")]
 z_as_relative = false
