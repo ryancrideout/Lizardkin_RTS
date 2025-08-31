@@ -6,6 +6,7 @@ var state = null
 var previous_state = null
 var states = {}
 
+@onready var animation_handler = $AnimationHandler
 @onready var parent = get_parent()
 
 @export var current_command = []
@@ -188,25 +189,40 @@ func _get_transition():
 			pass
 
 func _update_sprite():
+	"""
+	I should make a cardinality/direction calculator, where it takes a starting direction and a 
+	target direction. And then based on that, calculate the angle?
+	"""
 	match state:
 		states.idle:
 			parent.animation_player.play("Idle")
+			
 		states.moving:
-			if parent.position.x <= parent.movement_target.x:
-				parent.sprite.flip_h = false
-			elif parent.position.x > parent.movement_target.x:
+			var direction_degree = animation_handler.determine_direction(parent.position, parent.movement_target)
+			if abs(direction_degree) > 90:
 				parent.sprite.flip_h = true
-			parent.animation_player.play("Walking")
+			elif abs(direction_degree) <= 90:
+				parent.sprite.flip_h = false
+			animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Walking")
+			
 		states.engaging:
-			if parent.position.x <= parent.attack_target.get_ref().position.x:
-				parent.sprite.flip_h = false
-			elif parent.position.x > parent.attack_target.get_ref().position.x:
+			var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+			if abs(direction_degree) > 90:
 				parent.sprite.flip_h = true
-			parent.animation_player.play("Walking")
+			elif abs(direction_degree) <= 90:
+				parent.sprite.flip_h = false
+			animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Walking")
+				
 		states.attacking:
-			parent.animation_player.play("Attacking")
+			var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+			if abs(direction_degree) > 90:
+				parent.sprite.flip_h = true
+			elif abs(direction_degree) <= 90:
+				parent.sprite.flip_h = false
+			animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Attacking")
+			
 		states.dying:
-			parent.animation_player.play("Death")
+			parent.animation_player.play("Death_Normal")
 
 func _set_state(new_state):
 	previous_state = state
@@ -272,7 +288,12 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 					parent.attack_target.get_ref().set_last_attacker_team(null)
 				if parent.attack_target.get_ref().is_alive():
 					if parent.attack_target_within_range():
-						parent.animation_player.play("Attacking")
+						var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+						if abs(direction_degree) > 90:
+							parent.sprite.flip_h = true
+						elif abs(direction_degree) <= 90:
+							parent.sprite.flip_h = false
+						animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Attacking")
 					else:
 						_set_state(states.engaging)
 				else:
