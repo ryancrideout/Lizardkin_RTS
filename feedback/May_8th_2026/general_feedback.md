@@ -1,0 +1,206 @@
+# Codebase Improvement Roadmap
+
+General technical feedback, last updated 2026-05-08.
+Priorities reflect the current roadmap — Phase 5 (Animation Update + Visual Polish) is next.
+Control groups and Fog of War design should not begin until items 8–10 are complete — the design decisions depend on having a clean command system and unified unit identity in place first.
+
+---
+
+## Context
+
+- The score/combo system (RE Mercenaries-inspired) is a permanent design pillar. `ScoreManager` architecture is worth getting right.
+- The game is campaign-focused long-term. Save/load correctness is critical path.
+- Phase 5 adds 8-directional animations, attack phases (startup/active/recovery), and the Black Knight unit. This makes several items urgent — noted below.
+- Specific refactoring tasks have their own files in this folder. This document stays high-level and points to them.
+
+---
+
+## Do Before Starting Phase 5
+
+Going into Phase 5 without these resolved means doing creative/artistic work while fighting structural and crash-risk problems at the same time.
+
+### 1. Decouple animation from the state machine
+**Problem:** `UnitStateMachine._update_sprite()` calls `animation_player.play(...)` directly with Lizardkin-specific animation names. Adding the Black Knight will require either duplicating the state machine or branching inside `_update_sprite()` on unit type.
+
+**Fix:** Have the state machine emit a `state_changed(new_state)` signal. Each unit type gets a separate `AnimationController` node that listens and plays the correct animation for its own sprite set. The state machine becomes generic and reusable. The animation layer is per-unit-type.
+
+See: `refactor_animation_controller.md` — covers this item and item 2.
+
+---
+
+### 2. Replace animation-end damage with AnimationPlayer method tracks
+**Problem:** Damage fires in `_on_AnimationPlayer_animation_finished` — at the end of the attack animation. Phase 5 introduces startup/active/recovery frames, so damage needs to land at the *active* frame. This also blocks ranged units (Phase 10) from firing projectiles at the release frame.
+
+**Fix:** Add a `deal_damage()` method to `Unit.gd`. Use an AnimationPlayer **method track** to call it at the exact keyframe where the hit lands. Scales naturally to multi-hit attacks, AoE, and ranged projectiles.
+
+See: `refactor_animation_controller.md` — covers this alongside item 1.
+
+---
+
+### 3. Fix `AnimationHandler` direction calculator
+**Problem:** `play_directional_animation()` maps SW angles (112.5°–157.5°) to `_SE` and W (157.5°–180°) to `_E`. No SW, NW, or W cases exist. Phase 5 is explicitly adding these directional sprites — this is blocking work.
+
+**Fix:** Complete the direction mapping to cover the full 360°. Move `determine_direction()` to a shared `MathHelper` utility while here — Fog of War vision cones in Phase 6 will need the same calculation.
+
+See: `refactor_animation_controller.md` — direction fix is covered in Step 3.
+
+---
+
+### 4. Fix null crashes and double-transitions in `UnitStateMachine`
+**Problem:** Two separate bugs, both real crash risks during active combat:
+
+- `attack_target.get_ref()` is called in multiple places without first checking that `attack_target` is non-null and the ref is still valid. In fast-paced or multiplayer combat where units die rapidly, this crashes.
+- `_get_transition()` uses `if` instead of `elif` between mutually exclusive transition checks. When two conditions are simultaneously true on the same frame, `_set_state()` fires twice. The most concrete case: a unit on an attack-move order that spots an enemy while near its destination engages and then immediately goes idle on the same frame, resetting its movement target and emitting `command_completed` prematurely.
+
+There is also a quieter logic bug: in `states.engaging`, the transition to attacking checks `closest_enemy_within_range()` as the condition but assigns `closest_enemy()` as the target. These can return different units.
+
+**Fix:** Add `has_valid_attack_target() -> bool` to `Unit.gd` as a shared null-safety helper. Replace all `attack_target.get_ref()` accesses with this guard. Convert `if` chains in `_get_transition()` to `elif`. Fix the inconsistent target assignment.
+
+See: `refactor_unit_state_machine.md` — Steps 1–5 cover everything in this item.
+
+---
+
+## Quick Wins (Do Alongside the Above)
+
+Small fixes, ~30 minutes total. No dedicated refactor doc needed — each is a handful of lines.
+
+### 5. Save/load unit identity
+**Problem:** `SaveLoadManager` uses `unit.position` (a `Vector2`) as the dictionary key to re-link attack targets and possible targets on load. Two units at the same pixel at save time = silent data corruption on load.
+
+**Fix:** Add a `unit_id` field to `Unit.gd` — an autoincrementing integer assigned at spawn time. Use `unit_id` as the key in `SaveLoadManager` instead of position.
+
+---
+
+### 6. `ScoreManager extends Control`
+**Problem:** `ScoreManager.gd` is pure game logic with no UI, but extends `Control`.
+
+**Fix:** Change to `extends Node`. One-line fix.
+
+---
+
+### 7. `_has_reached_target()` is dead/broken code
+**Problem:** Returns `movement_target == position` — floating-point equality that is essentially never true. Called from `_check_for_colliders_reaching_target()` but does nothing useful.
+
+**Fix:** Delete `_has_reached_target()` and its call site, or replace with a distance threshold check using `target_max`.
+
+---
+
+## Before Phase 6
+
+Phase 6 introduces control groups, a minimap, a command card, Fog of War, and the "Move" hotkey (M). Each of these interacts with systems that need cleanup first.
+
+### 8. Command class refactor
+**Problem:** Commands travel through the system as loose arrays (`["right_click", position, timestamp]`). Detecting shift commands requires `type_string(typeof(command_name)) == "Array"`, which is fragile. The shift command coroutine (`await Signal(self, "command_completed")`) has no exit path if a unit dies mid-queue — the coroutine hangs forever. Phase 6 adds a new command type (Move, hotkey M), which risks silent breakage with the current string-matching approach. `CommandModifiers` is stored on the state machine when it is really player input state.
+
+**Fix:** A single refactor covers all of this together:
+- Create a typed `Command` class with a `CommandType` enum, `position`, and `timestamp` fields, plus `to_dict()` / `from_dict()` for RPC and save/load.
+- Move `pending_command_type` to `Player`, eliminating `CommandModifiers` from `UnitStateMachine` entirely.
+- Replace the coroutine with a `command_queue: Array[Command]` driven by a `_on_command_completed()` signal handler.
+
+See: `refactor_command_class.md` — comprehensive step-by-step guide. This is the largest single refactor before Phase 6.
+
+---
+
+### 9. Convert `states` dictionary to `State` enum
+**Problem:** States are registered dynamically at runtime via `_add_state()` into a plain Dictionary. A typo on `states.xxx` returns null silently. Adding a state in the middle of the registration order shifts integer values for all subsequent states, silently breaking save files that serialized state integers.
+
+**Fix:** Replace `var states = {}` and `_add_state()` with `enum State { IDLE, MOVING, ENGAGING, ATTACKING, DYING }`. Declare in the same order as the current registrations — the integer values are identical, so save files are unaffected. Type `var state` and `var previous_state` as `State`. Update `Unit.is_dying()` which currently references `state_machine.states.dying`.
+
+**Timing:** Do this in the same sitting as the Command class refactor (item 8) — you will already have `UnitStateMachine.gd` open and heavily edited.
+
+See: `refactor_unit_state_machine.md` — Steps 6–8 cover this item.
+
+---
+
+### 10. Unify unit identity
+**Problem:** Units carry `unit_owner` (live node ref), `unit_owner_id` (int), `unit_color` (string), and `valid_commanders` (array) as parallel identity systems. There is a TODO in `Unit.gd:7` acknowledging this. The duplication exists because save/load can't serialize node references, so an ID system was bolted on afterward.
+
+**Fix:**
+- Units know `player_id` (int) and `team_id` (int). That is their identity.
+- `unit_owner` is a runtime convenience resolved at load time (already done in `BaseMap` — keep that pattern).
+- `unit_color` is derived from `player_id` via a lookup table, not stored per-unit.
+- `valid_commanders` becomes `player_id == commander.player_id`, not a stored array.
+
+See: `refactor_unit_identity.md` — step-by-step guide including save/load impact and scene file audit.
+
+---
+
+### 11. Multiplayer correctness fixes
+**Problem:** Two RPCs use `"any_peer"` when they should not. `HealthComponent.receive_damage` can be called by any peer to damage any unit directly, bypassing all game state validation. `MultiplayerSetup.start_game` can be called by any client to start the game for everyone. There is also an open question: `command_list` on `Player` is marked as a multiplayer variable — if it is in the `MultiplayerSynchronizer` replication list, commands may execute multiple times per peer.
+
+**Fix:**
+- Change `receive_damage` to `@rpc("authority", ...)` so only the host applies damage.
+- Change `start_game` to `@rpc("authority", ...)` so only the host can start the game.
+- Open `Player.tscn`, inspect the `MultiplayerSynchronizer` node, and confirm `command_list` is **not** in the replication list. If it is, remove it.
+
+See: `notes_multiplayer.md` — full analysis with priority summary and longer-range multiplayer concerns.
+
+---
+
+### 12. Design control groups before implementing them
+**Problem:** The `selected` array in `Player.gd` is a flat list. Control groups (Ctrl+1 through Ctrl+9) require a group-aware structure — a dictionary of `{ group_id: [units] }` alongside the current selection. This interacts with shift commands, deselect-all, and multiplayer sync.
+
+**Action:** Do not begin design until items 8, 9, and 10 are complete. Control group commands will use the `Command` class (item 8), and the group membership check will use `player_id` (item 10). Sketching the data model before those systems are in place means designing against a moving target. Once the refactors are done, sketch the data model and command flow on paper before writing any code.
+
+---
+
+### 13. Fog of War needs a design spike before any code
+**Problem:** The current "vision system" is `possible_targets` populated by `_on_VisionRange_body_entered` — a basic proximity check, not real Fog of War. FoW in Godot typically uses a `SubViewport` with a render texture mask. It touches rendering, unit visibility, the minimap, and target acquisition all at once.
+
+**Action:** Do not begin design until item 3 (AnimationHandler direction fix) is complete — the `determine_direction()` utility that moves to `MathHelper` as part of that refactor is the same calculation FoW vision cones will need. Beyond that, treat FoW as a dedicated design spike before Phase 6 begins. Decide on the implementation approach (SubViewport mask, shader-based, tile-based reveal) before writing a line of code. The Lizardkin Scout as a vision unit will only make sense once real FoW exists.
+
+---
+
+### 14. Move `_flock_movement()` out of `Player.gd`
+**Problem:** `Player.gd` is an input handler. The ~80-line formation algorithm does not belong there and makes the file harder to reason about.
+
+**Fix:** Move to a `FormationHelper` autoload or a static utility class.
+
+---
+
+## Before Phase 10
+
+Phase 10 introduces base building, resource gathering, and ranged/splash units. These require structural foundations that don't exist yet.
+
+### 15. Team as a real first-class concept
+**Problem:** `player_id` and `team` are set to the same index in `BaseMap._instantiate_players()`, making them effectively synonymous. Phase 10's base building, shared resources, and co-op Archon mode all require teams with multiple players.
+
+**Fix:** Define a `Team` resource with a player list. Track units, score, and buildings against `team_id`, not `player_id`. The scaffold is already in `GameManager.Teams` — it just needs to be taken seriously as a real model.
+
+---
+
+### 16. Object pooling for units
+**Problem:** `queue_free()` and `instantiate()` on every unit death/spawn creates frame hitches at scale. With 100+ units on screen this becomes noticeable.
+
+**Fix:** Add a simple free-list pool before unit counts scale up. A basic implementation is ~30 lines in GDScript. Already flagged in `notes.txt`.
+
+---
+
+### 17. Navigation strategy needs a plan
+**Problem:** `TileMapLayer.gd` nulling navigation polygons on terrain tiles is a workaround that will get complicated as maps, terrain types, and building footprints grow.
+
+**Fix:** Read up on Godot 4's `NavigationRegion2D` and baked navigation meshes before adding complex map geometry. Buildings blocking navigation is a non-trivial problem to solve after the fact. Good resources already in `notes.txt`.
+
+---
+
+## Long-Range Architectural Notes
+
+Not action items now — worth keeping in mind as the project grows.
+
+- **Three races will need an ability/behavior system.** Units are currently differentiated only by `UnitData` stats. Real race differentiation — special abilities, passive traits, different attack behaviors — needs a system that does not exist yet. Design documents for the three races should explicitly address this before engineering begins.
+
+- **The `[dotnet]` section in `project.godot`** (`project/assembly_name="Kobolds_RTS"`) is a leftover from an early C# experiment. No C# exists. Harmless but worth removing to avoid confusion.
+
+- **Campaign save/load will need more than the current system.** The current system captures a single mid-game snapshot. A campaign needs: mission progress, persistent unit rosters (if carrying units between missions), and per-mission high scores/par times. Design the campaign save structure before implementing the first mission.
+
+---
+
+## Refactor Docs in This Folder
+
+| File | Covers |
+|------|--------|
+| `refactor_animation_controller.md` | Items 1, 2, 3 — animation decoupling, method tracks, direction fix |
+| `refactor_unit_state_machine.md` | Item 4 (Steps 1–5) and Item 9 (Steps 6–8) — null guards, elif, State enum |
+| `refactor_command_class.md` | Item 8 — typed Command class, queue-based shift commands, CommandModifiers removal |
+| `refactor_unit_identity.md` | Item 10 — collapse unit_owner_id/unit_color/valid_commanders into player_id |
+| `notes_multiplayer.md` | Item 11 — any_peer RPCs, command_list sync ambiguity, disconnect handling, lobby |
