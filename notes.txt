@@ -25,6 +25,7 @@ Maybe an ability to add upgrades - HOW TO FILTER UNITS IN AN RTS GAME:
 https://www.youtube.com/watch?v=sZDJJeDNe_M
 
 Object pooling, basically hide projectiles and then reuse them when needed:
+Note that Object pooling could also work for units, keep this in mind.
 https://www.youtube.com/shorts/bnPZLWi_-dk
 
 Base Building, Grid Snapping:

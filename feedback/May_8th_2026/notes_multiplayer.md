@@ -1,0 +1,159 @@
+# Multiplayer: Notes and Findings
+
+Not a refactor doc — this is an analysis of the current multiplayer implementation with proposed solutions. The game targets LAN co-op with trusted players, which is important context: some of these issues only matter at scale or with untrusted peers, and they're noted as such.
+
+---
+
+## How It Currently Works
+
+Player nodes use Godot's High-Level Multiplayer API over ENet (port 8910, up to 4 players). Each `Player` node has a `MultiplayerSynchronizer` with `network_id` as its authority. Input is gated by authority check at `Player.gd:71` — only the owning peer processes input for their Player node. Commands are funneled through `@rpc` calls (`issue_units_command`, `_execute_box_selection`, etc.) with `"call_local"` so the issuing peer also executes them. Unit positions and AI state run independently on each peer with no unit-level synchronization, trusting all peers to produce identical simulation state from identical inputs.
+
+---
+
+## Issue 1: `any_peer` on All RPCs
+
+**Severity: Medium for LAN with trusted players. High if online play is ever added.**
+
+Every RPC in the project uses `"any_peer"`:
+
+| RPC | Risk |
+|-----|------|
+| `HealthComponent.receive_damage` | Any peer can damage any unit directly |
+| `UnitStateMachine.set_dying_state` | Any peer can kill any unit |
+| `Player._deselect_all` | Any peer can deselect another player's selection |
+| `Player._execute_box_selection` | Any peer can trigger selection logic on any player's node |
+| `Player.issue_units_command` | Any peer can issue commands to any player's units |
+| `MultiplayerSetup.start_game` | Any client can start the game for everyone |
+
+`receive_damage` is the most structurally wrong. Damage is a consequence of game state — one unit attacked another, the attack landed, damage is applied. In the current model, the attacking client just calls `receive_damage.rpc()` directly on the defending unit. There is no server-side validation that the attack actually happened.
+
+For `issue_units_command`, the selection-based filtering (`Player.gd:239–245`) means in practice a peer can only command units they own. But the RPC signature itself doesn't enforce this — the filtering happens inside the method, not at the RPC level.
+
+**Proposed fix:**
+
+The most targeted fix is to change `receive_damage` to `"authority"` so only the host can apply damage. The flow becomes:
+
+1. The attacking peer detects a hit (attack animation reaches the damage frame, or `_on_AnimationPlayer_animation_finished` fires)
+2. Instead of calling `receive_damage.rpc()` directly, the attacking peer calls a `request_damage.rpc_id(1, ...)` to the host only
+3. The host validates the request (is the attacker still alive, is the target in range?) and calls `receive_damage.rpc(...)` as the authority
+
+For a trusted LAN game, step 3 validation is optional — you can start by just routing damage through the host without the validation pass. That alone removes the most dangerous `any_peer` surface.
+
+`start_game` should also be changed to `"authority"` so only the host can start the session. This is a one-word change.
+
+`_deselect_all` and `_execute_box_selection` are lower priority — they're Player-scoped (authority-checked by `MultiplayerSynchronizer`) and the only peer who calls them is the owning player. The `any_peer` here is technically wrong but in practice harmless for trusted peers.
+
+**Interaction with Command class refactor:** After `refactor_command_class.md` is done, `issue_units_command` receives typed `Command` dicts and no longer does `type_string(typeof(...))` detection. The `any_peer` problem remains, but the method is cleaner. The `_deselect_all` simplification (unconditional deselect, gating at call site) also makes the `any_peer` surface on that method smaller.
+
+**Interaction with Unit identity refactor:** After `refactor_unit_identity.md` is done, `_execute_box_selection` checks `unit.player_id == player_id` instead of `valid_commanders.has(player_id)`. The authorization logic is cleaner but still lives inside the `any_peer` method.
+
+---
+
+## Issue 2: The `command_list` Sync Mechanism Is Ambiguous
+
+**Severity: Possible silent duplicate command execution in multiplayer. Needs verification.**
+
+`Player.gd:28` declares `@export var command_list = []` with a comment "Multiplayer variables." The `MultiplayerSynchronizer` is a child of `Player`. In `_physics_process`, ALL peers pop from `command_list` and call `issue_units_command.rpc(...)`.
+
+The question is: **is `command_list` in the MultiplayerSynchronizer's replication list?**
+
+- **If yes:** When the authority appends a command, it replicates to all peers. All peers then pop from it and call `issue_units_command.rpc()`. With `"any_peer"` and `"call_local"`, every peer fires the RPC, and the command lands on all peers from all senders. For 2 players this is 4 executions of a command that should execute once. This would be a significant bug.
+
+- **If no:** Only the authority appends to `command_list`. Only the authority pops and fires the RPC. `"call_local"` ensures the authority also applies the command locally. This is the correct model.
+
+**Proposed fix:**
+
+Open the `Player.tscn` scene in the Godot editor, select the `MultiplayerSynchronizer` node, and check the replication list in the inspector. If `command_list` is in that list, remove it.
+
+The correct architecture for this system is:
+- Authority receives input → appends to local `command_list`
+- Authority's `_physics_process` pops and calls `issue_units_command.rpc(...)`
+- `"call_local"` applies the command on the authority
+- `"any_peer"` + `"reliable"` delivers it to all other peers
+- Other peers execute the command locally
+
+`command_list` should not be synchronized — it is an input buffer local to the authority, not shared state. After the `Command` class refactor, the entries in `command_list` become dictionaries (via `Command.to_dict()`), which changes what gets synchronized if the list is still in the replication config. Check and remove it regardless.
+
+---
+
+## Issue 3: Unit State Is Not Synchronized — Determinism Required
+
+**Severity: Low for current scope. Worth understanding as the game grows.**
+
+`Unit.gd:5` has a comment acknowledging that units have no `MultiplayerSynchronizer`. Unit positions, health, and AI state are not replicated — they are computed independently on each peer. The system relies on all simulations being identical: same commands → same inputs → same state.
+
+This works as long as GDScript physics and navigation are deterministic across machines. For simple movement and melee combat, they largely are. The fragility grows as the game becomes more complex:
+
+- AoE damage hitting different sets of units depending on physics query timing
+- NavigationAgent2D path recalculation if it differs across peers
+- Multi-hit attacks where hit timing affects whether a target is still alive for the second hit
+- Future abilities with random/chance elements (if any)
+
+**Proposed fix:**
+
+For the current scope, no action is needed. Accept the determinism assumption — it is appropriate for a LAN game of this complexity.
+
+The longer-term option (Phase 6 or later) is to add a `MultiplayerSynchronizer` to `Unit` that replicates `position` and `health_component.value` at some tick rate. This provides a correction layer if simulations drift. The tradeoff is bandwidth and the complexity of reconciling local prediction with authoritative corrections.
+
+One concrete step worth taking now: avoid introducing any randomness into unit behavior (random attack timing, random ability effects) without passing the random seed over the network. If you ever add `randf()` to combat logic, that's the moment determinism breaks.
+
+---
+
+## Issue 4: No Disconnect Handling
+
+**Severity: Low for campaign/co-op. Notable for competitive multiplayer.**
+
+`MultiplayerSetup.gd:16–18` handles `peer_disconnected` by printing to console and doing nothing else. A mid-game disconnect leaves the disconnected player's units frozen in their current state, their selection intact on the remaining peer's screen, and their Player node alive in the scene tree.
+
+**Proposed fix:**
+
+For the current campaign-focused scope, the minimum viable fix is:
+
+1. In `peer_disconnected(id)`, look up which Player node has `network_id == id`
+2. Transfer ownership of that player's units to a neutral state (stop all commands, transition to idle)
+3. Show a notification on the remaining players' screens
+4. Optionally: pause the game and prompt whether to continue or return to the lobby
+
+This belongs in the Phase 6 lobby work, not before. The `peer_disconnected` callback is already wired up — it just needs a body. The implementation will be simpler after the unit identity refactor, since finding a player's units will be `unit.player_id == disconnected_player_id` rather than `unit.unit_owner == disconnected_player_node`.
+
+---
+
+## Issue 5: Lobby Is Placeholder
+
+**Severity: Cosmetic for now. Needs real work before Phase 10.**
+
+The host is permanently named `"HostMasterDarius"` (`MultiplayerSetup.gd:79`). The default IP is `127.0.0.1` (the `@export` default). There is no UI for entering a server IP, choosing player colors, or seeing who is in the lobby before the game starts. `start_game` always loads `MultiplayerTestMap`.
+
+**Proposed fix:**
+
+Phase 10 already has "proper multiplayer lobby with player color selection" on the roadmap. Before Phase 6 ships, the minimum courtesy fixes are:
+
+1. Remove "HostMasterDarius" — use a configurable player name, even if it's just hardcoded in a config variable for now
+2. Add an IP address text field to the join screen so testers don't have to edit the exported scene property
+3. Add a "waiting for players" screen that shows who has connected before the host presses Start
+
+The full lobby (color picker, team assignment, map selection) is Phase 10 scope.
+
+---
+
+## How the Planned Refactors Interact With Multiplayer
+
+| Refactor | Impact on multiplayer |
+|----------|----------------------|
+| `refactor_command_class.md` | `Command.to_dict()`/`from_dict()` already handles RPC serialization — custom objects can't go over RPC, dicts can. `issue_units_command` will receive typed dicts and deserialize them. This is the right approach. No additional multiplayer work needed here. |
+| `refactor_unit_state_machine.md` | State enum change is transparent over the wire — states are still ints. `set_dying_state` still exists as an RPC and still works. The `elif` fix and null guards don't affect RPC behavior. |
+| `refactor_animation_controller.md` | Purely cosmetic. No interaction with multiplayer. |
+| `refactor_unit_identity.md` | `valid_commanders` → `player_id` simplifies the selection authorization check. `unit_owner` resolution at load time is already the right pattern for both save/load and multiplayer reconnect scenarios. |
+
+---
+
+## Priority Summary
+
+| Issue | When to fix |
+|-------|-------------|
+| `receive_damage` → `"authority"` | Before Phase 6 (small change, high correctness value) |
+| `start_game` → `"authority"` | Before Phase 6 (one word) |
+| Check `command_list` sync config | Now — verify it is NOT in the MultiplayerSynchronizer replication list |
+| Disconnect handling | Phase 6 (alongside lobby work) |
+| Lobby UI | Phase 10 |
+| Unit MultiplayerSynchronizer | Only if simulation drift becomes a real problem |
