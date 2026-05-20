@@ -85,6 +85,70 @@ Small fixes, ~30 minutes total. No dedicated refactor doc needed — each is a h
 
 ---
 
+## Additional Bugs Found (May 2026)
+
+These were identified during a full code audit. All are concrete, reproducible bugs with straightforward fixes — not refactors. Treat these as part of the "fix bugs first" pass alongside items 5–7 above.
+
+### 18. `Unit.deselect()` copy-paste z_index error
+**Problem:** `Unit.gd:125` — `deselect()` sets `$Sprite2D.z_index = 2`, the same as `select()`. The sprite's z_index is never reset when a unit is deselected. After one selection/deselection cycle, every unit renders permanently on top of all other scene objects.
+
+**Fix:** Change the `z_index` assignment in `deselect()` from `2` to `0` (or whichever value is the scene default). One-character fix.
+
+---
+
+### 19. `Player._deselect_all()` never removes entries from `weakref_selected`
+**Problem:** `Player.gd:122` — `weakref_selected.erase(unit.get_ref())` tries to remove a unit node from an `Array` of `WeakRef` wrappers. A `WeakRef` object is not equal to the underlying node it wraps, so the `erase()` call never finds a match and silently does nothing. `weakref_selected` only ever grows — items are added on each box selection but never removed on deselect. Over a play session this leads to stale `WeakRef` entries accumulating in `weakref_selected`, which is returned directly by `get_movement_group()` and copied into every unit's `movement_group`.
+
+**Fix:** Change `weakref_selected.erase(unit.get_ref())` to `weakref_selected.erase(unit)`, where `unit` is already the `WeakRef` object being iterated. That correctly erases the wrapper, not its contents.
+
+---
+
+### 20. `Unit._process()` spams `set_dying_state.rpc()` every frame when HP hits 0
+**Problem:** `Unit.gd:107-108` — `_process` calls `is_alive()` every frame. `is_alive()` checks `health_component.value <= 0` and, if true, calls `state_machine.set_dying_state.rpc()`. Once a unit's HP reaches 0, this condition stays true for every subsequent frame until `queue_free()` finally executes — up to several frames later. In singleplayer this is wasteful. In multiplayer it fires a reliable RPC on every process frame per dying unit, flooding the peer with redundant state-change messages.
+
+**Fix:** Add a guard so `set_dying_state` only fires once. The simplest approach: check `!is_dying()` before calling the RPC, or set a local `is_dying` boolean flag the first time so `_process` short-circuits on subsequent frames.
+
+```
+# In is_alive():
+if health_component.value <= 0:
+    if !is_dying():  # only fire once
+        state_machine.set_dying_state.rpc()
+        ...
+    return false
+```
+
+---
+
+### 21. `BaseMap._set_movement_groups()` sets a property on `WeakRef` instead of the unit
+**Problem:** `BaseMap.gd:113-115` — the loop variable `unit` is a `WeakRef` object (drawn from `weakref_selected`), but `unit.movement_group = ...` sets a dynamic property on the `WeakRef` wrapper itself, not on the actual unit node. GDScript silently accepts this assignment and discards it. On save/load, this means `movement_group` is never restored for any unit that was selected at save time, so those units can't form proper movement groups after a load.
+
+**Fix:** Change `unit.movement_group = player_map[player_id].get_movement_group()` to `unit.get_ref().movement_group = player_map[player_id].get_movement_group()`. Add a null check: `if unit.get_ref(): unit.get_ref().movement_group = ...`.
+
+---
+
+### 22. `ScoreHUD` display counter permanently overshoots `actual_score`
+**Problem:** `ScoreHUD.gd:19-22` — the display catch-up logic always adds at least 10 per frame:
+
+```
+if display_score < actual_score:
+    if ((display_score + 2000) < actual_score):
+        display_score += 100.0
+    display_score += 10.0   # runs unconditionally
+```
+
+When the gap between `display_score` and `actual_score` is less than 10 (e.g., 5), the code adds 10 anyway. `display_score` overshoots `actual_score`, the `< actual_score` guard becomes false, and the counter stops above the real value. The displayed score is permanently a few points higher than what the player actually earned.
+
+**Fix:** Clamp the final increment so it cannot exceed `actual_score`:
+
+```
+if display_score < actual_score:
+    if ((display_score + 2000) < actual_score):
+        display_score += 100.0
+    display_score = min(display_score + 10.0, actual_score)
+```
+
+---
+
 ## Before Phase 6
 
 Phase 6 introduces control groups, a minimap, a command card, Fog of War, and the "Move" hotkey (M). Each of these interacts with systems that need cleanup first.
