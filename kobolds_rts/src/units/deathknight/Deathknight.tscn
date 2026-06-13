@@ -283,19 +283,20 @@ script = ExtResource("1_lrt5h")
 stats = ExtResource("2_ikpm8")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1310371256]
-position = Vector2(2.5, 8)
+position = Vector2(0, 8)
+scale = Vector2(1.2, 1.2)
 shape = SubResource("CircleShape2D_ep50m")
 
 [node name="Selected" type="Sprite2D" parent="." unique_id=183205853]
-visible = false
 z_index = 1
 texture = ExtResource("3_xfp6u")
-offset = Vector2(0, 14)
+offset = Vector2(0, 16)
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1279629817]
 z_index = 2
 use_parent_material = true
 texture = ExtResource("4_aew75")
+offset = Vector2(0, -8)
 hframes = 10
 vframes = 12
 
@@ -322,6 +323,8 @@ shape = SubResource("RectangleShape2D_8i2r0")
 [node name="HealthComponent" parent="." unique_id=379910201 instance=ExtResource("7_eqebi")]
 z_index = 6
 z_as_relative = false
+offset_top = -40.0
+offset_bottom = -38.0
 max_value = 425.0
 
 [node name="VisionRange" type="Area2D" parent="." unique_id=1570167654]
