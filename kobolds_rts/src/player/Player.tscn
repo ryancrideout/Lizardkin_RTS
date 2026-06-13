@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://dxr4whnlyg4qg"]
+[gd_scene format=3 uid="uid://dxr4whnlyg4qg"]
 
 [ext_resource type="Script" uid="uid://cychwnf1w5s7u" path="res://src/player/Camera.gd" id="1_87oi0"]
 [ext_resource type="Script" uid="uid://cymbqtee41bg5" path="res://src/player/Player.gd" id="1_kl6od"]
@@ -8,11 +8,11 @@
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_pso28"]
 
-[node name="Player" type="Node2D" groups=["Player"]]
+[node name="Player" type="Node2D" unique_id=1061764967 groups=["Player"]]
 z_as_relative = false
 script = ExtResource("1_kl6od")
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=443815907]
 limit_left = 0
 limit_top = 0
 limit_right = 928
@@ -20,16 +20,16 @@ limit_bottom = 512
 position_smoothing_enabled = true
 script = ExtResource("1_87oi0")
 
-[node name="SelectDraw" type="Node2D" parent="."]
+[node name="SelectDraw" type="Node2D" parent="." unique_id=27381200]
 z_index = 19
 script = ExtResource("3_knrbi")
 
-[node name="CanvasLayer" type="CanvasLayer" parent="."]
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=431333102]
 
-[node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("4_yid1c")]
+[node name="PauseMenu" parent="CanvasLayer" unique_id=294956313 instance=ExtResource("4_yid1c")]
 z_as_relative = false
 
-[node name="ScoreHUD" parent="CanvasLayer" instance=ExtResource("5_565yv")]
+[node name="ScoreHUD" parent="CanvasLayer" unique_id=1532806386 instance=ExtResource("5_565yv")]
 
-[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=141096619]
 replication_config = SubResource("SceneReplicationConfig_pso28")
