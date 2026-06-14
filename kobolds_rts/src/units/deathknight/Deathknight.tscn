@@ -159,7 +159,7 @@ tracks/1/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [Vector2i(0, 12)]
+"values": [Vector2i(0, 11)]
 }
 
 [sub_resource type="Animation" id="Animation_re6p5"]
@@ -288,6 +288,7 @@ scale = Vector2(1.2, 1.2)
 shape = SubResource("CircleShape2D_ep50m")
 
 [node name="Selected" type="Sprite2D" parent="." unique_id=183205853]
+visible = false
 z_index = 1
 texture = ExtResource("3_xfp6u")
 offset = Vector2(0, 16)
@@ -299,6 +300,7 @@ texture = ExtResource("4_aew75")
 offset = Vector2(0, -8)
 hframes = 10
 vframes = 12
+frame = 110
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=42206940]
 libraries/ = SubResource("AnimationLibrary_fmara")

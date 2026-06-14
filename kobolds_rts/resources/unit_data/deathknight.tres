@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_s5jpv")
 movement_speed = 100.0
-attack_range = 60.0
+attack_range = 30.0
 damage = 75.0
 max_health = 425.0
 score_bounty = 5000.0
