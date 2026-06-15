@@ -13,6 +13,7 @@ var states = {}
 var command_name_list = []
 var command_position_list = []
 signal command_completed
+signal state_changed(new_state) 
 
 enum Commands {
 	NONE,
@@ -227,6 +228,8 @@ func _update_sprite():
 func _set_state(new_state):
 	previous_state = state
 	state = new_state
+	# Emit the state changed so that the animation handler can pick it up.
+	state_changed.emit(new_state)
 	
 	if new_state != null:
 		_enter_state(new_state)

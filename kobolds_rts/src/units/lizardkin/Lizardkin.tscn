@@ -1,10 +1,11 @@
-[gd_scene load_steps=27 format=3 uid="uid://b1yghpxjbhqyn"]
+[gd_scene format=3 uid="uid://b1yghpxjbhqyn"]
 
 [ext_resource type="Script" uid="uid://bqdyy0brttlw" path="res://src/units/lizardkin/Lizardkin.gd" id="1_eqkf1"]
 [ext_resource type="Resource" uid="uid://c7rpt4ka57vxb" path="res://resources/unit_data/lizardkin.tres" id="2_soc80"]
 [ext_resource type="Texture2D" uid="uid://kgt2h17048kx" path="res://assets/Selected_32px.png" id="3_qvojf"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="4_ixvd3"]
 [ext_resource type="Texture2D" uid="uid://ddhkj2f2bihhb" path="res://assets/lizardkin/Lizardkin_Spritesheet.png" id="4_soc80"]
+[ext_resource type="PackedScene" uid="uid://b2dctrm4f4e3m" path="res://src/units/AnimationController.tscn" id="5_6jsq3"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="5_nuyb3"]
 [ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="6_dpbuo"]
 
@@ -281,23 +282,23 @@ properties/0/path = NodePath(".:position")
 properties/0/spawn = true
 properties/0/replication_mode = 1
 
-[node name="Lizardkin" type="CharacterBody2D" groups=["Unit"]]
+[node name="Lizardkin" type="CharacterBody2D" unique_id=286515104 groups=["Unit"]]
 motion_mode = 1
 wall_min_slide_angle = 0.0
 script = ExtResource("1_eqkf1")
 stats = ExtResource("2_soc80")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1306309262]
 position = Vector2(2.5, 8)
 shape = SubResource("CircleShape2D_ep50m")
 
-[node name="Selected" type="Sprite2D" parent="."]
+[node name="Selected" type="Sprite2D" parent="." unique_id=401729949]
 visible = false
 z_index = 1
 texture = ExtResource("3_qvojf")
 offset = Vector2(0, 14)
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=988529023]
 z_index = 2
 use_parent_material = true
 texture = ExtResource("4_soc80")
@@ -305,72 +306,72 @@ hframes = 8
 vframes = 13
 frame = 96
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
-libraries = {
-&"": SubResource("AnimationLibrary_fmara")
-}
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=31115215]
+libraries/ = SubResource("AnimationLibrary_fmara")
 
-[node name="MouseDetection" type="Area2D" parent="."]
+[node name="MouseDetection" type="Area2D" parent="." unique_id=2069671686]
 collision_layer = 2
 collision_mask = 2
 
-[node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection"]
+[node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection" unique_id=1001636165]
 visible = false
 position = Vector2(-0.5, 0.5)
 shape = SubResource("RectangleShape2D_8i2r0")
 
-[node name="StopTimer" type="Timer" parent="."]
+[node name="StopTimer" type="Timer" parent="." unique_id=1682595905]
 
-[node name="MovementCommandTimer" type="Timer" parent="."]
+[node name="MovementCommandTimer" type="Timer" parent="." unique_id=1410647969]
 
-[node name="UnitStateMachine" parent="." instance=ExtResource("4_ixvd3")]
+[node name="UnitStateMachine" parent="." unique_id=1789708375 instance=ExtResource("4_ixvd3")]
 
-[node name="AnimationHandler" parent="UnitStateMachine" instance=ExtResource("6_dpbuo")]
+[node name="AnimationHandler" parent="UnitStateMachine" unique_id=2011717820 instance=ExtResource("6_dpbuo")]
 
-[node name="HealthComponent" parent="." instance=ExtResource("5_nuyb3")]
+[node name="AnimationController" parent="." unique_id=1308160602 instance=ExtResource("5_6jsq3")]
+
+[node name="HealthComponent" parent="." unique_id=1288296332 instance=ExtResource("5_nuyb3")]
 z_index = 6
 z_as_relative = false
 
-[node name="VisionRange" type="Area2D" parent="."]
+[node name="VisionRange" type="Area2D" parent="." unique_id=1328118272]
 visible = false
 
-[node name="VisionCollision" type="CollisionShape2D" parent="VisionRange"]
+[node name="VisionCollision" type="CollisionShape2D" parent="VisionRange" unique_id=979992354]
 shape = SubResource("CircleShape2D_rr76l")
 
-[node name="NavigationAgent2D" type="NavigationAgent2D" parent="."]
+[node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=643407102]
 target_desired_distance = 5.0
 path_max_distance = 200.0
 navigation_layers = 256
 path_postprocessing = 1
 
-[node name="Rays" type="Node2D" parent="."]
+[node name="Rays" type="Node2D" parent="." unique_id=188076492]
 position = Vector2(2.5, 8)
 
-[node name="RayFront" type="RayCast2D" parent="Rays"]
+[node name="RayFront" type="RayCast2D" parent="Rays" unique_id=1828869373]
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="RayRight2" type="RayCast2D" parent="Rays"]
+[node name="RayRight2" type="RayCast2D" parent="Rays" unique_id=154139380]
 rotation = 1.0472
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="RayRight" type="RayCast2D" parent="Rays"]
+[node name="RayRight" type="RayCast2D" parent="Rays" unique_id=343323590]
 rotation = 0.523599
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="RayLeft2" type="RayCast2D" parent="Rays"]
+[node name="RayLeft2" type="RayCast2D" parent="Rays" unique_id=1622645184]
 rotation = -1.0472
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="RayLeft" type="RayCast2D" parent="Rays"]
+[node name="RayLeft" type="RayCast2D" parent="Rays" unique_id=1149258788]
 rotation = -0.523599
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=1407188411]
 replication_config = SubResource("SceneReplicationConfig_jn1o3")
 
 [connection signal="animation_finished" from="AnimationPlayer" to="UnitStateMachine" method="_on_AnimationPlayer_animation_finished"]

@@ -37,6 +37,7 @@ var load_state
 @onready var sprite = $Sprite2D
 @onready var animation_player = $AnimationPlayer
 @onready var state_machine = $UnitStateMachine
+@onready var animation_controller = $AnimationController
 @onready var health_component = $HealthComponent
 @onready var collision_shape = $CollisionShape2D
 @onready var navigation_agent = $NavigationAgent2D
@@ -57,6 +58,9 @@ func _ready() -> void:
 	previous_movement_target = position
 	
 	_initialize_stats()
+	
+	# Connect the Animation Controller to the State Machine.
+	state_machine.state_changed.connect(animation_controller._on_state_changed)
 
 func _initialize_stats():
 	movement_speed = stats.movement_speed
