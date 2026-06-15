@@ -18,7 +18,7 @@ func _process(_delta: float) -> void:
 	if display_score < actual_score:
 		if ((display_score + 2000) < actual_score):
 			display_score += 100.0
-		display_score += 10.0
+		display_score = min(display_score + 10.0, actual_score)
 		_update_display_score()
 		
 	# This is what slides the combo from the right of the screen to the left.
