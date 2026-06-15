@@ -111,7 +111,8 @@ func _set_unit_selection(unit: Unit):
 func _set_movement_groups():
 	for player_id in player_map:
 		for unit in player_map[player_id].weakref_selected:
-			unit.movement_group = player_map[player_id].get_movement_group()
+			if unit.get_ref():
+				unit.get_ref().movement_group = player_map[player_id].get_movement_group()
 
 func _set_map_dimensions(child: Node2D):
 	# Get the children of the TileMap Node, we're looking for the TileMapLayer

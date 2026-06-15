@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://b7ugc3r6o6dyl"]
+[gd_scene format=3 uid="uid://b7ugc3r6o6dyl"]
 
 [ext_resource type="Script" uid="uid://dh7ch5y7gvltv" path="res://src/units/Unit.gd" id="1_q6g0w"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="2_tcpql"]
@@ -19,74 +19,74 @@ properties/0/path = NodePath(".:position")
 properties/0/spawn = true
 properties/0/replication_mode = 1
 
-[node name="Unit" type="CharacterBody2D" groups=["Unit"]]
+[node name="Unit" type="CharacterBody2D" unique_id=436105461 groups=["Unit"]]
 script = ExtResource("1_q6g0w")
 stats = ExtResource("2_tnsxs")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=697979124]
 shape = SubResource("RectangleShape2D_a8vbw")
 
-[node name="Selected" type="Sprite2D" parent="."]
+[node name="Selected" type="Sprite2D" parent="." unique_id=396234434]
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1443185913]
 material = SubResource("ShaderMaterial_44e0o")
 use_parent_material = true
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1093663265]
 
-[node name="MouseDetection" type="Area2D" parent="."]
+[node name="MouseDetection" type="Area2D" parent="." unique_id=589154964]
 
-[node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection"]
+[node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection" unique_id=1608942794]
 shape = SubResource("RectangleShape2D_imqu3")
 
-[node name="StopTimer" type="Timer" parent="."]
+[node name="StopTimer" type="Timer" parent="." unique_id=1563209271]
 
-[node name="MovementCommandTimer" type="Timer" parent="."]
+[node name="MovementCommandTimer" type="Timer" parent="." unique_id=1983469719]
 
-[node name="UnitStateMachine" parent="." instance=ExtResource("2_tcpql")]
+[node name="UnitStateMachine" parent="." unique_id=45671854 instance=ExtResource("2_tcpql")]
 
-[node name="AnimationHandler" parent="UnitStateMachine" instance=ExtResource("4_qeok4")]
+[node name="AnimationHandler" parent="UnitStateMachine" unique_id=1129704551 instance=ExtResource("4_qeok4")]
 
-[node name="HealthComponent" parent="." instance=ExtResource("3_koxk3")]
+[node name="HealthComponent" parent="." unique_id=752982875 instance=ExtResource("3_koxk3")]
 z_as_relative = false
 
-[node name="VisionRange" type="Area2D" parent="."]
+[node name="VisionRange" type="Area2D" parent="." unique_id=1266067911]
 visible = false
 
-[node name="VisionCollision" type="CollisionShape2D" parent="VisionRange"]
+[node name="VisionCollision" type="CollisionShape2D" parent="VisionRange" unique_id=729082388]
 shape = SubResource("CircleShape2D_ootur")
 
-[node name="NavigationAgent2D" type="NavigationAgent2D" parent="."]
+[node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=254181850]
 path_max_distance = 10.0
 navigation_layers = 256
 
-[node name="Rays" type="Node2D" parent="."]
+[node name="Rays" type="Node2D" parent="." unique_id=1727610971]
 
-[node name="RayFront" type="RayCast2D" parent="Rays"]
+[node name="RayFront" type="RayCast2D" parent="Rays" unique_id=748513674]
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="RayRight2" type="RayCast2D" parent="Rays"]
+[node name="RayRight2" type="RayCast2D" parent="Rays" unique_id=1782266481]
 rotation = 1.0472
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="RayRight" type="RayCast2D" parent="Rays"]
+[node name="RayRight" type="RayCast2D" parent="Rays" unique_id=2034660444]
 rotation = 0.523599
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="RayLeft2" type="RayCast2D" parent="Rays"]
+[node name="RayLeft2" type="RayCast2D" parent="Rays" unique_id=1957230863]
 rotation = -1.0472
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="RayLeft" type="RayCast2D" parent="Rays"]
+[node name="RayLeft" type="RayCast2D" parent="Rays" unique_id=2136566091]
 rotation = -0.523599
 target_position = Vector2(40, 0)
 collision_mask = 2
 
-[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=809184486]
 replication_config = SubResource("SceneReplicationConfig_sf030")
 
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]

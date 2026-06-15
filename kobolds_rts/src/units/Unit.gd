@@ -122,7 +122,7 @@ func deselect():
 	# active_commander = null
 	$Selected.visible = false
 	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 2
+	$Sprite2D.z_index = 0
 
 # Not to be confused with "move_along_path", "move_to_target" is for moving
 # toward targets to attack.
@@ -161,7 +161,7 @@ func _check_for_colliders_reaching_target():
 							stop_timer.start()
 
 func _has_reached_target() -> bool:
-	return movement_target == position
+	return (position.distance_to(movement_target) < target_max)
 
 func set_movement_target(target):
 	# Don't want units 'giving up' while they're still moving to their target.
@@ -236,12 +236,13 @@ func attack_target_within_range() -> bool:
 # Checks if the unit is alive, and if not, kills them.
 func is_alive() -> bool:
 	if health_component.value <= 0:
-		state_machine.set_dying_state.rpc()
-		# Give the Game Manager the score bounty so that it can pass it off.
-		if last_attacker_team != null and bounty_claimed != true:
-			GameManager.receive_score_bounty(last_attacker_team, score_bounty)
-			bounty_claimed = true
-		collision_shape.disabled = true
+		if not is_dying():
+			state_machine.set_dying_state.rpc()
+			# Give the Game Manager the score bounty so that it can pass it off.
+			if last_attacker_team != null and bounty_claimed != true:
+				GameManager.receive_score_bounty(last_attacker_team, score_bounty)
+				bounty_claimed = true
+			collision_shape.disabled = true
 		return false
 	else:
 		return true
