@@ -82,3 +82,9 @@ func _on_state_changed(new_state, states) -> void:
 			## Set the parent object to be null as it can still techncially exist after a
 			## queue_free call.
 			#parent = null
+
+
+func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
+	# Note - this won't fire on animations that loop forever (E.G., idle and walking animations)
+	print("Avatar ready.")
+	pass # Replace with function body.
