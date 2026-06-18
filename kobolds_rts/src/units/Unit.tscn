@@ -50,6 +50,8 @@ shape = SubResource("RectangleShape2D_imqu3")
 
 [node name="AnimationController" parent="." unique_id=1308160602 instance=ExtResource("3_3rnj0")]
 
+[node name="AnimationHandler" parent="AnimationController" unique_id=1170010441 instance=ExtResource("4_qeok4")]
+
 [node name="HealthComponent" parent="." unique_id=752982875 instance=ExtResource("3_koxk3")]
 z_as_relative = false
 

@@ -13,7 +13,7 @@ var states = {}
 var command_name_list = []
 var command_position_list = []
 signal command_completed
-signal state_changed(new_state) 
+signal state_changed(new_state, states) 
 
 enum Commands {
 	NONE,
@@ -189,53 +189,55 @@ func _get_transition():
 		states.dying:
 			pass
 
-func _update_sprite():
-	"""
-	I should make a cardinality/direction calculator, where it takes a starting direction and a 
-	target direction. And then based on that, calculate the angle?
-	"""
-	match state:
-		states.idle:
-			parent.animation_player.play("Idle")
-			
-		states.moving:
-			var direction_degree = animation_handler.determine_direction(parent.position, parent.movement_target)
-			if abs(direction_degree) > 90:
-				parent.sprite.flip_h = true
-			elif abs(direction_degree) <= 90:
-				parent.sprite.flip_h = false
-			animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Walking")
-			
-		states.engaging:
-			var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
-			if abs(direction_degree) > 90:
-				parent.sprite.flip_h = true
-			elif abs(direction_degree) <= 90:
-				parent.sprite.flip_h = false
-			animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Walking")
-				
-		states.attacking:
-			var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
-			if abs(direction_degree) > 90:
-				parent.sprite.flip_h = true
-			elif abs(direction_degree) <= 90:
-				parent.sprite.flip_h = false
-			animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Attacking")
-			
-		states.dying:
-			parent.animation_player.play("Death_Normal")
+#func _update_sprite():
+	#"""
+	#I should make a cardinality/direction calculator, where it takes a starting direction and a 
+	#target direction. And then based on that, calculate the angle?
+	#"""
+	#match state:
+		#states.idle:
+			#parent.animation_player.play("Idle")
+			#
+		#states.moving:
+			#var direction_degree = animation_handler.determine_direction(parent.position, parent.movement_target)
+			#if abs(direction_degree) > 90:
+				#parent.sprite.flip_h = true
+			#elif abs(direction_degree) <= 90:
+				#parent.sprite.flip_h = false
+			#animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Walking")
+			#
+		#states.engaging:
+			#var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+			#if abs(direction_degree) > 90:
+				#parent.sprite.flip_h = true
+			#elif abs(direction_degree) <= 90:
+				#parent.sprite.flip_h = false
+			#animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Walking")
+				#
+		#states.attacking:
+			#var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+			#if abs(direction_degree) > 90:
+				#parent.sprite.flip_h = true
+			#elif abs(direction_degree) <= 90:
+				#parent.sprite.flip_h = false
+			#animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Attacking")
+			#
+		#states.dying:
+			#parent.animation_player.play("Death_Normal")
 
 func _set_state(new_state):
 	previous_state = state
 	state = new_state
-	# Emit the state changed so that the animation handler can pick it up.
-	state_changed.emit(new_state)
+	## Emit the state changed so that the animation handler can pick it up.
+	#state_changed.emit(new_state, states)
 	
 	if new_state != null:
 		_enter_state(new_state)
 
 func _enter_state(new_state):
-	_update_sprite()
+	# Emit the state changed so that the animation handler can pick it up.
+	state_changed.emit(new_state, states)
+	# _update_sprite()
 	# This current implementation causes moving units to circle around idle ones.
 	# Note: Collision Layer 2 is for the rays.
 	if [states.idle, states.attacking].has(new_state):
