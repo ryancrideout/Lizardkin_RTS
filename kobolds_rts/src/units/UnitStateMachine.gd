@@ -257,12 +257,13 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 					parent.attack_target.get_ref().set_last_attacker_team(null)
 				if parent.attack_target.get_ref().is_alive():
 					if parent.attack_target_within_range():
-						var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
-						if abs(direction_degree) > 90:
-							parent.sprite.flip_h = true
-						elif abs(direction_degree) <= 90:
-							parent.sprite.flip_h = false
-						animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Attacking")
+						_set_state(states.attacking)
+						#var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+						#if abs(direction_degree) > 90:
+							#parent.sprite.flip_h = true
+						#elif abs(direction_degree) <= 90:
+							#parent.sprite.flip_h = false
+						#animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Attacking")
 					else:
 						_set_state(states.engaging)
 				else:
