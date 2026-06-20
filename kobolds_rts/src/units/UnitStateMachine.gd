@@ -191,16 +191,12 @@ func _get_transition():
 func _set_state(new_state):
 	previous_state = state
 	state = new_state
-	## Emit the state changed so that the animation handler can pick it up.
-	#state_changed.emit(new_state, states)
-	
 	if new_state != null:
 		_enter_state(new_state)
 
 func _enter_state(new_state):
 	# Emit the state changed so that the animation handler can pick it up.
 	state_changed.emit(new_state, states)
-	# _update_sprite()
 	# This current implementation causes moving units to circle around idle ones.
 	# Note: Collision Layer 2 is for the rays.
 	if [states.idle, states.attacking].has(new_state):
