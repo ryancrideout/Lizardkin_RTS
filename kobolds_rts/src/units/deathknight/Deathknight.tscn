@@ -391,8 +391,6 @@ shape = SubResource("RectangleShape2D_8i2r0")
 
 [node name="UnitStateMachine" parent="." unique_id=1656282173 instance=ExtResource("5_m2gg0")]
 
-[node name="AnimationHandler" parent="UnitStateMachine" unique_id=1170010441 instance=ExtResource("6_uam2l")]
-
 [node name="AnimationController" parent="." unique_id=1308160602 instance=ExtResource("5_aew75")]
 
 [node name="AnimationHandler" parent="AnimationController" unique_id=323375205 instance=ExtResource("6_uam2l")]

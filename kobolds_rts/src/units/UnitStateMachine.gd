@@ -6,7 +6,6 @@ var state = null
 var previous_state = null
 var states = {}
 
-@onready var animation_handler = $AnimationHandler
 @onready var parent = get_parent()
 
 @export var current_command = []

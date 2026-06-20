@@ -46,8 +46,6 @@ shape = SubResource("RectangleShape2D_imqu3")
 
 [node name="UnitStateMachine" parent="." unique_id=45671854 instance=ExtResource("2_tcpql")]
 
-[node name="AnimationHandler" parent="UnitStateMachine" unique_id=1129704551 instance=ExtResource("4_qeok4")]
-
 [node name="AnimationController" parent="." unique_id=1308160602 instance=ExtResource("3_3rnj0")]
 
 [node name="AnimationHandler" parent="AnimationController" unique_id=1170010441 instance=ExtResource("4_qeok4")]
