@@ -249,7 +249,6 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:
 		states.attacking:
 			if parent.attack_target.get_ref():
-				parent.attack_target.get_ref().health_component.receive_damage.rpc(parent.damage)
 				# Set the last attacker's team, if relevant.
 				if parent.unit_owner != null:
 					parent.attack_target.get_ref().set_last_attacker_team(parent.unit_owner.team)
@@ -258,12 +257,6 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 				if parent.attack_target.get_ref().is_alive():
 					if parent.attack_target_within_range():
 						_set_state(states.attacking)
-						#var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
-						#if abs(direction_degree) > 90:
-							#parent.sprite.flip_h = true
-						#elif abs(direction_degree) <= 90:
-							#parent.sprite.flip_h = false
-						#animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Attacking")
 					else:
 						_set_state(states.engaging)
 				else:

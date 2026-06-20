@@ -237,8 +237,8 @@ func attack_target_within_range() -> bool:
 	else:
 		return false
 
-# Checks if the unit is alive, and if not, kills them.
 func is_alive() -> bool:
+	# Checks if the unit is alive, and if not, kills them.
 	if health_component.value <= 0:
 		if not is_dying():
 			state_machine.set_dying_state.rpc()
@@ -265,3 +265,9 @@ func is_dying() -> bool:
 
 func set_last_attacker_team(enemy_player_team):
 	last_attacker_team = enemy_player_team
+
+func deal_damage() -> void:
+	# NOTE: Damage is dealt via Method Track in the AnimationPlayer.
+	if attack_target:
+		if attack_target.get_ref():
+			attack_target.get_ref().health_component.receive_damage.rpc(damage)
