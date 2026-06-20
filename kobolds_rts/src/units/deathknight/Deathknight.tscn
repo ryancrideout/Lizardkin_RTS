@@ -4,6 +4,7 @@
 [ext_resource type="Resource" uid="uid://c6qypsqcm7fo7" path="res://resources/unit_data/deathknight.tres" id="2_ikpm8"]
 [ext_resource type="Texture2D" uid="uid://kgt2h17048kx" path="res://assets/Selected_32px.png" id="3_xfp6u"]
 [ext_resource type="Texture2D" uid="uid://clcgp3ti5g2cg" path="res://assets/deathknight/Deathknight_Spritesheet.png" id="4_aew75"]
+[ext_resource type="PackedScene" uid="uid://b2dctrm4f4e3m" path="res://src/units/AnimationController.tscn" id="5_aew75"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="5_m2gg0"]
 [ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="6_uam2l"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="7_eqebi"]
@@ -25,6 +26,20 @@ tracks/0/keys = {
 "update": 1,
 "values": [Vector2i(0, 6), Vector2i(1, 6), Vector2i(2, 6), Vector2i(3, 6), Vector2i(4, 6), Vector2i(5, 6), Vector2i(6, 6), Vector2i(7, 6), Vector2i(8, 6), Vector2i(9, 6)]
 }
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"deal_damage"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_3455n"]
 resource_name = "Attacking_N"
@@ -39,6 +54,20 @@ tracks/0/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 1,
 "values": [Vector2i(0, 8), Vector2i(1, 8), Vector2i(2, 8), Vector2i(3, 8), Vector2i(4, 8), Vector2i(5, 8), Vector2i(6, 8), Vector2i(7, 8), Vector2i(8, 8), Vector2i(9, 8)]
+}
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"deal_damage"
+}]
 }
 
 [sub_resource type="Animation" id="Animation_ugnsa"]
@@ -55,6 +84,20 @@ tracks/0/keys = {
 "update": 1,
 "values": [Vector2i(0, 10), Vector2i(1, 10), Vector2i(2, 10), Vector2i(3, 10), Vector2i(4, 10), Vector2i(5, 10), Vector2i(6, 10), Vector2i(7, 10), Vector2i(8, 10), Vector2i(9, 10)]
 }
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"deal_damage"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_xx3c3"]
 resource_name = "Attacking_S"
@@ -70,6 +113,20 @@ tracks/0/keys = {
 "update": 1,
 "values": [Vector2i(0, 7), Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7), Vector2i(6, 7), Vector2i(7, 7), Vector2i(8, 7), Vector2i(9, 7)]
 }
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"deal_damage"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_5hq7y"]
 resource_name = "Attacking_SE"
@@ -84,6 +141,20 @@ tracks/0/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 1,
 "values": [Vector2i(0, 9), Vector2i(1, 9), Vector2i(2, 9), Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9), Vector2i(6, 9), Vector2i(7, 9), Vector2i(8, 9), Vector2i(9, 9)]
+}
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"deal_damage"
+}]
 }
 
 [sub_resource type="Animation" id="Animation_soc80"]
@@ -320,7 +391,9 @@ shape = SubResource("RectangleShape2D_8i2r0")
 
 [node name="UnitStateMachine" parent="." unique_id=1656282173 instance=ExtResource("5_m2gg0")]
 
-[node name="AnimationHandler" parent="UnitStateMachine" unique_id=1399599602 instance=ExtResource("6_uam2l")]
+[node name="AnimationController" parent="." unique_id=1308160602 instance=ExtResource("5_aew75")]
+
+[node name="AnimationHandler" parent="AnimationController" unique_id=323375205 instance=ExtResource("6_uam2l")]
 
 [node name="HealthComponent" parent="." unique_id=379910201 instance=ExtResource("7_eqebi")]
 z_index = 6

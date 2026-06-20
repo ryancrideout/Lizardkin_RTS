@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dh7ch5y7gvltv" path="res://src/units/Unit.gd" id="1_q6g0w"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="2_tcpql"]
 [ext_resource type="Resource" uid="uid://c7rpt4ka57vxb" path="res://resources/unit_data/lizardkin.tres" id="2_tnsxs"]
+[ext_resource type="PackedScene" uid="uid://b2dctrm4f4e3m" path="res://src/units/AnimationController.tscn" id="3_3rnj0"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="3_koxk3"]
 [ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="4_qeok4"]
 
@@ -45,7 +46,9 @@ shape = SubResource("RectangleShape2D_imqu3")
 
 [node name="UnitStateMachine" parent="." unique_id=45671854 instance=ExtResource("2_tcpql")]
 
-[node name="AnimationHandler" parent="UnitStateMachine" unique_id=1129704551 instance=ExtResource("4_qeok4")]
+[node name="AnimationController" parent="." unique_id=1308160602 instance=ExtResource("3_3rnj0")]
+
+[node name="AnimationHandler" parent="AnimationController" unique_id=1170010441 instance=ExtResource("4_qeok4")]
 
 [node name="HealthComponent" parent="." unique_id=752982875 instance=ExtResource("3_koxk3")]
 z_as_relative = false
@@ -89,6 +92,7 @@ collision_mask = 2
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=809184486]
 replication_config = SubResource("SceneReplicationConfig_sf030")
 
+[connection signal="animation_finished" from="AnimationPlayer" to="UnitStateMachine" method="_on_AnimationPlayer_animation_finished"]
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]
 [connection signal="timeout" from="MovementCommandTimer" to="UnitStateMachine" method="_on_MovementCommandTimer_timeout"]
 [connection signal="body_entered" from="VisionRange" to="." method="_on_VisionRange_body_entered"]

@@ -37,6 +37,7 @@ var load_state
 @onready var sprite = $Sprite2D
 @onready var animation_player = $AnimationPlayer
 @onready var state_machine = $UnitStateMachine
+@onready var animation_controller = $AnimationController
 @onready var health_component = $HealthComponent
 @onready var collision_shape = $CollisionShape2D
 @onready var navigation_agent = $NavigationAgent2D
@@ -57,6 +58,9 @@ func _ready() -> void:
 	previous_movement_target = position
 	
 	_initialize_stats()
+	
+	# Connect the Animation Controller to the State Machine.
+	state_machine.state_changed.connect(animation_controller._on_state_changed)
 
 func _initialize_stats():
 	movement_speed = stats.movement_speed
@@ -233,8 +237,8 @@ func attack_target_within_range() -> bool:
 	else:
 		return false
 
-# Checks if the unit is alive, and if not, kills them.
 func is_alive() -> bool:
+	# Checks if the unit is alive, and if not, kills them.
 	if health_component.value <= 0:
 		if not is_dying():
 			state_machine.set_dying_state.rpc()
@@ -261,3 +265,9 @@ func is_dying() -> bool:
 
 func set_last_attacker_team(enemy_player_team):
 	last_attacker_team = enemy_player_team
+
+func deal_damage() -> void:
+	# NOTE: Damage is dealt via Method Track in the AnimationPlayer.
+	if attack_target:
+		if attack_target.get_ref():
+			attack_target.get_ref().health_component.receive_damage.rpc(damage)
