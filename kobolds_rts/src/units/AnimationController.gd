@@ -15,7 +15,6 @@ func _on_state_changed(new_state, states) -> void:
 	match new_state:
 		states.idle:
 			parent.animation_player.play("Idle")
-			# animation_player.play("Idle")
 			
 		states.moving:
 			var direction_degree = animation_handler.determine_direction(parent.position, parent.movement_target)
