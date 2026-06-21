@@ -244,11 +244,6 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:
 		states.attacking:
 			if parent.attack_target.get_ref():
-				# Set the last attacker's team, if relevant.
-				if parent.unit_owner != null:
-					parent.attack_target.get_ref().set_last_attacker_team(parent.unit_owner.team)
-				else:
-					parent.attack_target.get_ref().set_last_attacker_team(null)
 				if parent.attack_target.get_ref().is_alive():
 					if parent.attack_target_within_range():
 						_set_state(states.attacking)
