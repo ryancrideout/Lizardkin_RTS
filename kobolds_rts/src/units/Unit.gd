@@ -270,4 +270,5 @@ func deal_damage() -> void:
 	# NOTE: Damage is dealt via Method Track in the AnimationPlayer.
 	if attack_target:
 		if attack_target.get_ref():
+			attack_target.get_ref().set_last_attacker_team(unit_owner.team if unit_owner else null)
 			attack_target.get_ref().health_component.receive_damage.rpc(damage)
