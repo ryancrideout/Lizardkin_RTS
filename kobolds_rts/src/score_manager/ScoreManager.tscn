@@ -1,13 +1,13 @@
-[gd_scene load_steps=2 format=3 uid="uid://cp1vokw3mbagp"]
+[gd_scene format=3 uid="uid://cp1vokw3mbagp"]
 
 [ext_resource type="Script" uid="uid://fgb2gfc2hyvo" path="res://src/score_manager/ScoreManager.gd" id="1_iyqj4"]
 
-[node name="ScoreManager" type="Control"]
+[node name="ScoreManager" type="Control" unique_id=1586964341]
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("1_iyqj4")
 
-[node name="ComboTimer" type="Timer" parent="."]
+[node name="ComboTimer" type="Timer" parent="." unique_id=1193961680]
 wait_time = 10.0
 one_shot = true
 
