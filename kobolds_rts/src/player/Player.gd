@@ -13,16 +13,18 @@ var starting_camera_position = null
 # Helper variables for Player actions
 var selected = []
 var weakref_selected = []
-var command_name_list = []
-var command_position_list = []
 var is_selecting = false
 var selection_start = Vector2.ZERO
 var selection_rectangle = RectangleShape2D.new()
+var previous_mouse_location = null
 
-# This could maybe be changed later, it really isn't a player variable.
+# Variables for commands
+var pending_command_type: Command.Type = Command.Type.NONE
+var shift_command_queue: Array = []
+var command_name_list = []
+var command_position_list = []
 var unit_command_modifier
 var command_issued
-var previous_mouse_location = null
 
 # Multiplayer variables
 @export var command_list = []
