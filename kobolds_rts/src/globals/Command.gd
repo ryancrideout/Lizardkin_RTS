@@ -13,7 +13,7 @@ var type: String
 var position: Vector2
 var timestamp: int
 
-func _init(p_type: String, p_position: Vector2 = Vector2.ZERO, p_timestamp: int = 0) -> void:
+func _init(p_type: String = "", p_position: Vector2 = Vector2.ZERO, p_timestamp: int = 0) -> void:
 	type = p_type
 	position = p_position
 	timestamp = p_timestamp
