@@ -25,6 +25,7 @@ var command_name_list = []
 var command_position_list = []
 var unit_command_modifier
 var command_issued
+# var command_issued: Command
 
 # Multiplayer variables
 @export var command_list = []
@@ -223,26 +224,46 @@ func _read_and_queue_command(event):
 	if event is InputEventKey:
 		match event.keycode:
 			KEY_A:
-				command_issued = ["attack_move", null, Time.get_ticks_msec()]
-				command_list.append(command_issued)
+				pending_command_type = Command.Type.ATTACK_MOVE
+				#command_issued = ["attack_move", null, Time.get_ticks_msec()]
+				#command_list.append(command_issued)
 			KEY_P:
-				command_issued = ["patrol", null, Time.get_ticks_msec()]
-				command_list.append(command_issued)
+				pending_command_type = Command.Type.PATROL
+				#command_issued = ["patrol", null, Time.get_ticks_msec()]
+				#command_list.append(command_issued)
 			KEY_H:
-				command_issued = ["hold", null, Time.get_ticks_msec()]
-				command_list.append(command_issued)
+				# Reset pending command type as "hold" applies immediately.
+				pending_command_type = Command.Type.NONE
+				command_issued = Command.new("HOLD", Vector2.ZERO, Time.get_ticks_msec())
+				# command_issued = ["hold", null, Time.get_ticks_msec()]
+				command_list.append(command_issued.to_dict())
 			KEY_S:
-				command_issued = ["stop", null, Time.get_ticks_msec()]
-				command_list.append(command_issued)
+				# Reset pending command type as "stop" applies immediately.
+				pending_command_type = Command.Type.NONE
+				command_issued = Command.new("STOP", Vector2.ZERO, Time.get_ticks_msec())
+				# command_issued = ["stop", null, Time.get_ticks_msec()]
+				command_list.append(command_issued.to_dict())
 	elif event is InputEventMouseButton:
 		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
-				command_issued = ["left_click", event_position, Time.get_ticks_msec()]
-				command_list.append(command_issued)
+				# If the pending command is NONE, then no action is needed.
+				if pending_command_type != Command.Type.NONE:
+					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+					command_list.append(command_issued.to_dict())
+				## Reset pending command type for future commands
+				#pending_command_type = Command.Type.NONE
+				##command_issued = ["left_click", event_position, Time.get_ticks_msec()]
+				#command_list.append(command_issued.to_dict())
 			MOUSE_BUTTON_RIGHT:
-				command_issued = ["right_click", event_position, Time.get_ticks_msec()]
-				command_list.append(command_issued)
+				command_issued = Command.new(
+					pending_command_type if not Command.Type.NONE else Command.Type.MOVE, 
+					event_position, 
+					Time.get_ticks_msec())
+				# Reset pending command type for future commands
+				pending_command_type = Command.Type.NONE
+				#command_issued = ["right_click", event_position, Time.get_ticks_msec()]
+				command_list.append(command_issued.to_dict())
 
 @rpc("any_peer", "call_local", "reliable")
 func issue_units_command(command_to_issue_array, position_modifier):
