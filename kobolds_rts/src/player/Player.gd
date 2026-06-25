@@ -234,13 +234,13 @@ func _read_and_queue_command(event):
 			KEY_H:
 				# Reset pending command type as "hold" applies immediately.
 				pending_command_type = Command.Type.NONE
-				command_issued = Command.new("HOLD", Vector2.ZERO, Time.get_ticks_msec())
+				command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
 				# command_issued = ["hold", null, Time.get_ticks_msec()]
 				command_list.append(command_issued.to_dict())
 			KEY_S:
 				# Reset pending command type as "stop" applies immediately.
 				pending_command_type = Command.Type.NONE
-				command_issued = Command.new("STOP", Vector2.ZERO, Time.get_ticks_msec())
+				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 				# command_issued = ["stop", null, Time.get_ticks_msec()]
 				command_list.append(command_issued.to_dict())
 	elif event is InputEventMouseButton:
