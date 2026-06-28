@@ -68,7 +68,9 @@ func _physics_process(_delta) -> void:
 		if selected.size() > 0:
 			position_modifier = Utility.flock_movement(selected, position_modifier)
 		
-		issue_units_command.rpc(command_to_issue, position_modifier)
+		# Depending on the command, feed certain parameters into the issue_units_command
+		# issue_units_command.rpc(command_to_issue, position_modifier, is_shift)
+		issue_units_command.rpc(command_to_issue.command, position_modifier, command_to_issue.is_shift)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
@@ -81,7 +83,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if pending_command_type != Command.Type.NONE:
 					var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-					command_list.append(command_issued.to_dict())
+					# command_list.append(command_issued.to_dict())
+					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 					## Reset pending command type for future commands
 					#pending_command_type = Command.Type.NONE
 				if pending_command_type == Command.Type.NONE:
@@ -245,12 +248,13 @@ func _queue_shift_command():
 	previous_mouse_location = null
 	select_draw.clear_canvas()
 	# command_issued = [command_name_list.duplicate(), command_position_list.duplicate(), Time.get_ticks_msec()]
-	command_issued = {
-		"commands": shift_command_queue,
-		"is_shift": true,
-		"timestamp": Time.get_ticks_msec()
-	}
+	#command_issued = {
+		#"command": shift_command_queue,
+		#"is_shift": true
+		## "timestamp": Time.get_ticks_msec()
+	#}
 	command_list.append(command_issued)
+	command_list.append({"command": shift_command_queue, "is_shift": true})
 	# Reset the command_name_list and command_position_list
 	command_name_list.clear()
 	command_position_list.clear()
@@ -271,13 +275,15 @@ func _read_and_queue_command(event):
 				pending_command_type = Command.Type.NONE
 				command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
 				# command_issued = ["hold", null, Time.get_ticks_msec()]
-				command_list.append(command_issued.to_dict())
+				# command_list.append(command_issued.to_dict())
+				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 			KEY_S:
 				# Reset pending command type as "stop" applies immediately.
 				pending_command_type = Command.Type.NONE
 				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 				# command_issued = ["stop", null, Time.get_ticks_msec()]
-				command_list.append(command_issued.to_dict())
+				# command_list.append(command_issued.to_dict())
+				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 	elif event is InputEventMouseButton:
 		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 		match event.button_index:
@@ -285,7 +291,8 @@ func _read_and_queue_command(event):
 				# If the pending command is NONE, then no action is needed.
 				if pending_command_type != Command.Type.NONE:
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-					command_list.append(command_issued.to_dict())
+					# command_list.append(command_issued.to_dict())
+					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 					## Not 100% sure if I should reset the command here.
 					#pending_command_type = Command.Type.NONE
 				##command_issued = ["left_click", event_position, Time.get_ticks_msec()]
@@ -298,39 +305,53 @@ func _read_and_queue_command(event):
 				# Reset pending command type for future commands
 				pending_command_type = Command.Type.NONE
 				#command_issued = ["right_click", event_position, Time.get_ticks_msec()]
-				command_list.append(command_issued.to_dict())
+				# command_list.append(command_issued.to_dict())
+				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 
 @rpc("any_peer", "call_local", "reliable")
-func issue_units_command(single_command, position_modifier):
+func issue_units_command(issued_command, position_modifier, is_shift_command: bool = false):
+	"""
+	Issues commands to the unit (via Unit State Machine), but adjusts the positions of the commands
+	if applicable. 
+	"""
+	print(is_shift_command)
+	# func issue_units_command(issued_command, position_modifier):
 	var unit_index = 0
 	for unit in selected:
-		# Issue command here.
-		# print(single_command) # { "type": 0, "position": (115.0, 156.0), "timestamp": 3405 }
-		# { "commands", "is_shift": true, "timestamp" }
-		var command_type = single_command.type
+		# Issue command here - differen logic for if we have a shift command or not.
+		# print(issued_command) # { "type": 0, "position": (115.0, 156.0), "timestamp": 3405 }
+		# This might not be needed?
+		# var command_type = issued_command.type
 		# Go through here and add the location modifier to every element in this list.
-		var command_position = single_command.position
-		var is_shift_command = false
-		if type_string(typeof(command_type)) == "Array":
-			is_shift_command = true
+		var command_position = issued_command.position
+		# var is_shift_command = false
+		# if type_string(typeof(command_type)) == "Array":
+		if is_shift_command:
 			# For every element in the array, add the offsets:
-			for single_position in command_position:
-				if single_position != null:
-					single_position += position_modifier[unit_index]
+			#for single_position in command_position:
+				#if single_position != null:
+					#single_position += position_modifier[unit_index]
+			for command in issued_command:
+				if command.position != null:
+					command.position += position_modifier[unit_index]
 			
 			# Make a copy of the lists so that units processing commands
 			# doesn't mess the commands for other units.
-			command_type = command_type.duplicate()
-			command_position = command_position.duplicate()
+			# ************************
+			## Unsure if we'll need these.
+			#command_type = command_type.duplicate()
+			#command_position = command_position.duplicate()
 			
 			# New shift command, clear out the old shift command.
 			if is_instance_valid(unit):
 				unit.state_machine.command_name_list.clear()
 				unit.state_machine.command_position_list.clear()
+		# Not a shift command, is a "regular command.
 		else:
 			if command_position != null:
 				command_position += position_modifier[unit_index]
 		if is_instance_valid(unit):
 			# print(command_type) # This is an number equating to the number
-			unit.state_machine.process_command(command_type, command_position, is_shift_command)
+			# unit.state_machine.process_command(command_type, command_position, is_shift_command)
+			unit.state_machine.process_command(issued_command, is_shift_command)
 		unit_index += 1

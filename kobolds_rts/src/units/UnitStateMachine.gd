@@ -9,7 +9,7 @@ var states = {}
 @onready var parent = get_parent()
 
 @export var current_command = []
-var command_name_list = []
+var command_type_list = []
 var command_position_list = []
 signal command_completed
 signal state_changed(new_state, states) 
@@ -46,74 +46,172 @@ func _physics_process(_delta: float) -> void:
 	if state != null:
 		_state_logic()
 		_get_transition()
-
-# I think we have a "process_command" function here that looks very similar
-# To the input command. 
-func process_command(command_name, command_position, is_shift_command):
-	# If NOT a shift command, clear the shift queue - 
-	if !is_shift_command:
-		command_name_list.clear()
-		command_position_list.clear()
-	# NOTE: command_position can be null
-	# Do we need to be selected to do commands?
-	# if parent.selected and state != states.dying:
+		
+func process_command(issued_command, is_shift_command: bool):
+	# # print(issued_command) # { "type": 0, "position": (115.0, 156.0), "timestamp": 3405 }
 	if state != states.dying:
-		current_command = [command_name, command_position]
+		# current_command is essentially issued_command
+		# current_command = [command_type, command_position]
 		# Essentially, if we're working with a shift command, perform the commands one by one.
-		if type_string(typeof(command_name)) == "Array":
-			command_name_list = command_name
-			command_position_list = command_position
+		if is_shift_command:
+			"""
+			May need more adjustments per the notes, but this should work... maybe
+			"""
+			# command_type_list = command_type
+			# command_position_list = command_position
 			# Handle our shift commands, keep going until they're completed.
-			while command_name_list.size() != 0:
-				var command_name_element = command_name_list.pop_front()
-				var command_position_element = command_position_list.pop_front()
-				process_command(command_name_element, command_position_element, true)
+			while issued_command.size() != 0:
+				var individual_command = issued_command.pop_front()
+				# var command_position_element = command_position_list.pop_front()
+				# process_command(command_type_element, command_position_element, true)
+				# We're processing the individual commands at once, so the individual commands
+				# as a whole aren't shift commands, they just sum up into one.
+				process_command(individual_command, false)
 				await Signal(self, "command_completed")
 		
 		# If we're not working with a shift command, proceed as normal.
 		else:
-			match command_name:
-				"attack_move":
-					command_modifier = CommandModifiers.ATTACK_MOVE
-				"patrol":
-					command_modifier = CommandModifiers.PATROL
-				"hold":
+			"""
+			enum Type {
+				NONE,
+				MOVE,
+				ATTACK_MOVE,
+				PATROL,
+				HOLD,
+				STOP
+			}
+			"""
+			# This all can become the _execute_command(command: Command) function
+			# For the "Commands.<command_type>, see _get_transition()
+			match issued_command.type:
+				Command.Type.MOVE:
+					command = Commands.MOVE
+					parent.set_movement_target(issued_command.position)
+					_set_state(states.moving)
+				Command.Type.ATTACK_MOVE:
+					command = Commands.ATTACK_MOVE
+					parent.set_movement_target(issued_command.position)
+					_set_state(states.moving)
+				Command.Type.PATROL:
+					command = Commands.PATROL
+					parent.set_movement_target(issued_command.position)
+					parent.set_previous_movement_target(parent.position)
+					_set_state(states.moving)
+				Command.Type.HOLD:
 					command = Commands.HOLD
 					_set_state(states.idle)
-				"stop":
+				Command.Type.STOP:
 					command = Commands.NONE
 					_set_state(states.idle)
-				"right_click":
-					parent.set_movement_target(command_position)
-					_set_state(states.moving)
-					match command_modifier:
-						CommandModifiers.NONE:
-							command = Commands.MOVE
-						CommandModifiers.ATTACK_MOVE:
-							command = Commands.ATTACK_MOVE
-						CommandModifiers.PATROL:
-							command = Commands.PATROL
-							parent.set_previous_movement_target(parent.position)
-					# Command has been issued, reset the command modifier
-					command_modifier = CommandModifiers.NONE
-				"left_click":
-					# This command should only fire off if they're in "attack move" state.
-					match command_modifier:
-						CommandModifiers.ATTACK_MOVE:
-							parent.set_movement_target(command_position)
-							_set_state(states.moving)
-							command = Commands.ATTACK_MOVE
-							# Command has been issued, reset the command modifier
-							command_modifier = CommandModifiers.AWAITING_COMMAND
-						CommandModifiers.PATROL:
-							parent.set_movement_target(command_position)
-							parent.set_previous_movement_target(parent.position)
-							_set_state(states.moving)
-							command = Commands.PATROL
-							# There could be an arugment to make this "AWAITING COMMAND"
-							command_modifier = CommandModifiers.NONE
-						_: # The "Default" case
-							command_modifier = CommandModifiers.NONE
+				#"attack_move":
+					#command_modifier = CommandModifiers.ATTACK_MOVE
+				#"patrol":
+					#command_modifier = CommandModifiers.PATROL
+				#"hold":
+					#command = Commands.HOLD
+					#_set_state(states.idle)
+				#"stop":
+					#command = Commands.NONE
+					#_set_state(states.idle)
+				#"right_click":
+					#parent.set_movement_target(issued_command.position)
+					#_set_state(states.moving)
+					#match command_modifier:
+						#CommandModifiers.NONE:
+							#command = Commands.MOVE
+						#CommandModifiers.ATTACK_MOVE:
+							#command = Commands.ATTACK_MOVE
+						#CommandModifiers.PATROL:
+							#command = Commands.PATROL
+							#parent.set_previous_movement_target(parent.position)
+					## Command has been issued, reset the command modifier
+					#command_modifier = CommandModifiers.NONE
+				#"left_click":
+					## This command should only fire off if they're in "attack move" state.
+					#match command_modifier:
+						#CommandModifiers.ATTACK_MOVE:
+							#parent.set_movement_target(issued_command.position)
+							#_set_state(states.moving)
+							#command = Commands.ATTACK_MOVE
+							## Command has been issued, reset the command modifier
+							#command_modifier = CommandModifiers.AWAITING_COMMAND
+						#CommandModifiers.PATROL:
+							#parent.set_movement_target(issued_command.position)
+							#parent.set_previous_movement_target(parent.position)
+							#_set_state(states.moving)
+							#command = Commands.PATROL
+							## There could be an arugment to make this "AWAITING COMMAND"
+							#command_modifier = CommandModifiers.NONE
+						#_: # The "Default" case
+							#command_modifier = CommandModifiers.NONE
+							
+## I think we have a "process_command" function here that looks very similar
+## To the input command. 
+#func process_command_old(command_type, command_position, is_shift_command):
+	## If NOT a shift command, clear the shift queue - 
+	#if !is_shift_command:
+		#command_type_list.clear()
+		#command_position_list.clear()
+	## NOTE: command_position can be null
+	## Do we need to be selected to do commands?
+	## if parent.selected and state != states.dying:
+	#if state != states.dying:
+		#current_command = [command_type, command_position]
+		## Essentially, if we're working with a shift command, perform the commands one by one.
+		#if type_string(typeof(command_type)) == "Array":
+			#command_type_list = command_type
+			#command_position_list = command_position
+			## Handle our shift commands, keep going until they're completed.
+			#while command_type_list.size() != 0:
+				#var command_type_element = command_type_list.pop_front()
+				#var command_position_element = command_position_list.pop_front()
+				#process_command(command_type_element, command_position_element, true)
+				#await Signal(self, "command_completed")
+		#
+		## If we're not working with a shift command, proceed as normal.
+		#else:
+			#match command_type:
+				#"attack_move":
+					#command_modifier = CommandModifiers.ATTACK_MOVE
+				#"patrol":
+					#command_modifier = CommandModifiers.PATROL
+				#"hold":
+					#command = Commands.HOLD
+					#_set_state(states.idle)
+				#"stop":
+					#command = Commands.NONE
+					#_set_state(states.idle)
+				#"right_click":
+					#parent.set_movement_target(command_position)
+					#_set_state(states.moving)
+					#match command_modifier:
+						#CommandModifiers.NONE:
+							#command = Commands.MOVE
+						#CommandModifiers.ATTACK_MOVE:
+							#command = Commands.ATTACK_MOVE
+						#CommandModifiers.PATROL:
+							#command = Commands.PATROL
+							#parent.set_previous_movement_target(parent.position)
+					## Command has been issued, reset the command modifier
+					#command_modifier = CommandModifiers.NONE
+				#"left_click":
+					## This command should only fire off if they're in "attack move" state.
+					#match command_modifier:
+						#CommandModifiers.ATTACK_MOVE:
+							#parent.set_movement_target(command_position)
+							#_set_state(states.moving)
+							#command = Commands.ATTACK_MOVE
+							## Command has been issued, reset the command modifier
+							#command_modifier = CommandModifiers.AWAITING_COMMAND
+						#CommandModifiers.PATROL:
+							#parent.set_movement_target(command_position)
+							#parent.set_previous_movement_target(parent.position)
+							#_set_state(states.moving)
+							#command = Commands.PATROL
+							## There could be an arugment to make this "AWAITING COMMAND"
+							#command_modifier = CommandModifiers.NONE
+						#_: # The "Default" case
+							#command_modifier = CommandModifiers.NONE
 
 func _state_logic():
 	match state:
@@ -229,7 +327,7 @@ func _on_MovementCommandTimer_timeout() -> void:
 			if abs(current_distance_to_target - parent.previous_distance_to_target) < parent.movement_threshold:
 				# If the array isn't empty, we're working with a shift command and want to move 
 				# onto the next command.
-				if command_name_list.size() != 0:
+				if command_type_list.size() != 0:
 					command_completed.emit()
 				# In this case, array is empty so we DON'T have a shift command, it's regular.
 				else:
