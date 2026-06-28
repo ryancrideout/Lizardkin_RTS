@@ -28,7 +28,7 @@ var command_issued
 # var command_issued: Command
 
 # Multiplayer variables
-@export var command_list = []
+@export var command_list: Array = []
 var command_to_issue
 
 @onready var select_draw = $SelectDraw
@@ -75,9 +75,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Left click functionality - select units if none selected.
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
+				#_deselect_all.rpc()
+				#_start_box_selection(event)
 				# Deselect everything before we issue a new move order.
-				_deselect_all.rpc()
-				_start_box_selection(event)
+				if pending_command_type != Command.Type.NONE:
+					var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
+					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+					command_list.append(command_issued.to_dict())
+					## Reset pending command type for future commands
+					#pending_command_type = Command.Type.NONE
+				if pending_command_type == Command.Type.NONE:
+					_deselect_all.rpc()
+					_start_box_selection(event)
 			elif is_selecting:
 				_finalize_box_selection(event)
 		
@@ -114,15 +123,18 @@ func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
 	for unit in weakref_selected:
 		if unit.get_ref():
-			# Only deselect units that don't have the "Attack Move" modifier.
-			unit_command_modifier = unit.get_ref().state_machine.command_modifier
-			# We're going to have to implement a "MOVE" command here as well.
-			if !(unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.ATTACK_MOVE
-				or unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.PATROL
-				or unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.AWAITING_COMMAND):
-				unit.get_ref().deselect()
-				selected.erase(unit.get_ref())
-				weakref_selected.erase(unit.get_ref())
+			unit.get_ref().deselect()
+			selected.erase(unit.get_ref())
+			weakref_selected.erase(unit.get_ref())
+			## Only deselect units that don't have the "Attack Move" modifier.
+			#unit_command_modifier = unit.get_ref().state_machine.command_modifier
+			## We're going to have to implement a "MOVE" command here as well.
+			#if !(unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.ATTACK_MOVE
+				#or unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.PATROL
+				#or unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.AWAITING_COMMAND):
+				#unit.get_ref().deselect()
+				#selected.erase(unit.get_ref())
+				#weakref_selected.erase(unit.get_ref())
 
 func get_movement_group():
 	return weakref_selected
@@ -178,20 +190,28 @@ func _read_shift_command(event):
 	if event is InputEventKey:
 		match event.keycode:
 			KEY_A:
-				command_name_list.append("attack_move")
-				command_position_list.append(null)
+				pending_command_type = Command.Type.ATTACK_MOVE
+				#command_name_list.append("attack_move")
+				#command_position_list.append(null)
 			KEY_P:
-				command_name_list.append("patrol")
-				command_position_list.append(null)
+				pending_command_type = Command.Type.PATROL
+				#command_name_list.append("patrol")
+				#command_position_list.append(null)
 			KEY_H:
-				command_name_list.append("hold")
-				command_position_list.append(null)
+				pending_command_type = Command.Type.NONE
+				command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+				shift_command_queue.append(command_issued.to_dict())
+				#command_name_list.append("hold")
+				#command_position_list.append(null)
 			KEY_S:
-				command_name_list.append("stop")
-				command_position_list.append(null)
+				pending_command_type = Command.Type.NONE
+				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+				shift_command_queue.append(command_issued.to_dict())
+				#command_name_list.append("stop")
+				#command_position_list.append(null)
 	elif event is InputEventMouseButton:
 		# If we're working with shift commands, we draw lines from the units to where the commands
-		# are going.
+		# are going. TODO: Put this in a separate function at some point.
 		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 		if previous_mouse_location == null:
 			for unit in selected:
@@ -202,19 +222,34 @@ func _read_shift_command(event):
 			select_draw.draw_shift_lines()
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
-				command_name_list.append("left_click")
-				command_position_list.append(event_position)
+				if pending_command_type != Command.Type.NONE:
+					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+					shift_command_queue.append(command_issued.to_dict())
+				#command_name_list.append("left_click")
+				#command_position_list.append(event_position)
 				previous_mouse_location = event_position
 			MOUSE_BUTTON_RIGHT:
-				command_name_list.append("right_click")
-				command_position_list.append(event_position)
+				command_issued = Command.new(
+					pending_command_type if not Command.Type.NONE else Command.Type.MOVE, 
+					event_position, 
+					Time.get_ticks_msec())
+				# Reset pending command type for future commands
+				pending_command_type = Command.Type.NONE
+				shift_command_queue.append(command_issued.to_dict())
+				#command_name_list.append("right_click")
+				#command_position_list.append(event_position)
 				previous_mouse_location = event_position
 
 func _queue_shift_command():
 	# Clear the canvas of the shift lines, and clean up previous variables.
 	previous_mouse_location = null
 	select_draw.clear_canvas()
-	command_issued = [command_name_list.duplicate(), command_position_list.duplicate(), Time.get_ticks_msec()]
+	# command_issued = [command_name_list.duplicate(), command_position_list.duplicate(), Time.get_ticks_msec()]
+	command_issued = {
+		"commands": shift_command_queue,
+		"is_shift": true,
+		"timestamp": Time.get_ticks_msec()
+	}
 	command_list.append(command_issued)
 	# Reset the command_name_list and command_position_list
 	command_name_list.clear()
@@ -251,8 +286,8 @@ func _read_and_queue_command(event):
 				if pending_command_type != Command.Type.NONE:
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 					command_list.append(command_issued.to_dict())
-				## Reset pending command type for future commands
-				#pending_command_type = Command.Type.NONE
+					## Not 100% sure if I should reset the command here.
+					#pending_command_type = Command.Type.NONE
 				##command_issued = ["left_click", event_position, Time.get_ticks_msec()]
 				#command_list.append(command_issued.to_dict())
 			MOUSE_BUTTON_RIGHT:
@@ -266,15 +301,17 @@ func _read_and_queue_command(event):
 				command_list.append(command_issued.to_dict())
 
 @rpc("any_peer", "call_local", "reliable")
-func issue_units_command(command_to_issue_array, position_modifier):
+func issue_units_command(single_command, position_modifier):
 	var unit_index = 0
 	for unit in selected:
 		# Issue command here.
-		var command_name = command_to_issue_array[0]
+		# print(single_command) # { "type": 0, "position": (115.0, 156.0), "timestamp": 3405 }
+		# { "commands", "is_shift": true, "timestamp" }
+		var command_type = single_command.type
 		# Go through here and add the location modifier to every element in this list.
-		var command_position = command_to_issue_array[1]
+		var command_position = single_command.position
 		var is_shift_command = false
-		if type_string(typeof(command_name)) == "Array":
+		if type_string(typeof(command_type)) == "Array":
 			is_shift_command = true
 			# For every element in the array, add the offsets:
 			for single_position in command_position:
@@ -283,7 +320,7 @@ func issue_units_command(command_to_issue_array, position_modifier):
 			
 			# Make a copy of the lists so that units processing commands
 			# doesn't mess the commands for other units.
-			command_name = command_name.duplicate()
+			command_type = command_type.duplicate()
 			command_position = command_position.duplicate()
 			
 			# New shift command, clear out the old shift command.
@@ -294,5 +331,6 @@ func issue_units_command(command_to_issue_array, position_modifier):
 			if command_position != null:
 				command_position += position_modifier[unit_index]
 		if is_instance_valid(unit):
-			unit.state_machine.process_command(command_name, command_position, is_shift_command)
+			# print(command_type) # This is an number equating to the number
+			unit.state_machine.process_command(command_type, command_position, is_shift_command)
 		unit_index += 1
