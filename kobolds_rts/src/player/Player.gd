@@ -298,10 +298,13 @@ func _read_and_queue_command(event):
 				##command_issued = ["left_click", event_position, Time.get_ticks_msec()]
 				#command_list.append(command_issued.to_dict())
 			MOUSE_BUTTON_RIGHT:
-				command_issued = Command.new(
-					pending_command_type if not Command.Type.NONE else Command.Type.MOVE, 
-					event_position, 
-					Time.get_ticks_msec())
+				# If we don't have a pending_command_type, make it a move command.
+				if pending_command_type == Command.Type.NONE:
+					pending_command_type = Command.Type.MOVE
+				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+				# print(Command.Type.MOVE) # This is one
+				#print(pending_command_type)
+				#print(command_issued.to_dict())
 				# Reset pending command type for future commands
 				pending_command_type = Command.Type.NONE
 				#command_issued = ["right_click", event_position, Time.get_ticks_msec()]
@@ -314,7 +317,6 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 	Issues commands to the unit (via Unit State Machine), but adjusts the positions of the commands
 	if applicable. 
 	"""
-	print(is_shift_command)
 	# func issue_units_command(issued_command, position_modifier):
 	var unit_index = 0
 	for unit in selected:
