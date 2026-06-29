@@ -232,10 +232,13 @@ func _read_shift_command(event):
 				#command_position_list.append(event_position)
 				previous_mouse_location = event_position
 			MOUSE_BUTTON_RIGHT:
-				command_issued = Command.new(
-					pending_command_type if not Command.Type.NONE else Command.Type.MOVE, 
-					event_position, 
-					Time.get_ticks_msec())
+				if pending_command_type == Command.Type.NONE:
+					pending_command_type = Command.Type.MOVE
+				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+				#command_issued = Command.new(
+					#pending_command_type if not Command.Type.NONE else Command.Type.MOVE, 
+					#event_position, 
+					#Time.get_ticks_msec())
 				# Reset pending command type for future commands
 				pending_command_type = Command.Type.NONE
 				shift_command_queue.append(command_issued.to_dict())
@@ -253,7 +256,7 @@ func _queue_shift_command():
 		#"is_shift": true
 		## "timestamp": Time.get_ticks_msec()
 	#}
-	command_list.append(command_issued)
+	# command_list.append(command_issued)
 	command_list.append({"command": shift_command_queue, "is_shift": true})
 	# Reset the command_name_list and command_position_list
 	command_name_list.clear()
@@ -325,7 +328,7 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 		# This might not be needed?
 		# var command_type = issued_command.type
 		# Go through here and add the location modifier to every element in this list.
-		var command_position = issued_command.position
+		# var command_position = issued_command.position
 		# var is_shift_command = false
 		# if type_string(typeof(command_type)) == "Array":
 		if is_shift_command:
@@ -345,13 +348,13 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 			#command_position = command_position.duplicate()
 			
 			# New shift command, clear out the old shift command.
-			if is_instance_valid(unit):
-				unit.state_machine.command_name_list.clear()
-				unit.state_machine.command_position_list.clear()
+			#if is_instance_valid(unit):
+				#unit.state_machine.command_type_list.clear()
+				#unit.state_machine.command_position_list.clear()
 		# Not a shift command, is a "regular command.
 		else:
-			if command_position != null:
-				command_position += position_modifier[unit_index]
+			if issued_command.position != null:
+				issued_command.position += position_modifier[unit_index]
 		if is_instance_valid(unit):
 			# print(command_type) # This is an number equating to the number
 			# unit.state_machine.process_command(command_type, command_position, is_shift_command)

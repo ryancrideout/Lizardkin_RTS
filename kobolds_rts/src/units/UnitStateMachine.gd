@@ -71,16 +71,6 @@ func process_command(issued_command, is_shift_command: bool):
 		
 		# If we're not working with a shift command, proceed as normal.
 		else:
-			"""
-			enum Type {
-				NONE,
-				MOVE,
-				ATTACK_MOVE,
-				PATROL,
-				HOLD,
-				STOP
-			}
-			"""
 			# This all can become the _execute_command(command: Command) function
 			# For the "Commands.<command_type>, see _get_transition()
 			match issued_command.type:
@@ -103,47 +93,7 @@ func process_command(issued_command, is_shift_command: bool):
 				Command.Type.STOP:
 					command = Commands.NONE
 					_set_state(states.idle)
-				#"attack_move":
-					#command_modifier = CommandModifiers.ATTACK_MOVE
-				#"patrol":
-					#command_modifier = CommandModifiers.PATROL
-				#"hold":
-					#command = Commands.HOLD
-					#_set_state(states.idle)
-				#"stop":
-					#command = Commands.NONE
-					#_set_state(states.idle)
-				#"right_click":
-					#parent.set_movement_target(issued_command.position)
-					#_set_state(states.moving)
-					#match command_modifier:
-						#CommandModifiers.NONE:
-							#command = Commands.MOVE
-						#CommandModifiers.ATTACK_MOVE:
-							#command = Commands.ATTACK_MOVE
-						#CommandModifiers.PATROL:
-							#command = Commands.PATROL
-							#parent.set_previous_movement_target(parent.position)
-					## Command has been issued, reset the command modifier
-					#command_modifier = CommandModifiers.NONE
-				#"left_click":
-					## This command should only fire off if they're in "attack move" state.
-					#match command_modifier:
-						#CommandModifiers.ATTACK_MOVE:
-							#parent.set_movement_target(issued_command.position)
-							#_set_state(states.moving)
-							#command = Commands.ATTACK_MOVE
-							## Command has been issued, reset the command modifier
-							#command_modifier = CommandModifiers.AWAITING_COMMAND
-						#CommandModifiers.PATROL:
-							#parent.set_movement_target(issued_command.position)
-							#parent.set_previous_movement_target(parent.position)
-							#_set_state(states.moving)
-							#command = Commands.PATROL
-							## There could be an arugment to make this "AWAITING COMMAND"
-							#command_modifier = CommandModifiers.NONE
-						#_: # The "Default" case
-							#command_modifier = CommandModifiers.NONE
+
 							
 ## I think we have a "process_command" function here that looks very similar
 ## To the input command. 
@@ -353,6 +303,6 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 				_set_state(states.idle)
 		states.dying:
 			parent.queue_free()
-			# Set the parent object to be null as it can still techncially exist after a
+			# Set the parent object to be null as it can still techncially exist after a 
 			# queue_free call.
 			parent = null
