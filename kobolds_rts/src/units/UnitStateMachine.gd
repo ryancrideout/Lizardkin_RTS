@@ -11,6 +11,7 @@ var states = {}
 @export var current_command = []
 var command_type_list = []
 var command_position_list = []
+var command_queue: Array = []
 signal command_completed
 signal state_changed(new_state, states) 
 
@@ -41,38 +42,41 @@ func _ready():
 		call_deferred("_set_state", get_parent().load_state)
 	else:
 		call_deferred("_set_state", states.idle)
+	command_completed.connect(_on_command_completed)
 
 func _physics_process(_delta: float) -> void:
 	if state != null:
 		_state_logic()
 		_get_transition()
 		
-func process_command(issued_command, is_shift_command: bool):
-	# # print(issued_command) # { "type": 0, "position": (115.0, 156.0), "timestamp": 3405 }
+func process_command(issued_command, is_shift_command: bool, processing_shift_command: bool = false):
 	if state != states.dying:
-		# current_command is essentially issued_command
-		# current_command = [command_type, command_position]
 		# Essentially, if we're working with a shift command, perform the commands one by one.
 		if is_shift_command:
 			"""
-			May need more adjustments per the notes, but this should work... maybe
+			Maybe put the issued command into the command_queue.
 			"""
-			# command_type_list = command_type
-			# command_position_list = command_position
 			# Handle our shift commands, keep going until they're completed.
-			while issued_command.size() != 0:
-				var individual_command = issued_command.pop_front()
-				# var command_position_element = command_position_list.pop_front()
-				# process_command(command_type_element, command_position_element, true)
+			if not processing_shift_command:
+				# print(issued_command) # This is absolutely stuff.
+				command_queue = issued_command
+				# print(command_queue) # This is stuff as well
+			while command_queue.size() != 0:
+				var individual_command = command_queue.pop_front()
 				# We're processing the individual commands at once, so the individual commands
 				# as a whole aren't shift commands, they just sum up into one.
-				process_command(individual_command, false)
+				# print(individual_command) # This fires off all of the commands at once.
+				process_command(individual_command, true, true)
 				await Signal(self, "command_completed")
+			#elif processing_shift_command:
+				#process_command(issued_command, true, true)
 		
 		# If we're not working with a shift command, proceed as normal.
 		else:
 			# This all can become the _execute_command(command: Command) function
 			# For the "Commands.<command_type>, see _get_transition()
+			# Clear the command queue so that NEW commands overwrite processing shift commands.
+			# command_queue.clear()
 			match issued_command.type:
 				Command.Type.MOVE:
 					command = Commands.MOVE
@@ -162,6 +166,12 @@ func process_command(issued_command, is_shift_command: bool):
 							#command_modifier = CommandModifiers.NONE
 						#_: # The "Default" case
 							#command_modifier = CommandModifiers.NONE
+
+func _on_command_completed():
+	if state == states.dying:
+		command_queue.clear()
+	if command_queue.size() > 0:
+		print("SHORYUKEN!!") # Okay this works
 
 func _state_logic():
 	match state:
