@@ -8,7 +8,7 @@ Control groups and Fog of War design should not begin until items 8–10 are com
 
 ## Status check — cross-referenced against current code
 
-Went through every item against the current codebase. Most of the drift here has nothing to do with the Command Class refactor specifically — it turns out **seven of these items were already fixed** independently at some point (none of the files involved are touched by `command_class_refactor`, so this happened on other work). Marked each below; only items 3 and 11 needed an actual content correction.
+Went through every item against the current codebase. Most of the drift here has nothing to do with the Command Class refactor specifically — it turns out **seven of these items were already fixed** independently at some point (none of the files involved are touched by `command_class_refactor`, so this happened on other work). Marked each below. Items 3, 8, and 11 needed actual content corrections — item 3 turned out not to be a bug at all (per author: intentional, single-directional sprite sheet with horizontal flipping — see the retraction on item 3).
 
 **Already fixed — confirmed in current code, no action needed:**
 
@@ -24,7 +24,9 @@ Went through every item against the current codebase. Most of the drift here has
 
 **Still open, confirmed unfixed, no correction needed to the doc's description:** items 4, 5, 9, 10, 12, 13, 15, 19.
 
-**Needed an actual correction — see inline notes below:** items 3, 8, 11, and the refactor docs table.
+**Retracted — not actually a bug:** item 3 (see inline note; intentional sprite-flip design, not a missing-animation gap).
+
+**Needed an actual correction — see inline notes below:** items 8, 11, and the refactor docs table.
 
 ## Context
 
@@ -57,12 +59,11 @@ See: `refactor_animation_controller.md` — covers this alongside item 1.
 
 ---
 
-### 3. Fix `AnimationHandler` direction calculator
-**Problem:** `play_directional_animation()` maps SW angles (112.5°–157.5°) to `_SE` and W (157.5°–180°) to `_E`. No SW, NW, or W cases exist. Phase 5 is explicitly adding these directional sprites — this is blocking work.
+### 3. ~~Fix `AnimationHandler` direction calculator~~ — not a bug, by design
 
-**Fix:** Complete the direction mapping to cover the full 360°. Move `determine_direction()` to a shared `MathHelper` utility while here — Fog of War vision cones in Phase 6 will need the same calculation.
+**Correction (per author):** this item is retracted. The original "Problem" framing assumed SW/NW/W were supposed to be distinct animations that got missed. They're not — the sprite sheets only have East-facing animations (E, SE, S, N, NE — five directions), and `AnimationController.gd` flips the sprite horizontally (`flip_h = true` whenever `abs(direction_degree) > 90`, i.e. anything with a westward component) to mirror them for the W/SW/NW cases. So `play_directional_animation()` mapping 112.5°–157.5° to `_SE` and 157.5°–180° to `_E` is intentional: it's deliberately reusing the SE/E animation and letting the flip produce the mirrored SW/W look. Fewer sprites to draw and maintain. No fix needed here, and item 13 (Fog of War) — which was gated on this item being "complete" — is fine to treat as unblocked on this front (the `determine_direction()` calculation itself works correctly either way; nothing about the flip-based approach affects reusing it for vision cones).
 
-**Confirmed still broken** — `AnimationHandler.gd`'s `play_directional_animation()` still maps the 112.5°–157.5° range to `_SE` and 157.5°–180° to `_E` (and the mirrored NW/W cases on the negative side), exactly as described. **Correction:** the "covered in Step 3" pointer is a dead end — `refactor_animation_controller.md`'s actual Step 3 is about creating `LizardkinAnimationController.gd` and wiring the new controller; it never touches this mapping bug. No doc currently owns the real fix for this item. It's self-contained to `AnimationHandler.gd` and small enough to just fix directly whenever you're next touching sprite direction logic — doesn't need its own refactor doc, just don't expect Step 3 of that other doc to have handled it.
+Minor, non-blocking thing noticed while confirming this: the flip threshold (`abs(direction_degree) > 90`) doesn't line up exactly with the `_S` and `_N` mapping ranges (67.5°–112.5° and their negative mirrors) — a chunk of that range (90°–112.5° and the mirrored 90° to -112.5°) falls on the flip side even though it's mapped to `_S`/`_N`, so a unit walking at, say, 100° would play the South animation flipped. Probably invisible for a front-facing walk cycle, but if it ever looks like a stray horizontal pop while a unit walks close to due south/north, that boundary mismatch is why. Not raising this as an action item — just flagging in case it's ever visible and puzzling.
 
 ---
 
@@ -289,7 +290,7 @@ Not action items now — worth keeping in mind as the project grows.
 
 | File | Covers |
 |------|--------|
-| `refactor_animation_controller.md` | Items 1, 2, 3 — animation decoupling, method tracks, direction fix. **Items 1 and 2 are done** (implementation diverged from the plan in a few ways — no Lizardkin/base-class split, and one live crash-risk null guard never got added; see that doc's status update). **Item 3 (direction mapping) is not covered by this doc at all** — see the correction on item 3 above. |
+| `refactor_animation_controller.md` | Items 1, 2, 3 — animation decoupling, method tracks, direction fix. **Items 1 and 2 are done** (implementation diverged from the plan in a few ways — no Lizardkin/base-class split, and one live crash-risk null guard never got added; see that doc's status update). **Item 3 is retracted, not a bug** — intentional sprite-flip design; this doc's Step 3 was never about that item anyway. |
 | `refactor_unit_state_machine.md` | Item 4 (Steps 1–5) and Item 9 (Steps 6–8) — null guards, elif, State enum. Not started; also picked up two new call sites in `AnimationController.gd` since that file didn't exist when this doc was written. |
 | `refactor_command_class.md` | Item 8 — typed Command class, queue-based shift commands, CommandModifiers removal. In progress, steps 1–8 done with bugs — see `command_refactor_progress_review.md`. |
 | `command_refactor_progress_review.md` | Bug analysis and fix order for the in-progress Command Class refactor — shift commands not executing, duplicate command registration, and related findings. Not a plan doc like the others; a review of what's actually on the branch right now. |
