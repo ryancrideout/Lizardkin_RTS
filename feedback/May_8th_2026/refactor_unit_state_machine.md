@@ -94,6 +94,7 @@ The full list of call sites to update:
 - `_state_logic()` states.engaging (line 122)
 - `Unit.attack_target_within_range()` (line 235)
 - `_on_AnimationPlayer_animation_finished` states.attacking (line 242–253) — already partially guarded via `if parent.attack_target.get_ref():` but should use the helper for consistency
+- `AnimationController.gd` states.engaging (line 28) and states.attacking (line 36) — unguarded `parent.attack_target.get_ref().position`, added by the since-completed Animation Controller refactor (didn't exist when this list was first written). See `refactor_animation_controller.md` status update #4 for detail — this one's a live crash risk, not just cleanup.
 
 Also note: `Unit.is_dying()` at line 263–264 currently reads:
 ```gdscript

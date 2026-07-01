@@ -1,8 +1,41 @@
 # Refactor: Animation Controller
 
-**Status:** Not started  
+**Status:** Implemented — architecture diverged from the plan below in a few ways; see the status update immediately following. Author's call: current state is good enough for now, revisit the extensibility gap when Black Knight actually gets built.
 **Phase:** Do before Phase 5  
 **Relates to:** `general_feedback.md` items 1 and 2
+
+---
+
+## Status update (cross-refactor review)
+
+This has been implemented, but not quite as designed. Rechecked against the actual `AnimationController.gd`, `AnimationHandler.gd`, and `Unit.gd`. Most of the plan landed; a few things didn't, and one is a live crash risk worth knowing about even if the rest is fine as-is.
+
+**What matches the plan:**
+- `AnimationHandler` is a child of `AnimationController`, not `UnitStateMachine` — done.
+- `_update_sprite()` is gone from `UnitStateMachine.gd`, along with the `animation_player`/`sprite`/`$AnimationHandler` references — done.
+- `_on_AnimationPlayer_animation_finished`'s `attacking` case now calls `_set_state(states.attacking)` to re-enter the state and let the controller re-trigger the animation, instead of calling `animation_handler.play_directional_animation()` directly — done, matches Step 6 exactly.
+- The method-track change landed too: `Unit.gd` has `deal_damage()` (with a comment noting it's called from a method track in the `AnimationPlayer`), and the damage/attacker-team code is gone from `_on_AnimationPlayer_animation_finished`. Minor note: its null-safety is two checks (`if attack_target: if attack_target.get_ref():`) rather than the doc's suggested three including an explicit `is_instance_valid()` — functionally equivalent, since a freed object's `WeakRef.get_ref()` already returns null in Godot, so nothing to fix here.
+
+**What diverged from the plan:**
+
+1. **No base-class/subclass split.** There's no `LizardkinAnimationController.gd` — the Lizardkin-specific match logic (animation names, sprite flip, `determine_direction()` calls) lives directly in `AnimationController.gd` itself, which is a single concrete class rather than a base class meant to be subclassed. Functionally this is fine with one unit type, which is exactly the situation today. But it means the doc's actual stated motivation — "add the Black Knight without touching this file" — isn't achievable yet with the current structure. Adding a second unit type today would mean either duplicating `AnimationController.gd` wholesale (the exact disaster scenario this refactor's "Why This Refactor Exists" section was written to avoid) or introducing the override point at that time. Not urgent since Black Knight isn't built yet — just flagging that the extensibility goal is deferred, not delivered, and Step 7's smoke test (confirming a second unit type works without touching the state machine) hasn't been run because there's nothing to run it against.
+
+2. **Signal signature differs from spec.** The doc's Step 1 specifies `signal state_changed(new_state)` (one argument). The actual signal, still on `UnitStateMachine.gd`, is `signal state_changed(new_state, states)` (two arguments) — it passes the runtime `states` dictionary along so `AnimationController._on_state_changed(new_state, states)` can match against `states.idle`, `states.moving`, etc. by dictionary lookup. This is a direct consequence of `refactor_unit_state_machine.md`'s Issue 4 (replacing that dictionary with `enum State`) not having happened yet — that doc has been updated to flag that its enum change will need to touch this file too when it lands (drop the second signal argument, swap every `states.xxx` case for `State.XXX`). Nothing to do here now; just noting the two docs are already in sync on this pending follow-up.
+
+3. **Connection site differs from spec.** Step 2 and "Common Mistakes to Avoid" #1 both say the `state_changed` connection should happen in `AnimationController._ready()`. It actually happens in `Unit._ready()` (`Unit.gd:63`: `state_machine.state_changed.connect(animation_controller._on_state_changed)`), and `AnimationController.gd` has no `_ready()` of its own at all. Checked whether this causes the null-reference risk the doc warned about: it doesn't, because Godot readies children before parents, so by the time `Unit._ready()` runs, both `state_machine` and `animation_controller` are already ready. It's a minor deviation from the "self-contained controller" intent (Unit.gd has to know to wire this up rather than the controller wiring itself), but not a bug.
+
+4. **Live crash risk — not a doc-staleness issue, an actual bug.** Step 3 and "Common Mistakes to Avoid" #4 both explicitly call out: *"in `states.engaging` and `states.attacking`, you are accessing `unit.attack_target.get_ref()`. Always null-check this... fall back to playing the idle animation rather than crashing."* This guard was never added. Current code, `AnimationController.gd:28` and `:36`:
+
+   ```gdscript
+   states.engaging:
+       var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+   states.attacking:
+       var direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+   ```
+
+   No check that `attack_target` is non-null or that `.get_ref()` returned a live object before dereferencing `.position`. If a unit's `attack_target` dies or gets freed on the same frame the state transitions into `engaging`/`attacking` (or between the state transition and the animation update), this crashes. This is the exact same class of bug `refactor_unit_state_machine.md`'s Issue 1 catalogs for `UnitStateMachine.gd` and `Unit.gd` — it just has two more instances here that neither doc's call-site list currently includes (that doc predates this file existing). Cheap fix once `has_valid_attack_target()` exists on `Unit.gd` per that doc: guard both cases and fall back to idle, e.g. `if not parent.has_valid_attack_target(): return` (or play `"Idle"` explicitly) before computing `direction_degree`. Worth doing regardless of what happens with the rest of this refactor — it's a one-line-per-site guard, not an architecture change.
+
+5. **Minor: dead variable.** `var previous_state = null` (`AnimationController.gd:5`) is declared but never read or written anywhere in the file — looks like a leftover from mirroring `UnitStateMachine`'s pattern. Harmless, safe to delete whenever you're next in this file.
 
 ---
 
@@ -347,15 +380,16 @@ if not is_instance_valid(attack_target.get_ref()): return
 
 ## Definition of Done
 
-- [ ] `state_changed(new_state)` signal exists on `UnitStateMachine` and fires on every state transition
-- [ ] `_update_sprite()` is deleted from `UnitStateMachine.gd`
-- [ ] `UnitStateMachine` has no references to `animation_player`, `sprite`, or animation name strings
-- [ ] `AnimationController.gd` exists as a base class
-- [ ] `LizardkinAnimationController.gd` exists and handles all five states correctly
-- [ ] `AnimationHandler` is a child of `AnimationController`, not `UnitStateMachine`
-- [ ] Lizardkin animates correctly in all states: idle, moving (all directions), engaging, attacking, dying
-- [ ] `deal_damage()` method exists on `Unit.gd`
-- [ ] Attack animations have a method track calling `deal_damage()` at the active frame
-- [ ] Damage-dealing code is removed from `_on_AnimationPlayer_animation_finished`
-- [ ] Black Knight stub (`BlackKnightAnimationController`) works without modifying `UnitStateMachine`
-- [ ] Save/load still works (units restore their correct animation state after loading)
+- [x] `state_changed` signal exists on `UnitStateMachine` and fires on every state transition — shipped as `state_changed(new_state, states)`, two args instead of the spec'd one (see status update #2)
+- [x] `_update_sprite()` is deleted from `UnitStateMachine.gd`
+- [x] `UnitStateMachine` has no references to `animation_player`, `sprite`, or animation name strings
+- [x] `AnimationController.gd` exists — but as a single concrete class, not a base class meant for subclassing (see status update #1)
+- [ ] `LizardkinAnimationController.gd` exists and handles all five states correctly — doesn't exist; its logic lives directly in `AnimationController.gd` instead
+- [x] `AnimationHandler` is a child of `AnimationController`, not `UnitStateMachine`
+- [x] Lizardkin animates correctly in all states: idle, moving (all directions), engaging, attacking, dying
+- [x] `deal_damage()` method exists on `Unit.gd`
+- [x] Attack animations have a method track calling `deal_damage()` at the active frame
+- [x] Damage-dealing code is removed from `_on_AnimationPlayer_animation_finished`
+- [ ] Black Knight stub (`BlackKnightAnimationController`) works without modifying `UnitStateMachine` — not attempted; per status update #1, the current single-class structure would need the base/subclass split introduced first
+- [ ] Save/load still works (units restore their correct animation state after loading) — not verified in this pass; save/load is separately known-broken right now from the Command Class refactor (see `command_refactor_progress_review.md`), so this can't be meaningfully tested until that's fixed
+- [ ] **(new)** `AnimationController.gd`'s `states.engaging`/`states.attacking` cases guard `attack_target.get_ref()` before dereferencing — currently unguarded, live crash risk (status update #4)

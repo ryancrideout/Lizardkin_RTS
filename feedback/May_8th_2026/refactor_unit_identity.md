@@ -4,6 +4,14 @@ Covers item 10 in `general_feedback.md`.
 
 ---
 
+## Status check against the Command Class refactor
+
+Good instinct to ask, but this one barely moves. Every file this doc touches — `Unit.gd`, `SaveLoadManager.gd`, `BaseMap.gd` — is untouched by `command_class_refactor` (that branch only changed `Command.gd`, `Player.gd`, and `UnitStateMachine.gd`). All of this doc's citations in those three files still point at the exact right lines.
+
+The one thing that did drift: `Player.gd` grew substantially from the command work (new command-related fields and rewritten input methods), which pushed `_execute_box_selection()` — and the `valid_commanders.has(player_id)` check this doc rewrites in Step 3 — down from line 243 to **line 182**. Fixed both citations below. Nothing else in this doc needed to change; it's fully independent of the command refactor otherwise.
+
+---
+
 ## The Problem
 
 A unit currently carries **four parallel systems** that all answer the same question: "who owns this unit?"
@@ -64,7 +72,7 @@ Remove `unit_color` from `Unit.load_data()` and from `SaveLoadManager` serializa
 
 ### Step 3: Replace `valid_commanders` with a derived check
 
-Currently `Player.gd:243`:
+Currently `Player.gd:182`:
 ```
 if area.collider.get_parent().valid_commanders.has(player_id)
 ```
@@ -138,7 +146,7 @@ This is easy to miss if you only edit the scripts. The scene files need a pass t
 
 - [ ] `unit_owner_id` renamed to `player_id` on `Unit.gd` and all references updated
 - [ ] `unit_color` field removed from `Unit.gd`; `_set_color()` replaced by `_apply_color_from_owner()` called from `set_unit_owner()`
-- [ ] `valid_commanders` field removed from `Unit.gd`; `Player.gd:243` updated to `unit.player_id == player_id`
+- [ ] `valid_commanders` field removed from `Unit.gd`; `Player.gd:182` updated to `unit.player_id == player_id`
 - [ ] `Unit.load_data()` updated — three identity fields collapse to one
 - [ ] `SaveLoadManager` serialization updated — `unit_owner_id`, `unit_color`, `valid_commanders` keys removed, `player_id` key added
 - [ ] All placed unit scenes in map `.tscn` files audited and updated

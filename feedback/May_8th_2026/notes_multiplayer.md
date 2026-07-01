@@ -4,6 +4,22 @@ Not a refactor doc — this is an analysis of the current multiplayer implementa
 
 ---
 
+## Status check against the Command Class refactor — does it still work?
+
+Checked this specifically for functional correctness, not best practices, per request. Short answer: **the RPC/network layer itself is untouched and still works exactly as described here.** Confirmed via diff that `command_class_refactor` only touches `Command.gd`, `Player.gd`, and `UnitStateMachine.gd` — `Player.tscn`, `HealthComponent.gd`, and `MultiplayerSetup.gd` have zero changes on the branch. No `@rpc` annotation changed. Command dictionaries still serialize over RPC exactly as before (Vector2, int, and arrays-of-dicts are all RPC-safe in Godot 4 — nothing about the refactor changed what's being sent, just how it's assembled beforehand).
+
+**Issue 2 is now resolved, not just "needs verification."** Read `Player.tscn` directly: the `MultiplayerSynchronizer`'s `SceneReplicationConfig` sub-resource (`SceneReplicationConfig_pso28`) has zero properties listed — `command_list` is not in it. So: only the authority appends to and pops from `command_list`, `"call_local"` handles the authority's own execution, and `"any_peer"` delivers to everyone else. That's already "the correct model" this doc describes. This file wasn't touched by the command refactor either, so nothing put it at risk — safe to consider this closed rather than open. Updated the checklist below.
+
+**The bugs in `command_refactor_progress_review.md` (shift commands don't execute; left-click command completions double-fire) aren't a new multiplayer-specific risk.** They're pure local logic bugs in `UnitStateMachine.gd` and `Player.gd`, and per this doc's own "How It Currently Works" section, every peer runs that code independently and trusts identical simulation from identical inputs. Since it's the same broken code deployed to host and every client, these bugs fail the same way everywhere — they don't create divergence *between* peers, and they don't threaten the RPC transport. Multiplayer doesn't make them worse or better; the fix described in that doc is transport-agnostic.
+
+One nuance worth knowing but not urgent: the array-sharing bug in `issue_units_command()` (units in `selected` sharing one command-queue array instead of each getting its own copy) happens *after* RPC delivery, using whatever `selected` and the deserialized command data look like on that specific peer. `call_local` shares object references locally while remote peers get independently-deserialized copies, so the exact objects differ by peer — but the bug (units on a given peer corrupting each other's queues) fires identically on all of them regardless, so simulation consistency between peers isn't at risk, just per-peer correctness (already covered in the other doc).
+
+**One factual correction needed below, in "How the Planned Refactors Interact With Multiplayer":** that table currently claims `issue_units_command` deserializes typed dicts via `Command.from_dict()`. It doesn't — that method is never called anywhere in the current implementation (and is missing the `static` keyword it would need to be called as a class-level function — see `command_refactor_progress_review.md` §3.4). `issue_units_command` reads plain `Dictionary` values via GDScript's dot-access sugar without ever reconstructing a real `Command` object. This still works fine over RPC today — plain dictionaries need no special handling — but the claim about deserialization happening is wrong. Corrected in the table.
+
+**Issues 1, 3, 4, 5 are untouched and still fully accurate** — none of the files they reference (`HealthComponent.gd`, `MultiplayerSetup.gd`, the RPC annotations themselves) were touched by the command refactor.
+
+---
+
 ## How It Currently Works
 
 Player nodes use Godot's High-Level Multiplayer API over ENet (port 8910, up to 4 players). Each `Player` node has a `MultiplayerSynchronizer` with `network_id` as its authority. Input is gated by authority check at `Player.gd:71` — only the owning peer processes input for their Player node. Commands are funneled through `@rpc` calls (`issue_units_command`, `_execute_box_selection`, etc.) with `"call_local"` so the issuing peer also executes them. Unit positions and AI state run independently on each peer with no unit-level synchronization, trusting all peers to produce identical simulation state from identical inputs.
@@ -140,7 +156,7 @@ The full lobby (color picker, team assignment, map selection) is Phase 10 scope.
 
 | Refactor | Impact on multiplayer |
 |----------|----------------------|
-| `refactor_command_class.md` | `Command.to_dict()`/`from_dict()` already handles RPC serialization — custom objects can't go over RPC, dicts can. `issue_units_command` will receive typed dicts and deserialize them. This is the right approach. No additional multiplayer work needed here. |
+| `refactor_command_class.md` | `Command.to_dict()` handles RPC serialization — custom objects can't go over RPC, dicts can, and that part works today. **Correction:** the reverse direction doesn't actually happen yet — `issue_units_command` receives plain dicts and reads them via dot-access sugar; `Command.from_dict()` is never called (and isn't `static`, so it would error if it were — see `command_refactor_progress_review.md` §3.4). Functionally harmless over RPC today, but "will receive typed dicts and deserialize them" overstates what's implemented. No multiplayer-specific work needed regardless — this is the same gap in single-player. |
 | `refactor_unit_state_machine.md` | State enum change is transparent over the wire — states are still ints. `set_dying_state` still exists as an RPC and still works. The `elif` fix and null guards don't affect RPC behavior. |
 | `refactor_animation_controller.md` | Purely cosmetic. No interaction with multiplayer. |
 | `refactor_unit_identity.md` | `valid_commanders` → `player_id` simplifies the selection authorization check. `unit_owner` resolution at load time is already the right pattern for both save/load and multiplayer reconnect scenarios. |
@@ -153,7 +169,7 @@ The full lobby (color picker, team assignment, map selection) is Phase 10 scope.
 |-------|-------------|
 | `receive_damage` → `"authority"` | Before Phase 6 (small change, high correctness value) |
 | `start_game` → `"authority"` | Before Phase 6 (one word) |
-| Check `command_list` sync config | Now — verify it is NOT in the MultiplayerSynchronizer replication list |
+| ~~Check `command_list` sync config~~ | Done — confirmed via `Player.tscn` that it's not in the replication list |
 | Disconnect handling | Phase 6 (alongside lobby work) |
 | Lobby UI | Phase 10 |
 | Unit MultiplayerSynchronizer | Only if simulation drift becomes a real problem |
