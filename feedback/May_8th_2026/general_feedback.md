@@ -6,6 +6,26 @@ Control groups and Fog of War design should not begin until items 8–10 are com
 
 ---
 
+## Status check — cross-referenced against current code
+
+Went through every item against the current codebase. Most of the drift here has nothing to do with the Command Class refactor specifically — it turns out **seven of these items were already fixed** independently at some point (none of the files involved are touched by `command_class_refactor`, so this happened on other work). Marked each below; only items 3 and 11 needed an actual content correction.
+
+**Already fixed — confirmed in current code, no action needed:**
+
+| Item | Evidence |
+|---|---|
+| 6. `ScoreManager extends Control` | `ScoreManager.gd:1` is `extends Node` |
+| 7. `_has_reached_target()` dead code | `Unit.gd:167-168` now does `position.distance_to(movement_target) < target_max` — the distance-threshold fix, not the old equality check |
+| 14. Move `_flock_movement()` out of `Player.gd` | Already gone — `Player.gd:69` calls `Utility.flock_movement(...)`, implemented on the `Utility` autoload |
+| 18. `Unit.deselect()` z_index | `Unit.gd:129` sets `$Sprite2D.z_index = 0` |
+| 20. `_process()` spamming `set_dying_state.rpc()` | `Unit.gd:243` already guards with `if not is_dying():` before the RPC |
+| 21. `BaseMap._set_movement_groups()` sets property on `WeakRef` | `BaseMap.gd:114-115` already does `if unit.get_ref(): unit.get_ref().movement_group = ...` |
+| 22. `ScoreHUD` overshoot | `ScoreHUD.gd:21` already does `display_score = min(display_score + 10.0, actual_score)` |
+
+**Still open, confirmed unfixed, no correction needed to the doc's description:** items 4, 5, 9, 10, 12, 13, 15, 19.
+
+**Needed an actual correction — see inline notes below:** items 3, 8, 11, and the refactor docs table.
+
 ## Context
 
 - The score/combo system (RE Mercenaries-inspired) is a permanent design pillar. `ScoreManager` architecture is worth getting right.
@@ -42,7 +62,7 @@ See: `refactor_animation_controller.md` — covers this alongside item 1.
 
 **Fix:** Complete the direction mapping to cover the full 360°. Move `determine_direction()` to a shared `MathHelper` utility while here — Fog of War vision cones in Phase 6 will need the same calculation.
 
-See: `refactor_animation_controller.md` — direction fix is covered in Step 3.
+**Confirmed still broken** — `AnimationHandler.gd`'s `play_directional_animation()` still maps the 112.5°–157.5° range to `_SE` and 157.5°–180° to `_E` (and the mirrored NW/W cases on the negative side), exactly as described. **Correction:** the "covered in Step 3" pointer is a dead end — `refactor_animation_controller.md`'s actual Step 3 is about creating `LizardkinAnimationController.gd` and wiring the new controller; it never touches this mapping bug. No doc currently owns the real fix for this item. It's self-contained to `AnimationHandler.gd` and small enough to just fix directly whenever you're next touching sprite direction logic — doesn't need its own refactor doc, just don't expect Step 3 of that other doc to have handled it.
 
 ---
 
@@ -100,6 +120,8 @@ These were identified during a full code audit. All are concrete, reproducible b
 **Problem:** `Player.gd:122` — `weakref_selected.erase(unit.get_ref())` tries to remove a unit node from an `Array` of `WeakRef` wrappers. A `WeakRef` object is not equal to the underlying node it wraps, so the `erase()` call never finds a match and silently does nothing. `weakref_selected` only ever grows — items are added on each box selection but never removed on deselect. Over a play session this leads to stale `WeakRef` entries accumulating in `weakref_selected`, which is returned directly by `get_movement_group()` and copied into every unit's `movement_group`.
 
 **Fix:** Change `weakref_selected.erase(unit.get_ref())` to `weakref_selected.erase(unit)`, where `unit` is already the `WeakRef` object being iterated. That correctly erases the wrapper, not its contents.
+
+**Confirmed still broken exactly as described.** One thing worth knowing before you fix it: right now `_deselect_all()` iterates over `weakref_selected` while calling `.erase()` on that same array inside the loop — but because the erase call currently targets the wrong object (this bug), it silently never matches anything, so nothing actually mutates mid-iteration today. Once you fix the erase target per the fix above, the erase calls will start succeeding, and mutating an array while iterating over it in GDScript can skip elements. Iterate over a duplicate instead: `for unit in weakref_selected.duplicate():`. Fixing just the erase target without this would trade "never removes anything" for "sometimes skips removing every other item."
 
 ---
 
@@ -161,6 +183,8 @@ Phase 6 introduces control groups, a minimap, a command card, Fog of War, and th
 - Move `pending_command_type` to `Player`, eliminating `CommandModifiers` from `UnitStateMachine` entirely.
 - Replace the coroutine with a `command_queue: Array[Command]` driven by a `_on_command_completed()` signal handler.
 
+**Status:** In progress on the `command_class_refactor` branch — Steps 1–8 done, Step 9 (cleanup) and the Save/Load section not started. The `Command` class, `pending_command_type`, and `CommandModifiers` removal all landed as designed, but the queue-based coroutine replacement didn't fully take — the old `await`-based coroutine is still present alongside the new signal handler, so shift commands don't currently execute, and a couple of left-click input paths double-fire. See `command_refactor_progress_review.md` in this folder for the full bug analysis and fix order — that doc supersedes this item's description of the target state being fully realized.
+
 See: `refactor_command_class.md` — comprehensive step-by-step guide. This is the largest single refactor before Phase 6.
 
 ---
@@ -195,7 +219,9 @@ See: `refactor_unit_identity.md` — step-by-step guide including save/load impa
 **Fix:**
 - Change `receive_damage` to `@rpc("authority", ...)` so only the host applies damage.
 - Change `start_game` to `@rpc("authority", ...)` so only the host can start the game.
-- Open `Player.tscn`, inspect the `MultiplayerSynchronizer` node, and confirm `command_list` is **not** in the replication list. If it is, remove it.
+- ~~Open `Player.tscn`, inspect the `MultiplayerSynchronizer` node, and confirm `command_list` is **not** in the replication list. If it is, remove it.~~ **Done** — checked `Player.tscn` directly, the replication config is empty, `command_list` is not in it. This part of the item is closed.
+
+`receive_damage` (`HealthComponent.gd:9`) and `start_game` (`MultiplayerSetup.gd:48`) are both still `any_peer` — that part of the item is still open.
 
 See: `notes_multiplayer.md` — full analysis with priority summary and longer-range multiplayer concerns.
 
@@ -263,8 +289,9 @@ Not action items now — worth keeping in mind as the project grows.
 
 | File | Covers |
 |------|--------|
-| `refactor_animation_controller.md` | Items 1, 2, 3 — animation decoupling, method tracks, direction fix |
-| `refactor_unit_state_machine.md` | Item 4 (Steps 1–5) and Item 9 (Steps 6–8) — null guards, elif, State enum |
-| `refactor_command_class.md` | Item 8 — typed Command class, queue-based shift commands, CommandModifiers removal |
-| `refactor_unit_identity.md` | Item 10 — collapse unit_owner_id/unit_color/valid_commanders into player_id |
-| `notes_multiplayer.md` | Item 11 — any_peer RPCs, command_list sync ambiguity, disconnect handling, lobby |
+| `refactor_animation_controller.md` | Items 1, 2, 3 — animation decoupling, method tracks, direction fix. **Items 1 and 2 are done** (implementation diverged from the plan in a few ways — no Lizardkin/base-class split, and one live crash-risk null guard never got added; see that doc's status update). **Item 3 (direction mapping) is not covered by this doc at all** — see the correction on item 3 above. |
+| `refactor_unit_state_machine.md` | Item 4 (Steps 1–5) and Item 9 (Steps 6–8) — null guards, elif, State enum. Not started; also picked up two new call sites in `AnimationController.gd` since that file didn't exist when this doc was written. |
+| `refactor_command_class.md` | Item 8 — typed Command class, queue-based shift commands, CommandModifiers removal. In progress, steps 1–8 done with bugs — see `command_refactor_progress_review.md`. |
+| `command_refactor_progress_review.md` | Bug analysis and fix order for the in-progress Command Class refactor — shift commands not executing, duplicate command registration, and related findings. Not a plan doc like the others; a review of what's actually on the branch right now. |
+| `refactor_unit_identity.md` | Item 10 — collapse unit_owner_id/unit_color/valid_commanders into player_id. Not started; confirmed independent of the Command Class refactor (no shared files). |
+| `notes_multiplayer.md` | Item 11 — any_peer RPCs, command_list sync ambiguity, disconnect handling, lobby. The `command_list` sync question is resolved (confirmed not replicated); `any_peer` on `receive_damage`/`start_game` is still open. |
