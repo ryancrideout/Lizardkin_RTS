@@ -194,24 +194,16 @@ func _read_shift_command(event):
 		match event.keycode:
 			KEY_A:
 				pending_command_type = Command.Type.ATTACK_MOVE
-				#command_name_list.append("attack_move")
-				#command_position_list.append(null)
 			KEY_P:
 				pending_command_type = Command.Type.PATROL
-				#command_name_list.append("patrol")
-				#command_position_list.append(null)
 			KEY_H:
 				pending_command_type = Command.Type.NONE
 				command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
 				shift_command_queue.append(command_issued.to_dict())
-				#command_name_list.append("hold")
-				#command_position_list.append(null)
 			KEY_S:
 				pending_command_type = Command.Type.NONE
 				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 				shift_command_queue.append(command_issued.to_dict())
-				#command_name_list.append("stop")
-				#command_position_list.append(null)
 	elif event is InputEventMouseButton:
 		# If we're working with shift commands, we draw lines from the units to where the commands
 		# are going. TODO: Put this in a separate function at some point.
@@ -228,37 +220,22 @@ func _read_shift_command(event):
 				if pending_command_type != Command.Type.NONE:
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 					shift_command_queue.append(command_issued.to_dict())
-				#command_name_list.append("left_click")
-				#command_position_list.append(event_position)
 				previous_mouse_location = event_position
 			MOUSE_BUTTON_RIGHT:
 				if pending_command_type == Command.Type.NONE:
 					pending_command_type = Command.Type.MOVE
 				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-				#command_issued = Command.new(
-					#pending_command_type if not Command.Type.NONE else Command.Type.MOVE, 
-					#event_position, 
-					#Time.get_ticks_msec())
 				# Reset pending command type for future commands
 				pending_command_type = Command.Type.NONE
 				shift_command_queue.append(command_issued.to_dict())
-				#command_name_list.append("right_click")
-				#command_position_list.append(event_position)
 				previous_mouse_location = event_position
 
 func _queue_shift_command():
 	# Clear the canvas of the shift lines, and clean up previous variables.
 	previous_mouse_location = null
 	select_draw.clear_canvas()
-	# command_issued = [command_name_list.duplicate(), command_position_list.duplicate(), Time.get_ticks_msec()]
-	#command_issued = {
-		#"command": shift_command_queue,
-		#"is_shift": true
-		## "timestamp": Time.get_ticks_msec()
-	#}
-	# command_list.append(command_issued)
+	# Make a deep copy of the shift_command_queue, issue it, and then clear the shift_command_queue.
 	command_list.append({"command": shift_command_queue.duplicate(true), "is_shift": true})
-	# Reset the command_name_list and command_position_list
 	shift_command_queue.clear()
 	pending_command_type = Command.Type.NONE
 
@@ -267,25 +244,17 @@ func _read_and_queue_command(event):
 		match event.keycode:
 			KEY_A:
 				pending_command_type = Command.Type.ATTACK_MOVE
-				#command_issued = ["attack_move", null, Time.get_ticks_msec()]
-				#command_list.append(command_issued)
 			KEY_P:
 				pending_command_type = Command.Type.PATROL
-				#command_issued = ["patrol", null, Time.get_ticks_msec()]
-				#command_list.append(command_issued)
 			KEY_H:
 				# Reset pending command type as "hold" applies immediately.
 				pending_command_type = Command.Type.NONE
 				command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
-				# command_issued = ["hold", null, Time.get_ticks_msec()]
-				# command_list.append(command_issued.to_dict())
 				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 			KEY_S:
 				# Reset pending command type as "stop" applies immediately.
 				pending_command_type = Command.Type.NONE
 				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
-				# command_issued = ["stop", null, Time.get_ticks_msec()]
-				# command_list.append(command_issued.to_dict())
 				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 	elif event is InputEventMouseButton:
 		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
@@ -294,24 +263,16 @@ func _read_and_queue_command(event):
 				# If the pending command is NONE, then no action is needed.
 				if pending_command_type != Command.Type.NONE:
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-					# command_list.append(command_issued.to_dict())
 					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 					## Not 100% sure if I should reset the command here.
 					#pending_command_type = Command.Type.NONE
-				##command_issued = ["left_click", event_position, Time.get_ticks_msec()]
-				#command_list.append(command_issued.to_dict())
 			MOUSE_BUTTON_RIGHT:
 				# If we don't have a pending_command_type, make it a move command.
 				if pending_command_type == Command.Type.NONE:
 					pending_command_type = Command.Type.MOVE
 				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-				# print(Command.Type.MOVE) # This is one
-				#print(pending_command_type)
-				#print(command_issued.to_dict())
 				# Reset pending command type for future commands
 				pending_command_type = Command.Type.NONE
-				#command_issued = ["right_click", event_position, Time.get_ticks_msec()]
-				# command_list.append(command_issued.to_dict())
 				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 
 @rpc("any_peer", "call_local", "reliable")
@@ -324,10 +285,11 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 	for unit in selected:
 		if is_shift_command:
 			for command in issued_command:
-				if command.position != Vector2.ZERO:
-					command.position += position_modifier[unit_index]
+				var command_copy = command.duplicate()
+				if command_copy.position != Vector2.ZERO:
+					command_copy.position += position_modifier[unit_index]
 				if is_instance_valid(unit):
-					unit.state_machine.process_command(command, is_shift_command)
+					unit.state_machine.process_command(command_copy, is_shift_command)
 			
 		else:
 			if issued_command.position != Vector2.ZERO:
