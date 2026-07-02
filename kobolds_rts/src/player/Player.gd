@@ -257,10 +257,10 @@ func _queue_shift_command():
 		## "timestamp": Time.get_ticks_msec()
 	#}
 	# command_list.append(command_issued)
-	command_list.append({"command": shift_command_queue, "is_shift": true})
+	command_list.append({"command": shift_command_queue.duplicate(true), "is_shift": true})
 	# Reset the command_name_list and command_position_list
-	command_name_list.clear()
-	command_position_list.clear()
+	shift_command_queue.clear()
+	pending_command_type = Command.Type.NONE
 
 func _read_and_queue_command(event):
 	if event is InputEventKey:
