@@ -320,43 +320,18 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 	Issues commands to the unit (via Unit State Machine), but adjusts the positions of the commands
 	if applicable. 
 	"""
-	# func issue_units_command(issued_command, position_modifier):
 	var unit_index = 0
 	for unit in selected:
-		# Issue command here - differen logic for if we have a shift command or not.
-		# print(issued_command) # { "type": 0, "position": (115.0, 156.0), "timestamp": 3405 }
-		# This might not be needed?
-		# var command_type = issued_command.type
-		# Go through here and add the location modifier to every element in this list.
-		# var command_position = issued_command.position
-		# var is_shift_command = false
-		# if type_string(typeof(command_type)) == "Array":
 		if is_shift_command:
-			# For every element in the array, add the offsets:
-			#for single_position in command_position:
-				#if single_position != null:
-					#single_position += position_modifier[unit_index]
 			for command in issued_command:
-				if command.position != null:
+				if command.position != Vector2.ZERO:
 					command.position += position_modifier[unit_index]
+				if is_instance_valid(unit):
+					unit.state_machine.process_command(command, is_shift_command)
 			
-			# Make a copy of the lists so that units processing commands
-			# doesn't mess the commands for other units.
-			# ************************
-			## Unsure if we'll need these.
-			#command_type = command_type.duplicate()
-			#command_position = command_position.duplicate()
-			
-			# New shift command, clear out the old shift command.
-			#if is_instance_valid(unit):
-				#unit.state_machine.command_type_list.clear()
-				#unit.state_machine.command_position_list.clear()
-		# Not a shift command, is a "regular command.
 		else:
-			if issued_command.position != null:
+			if issued_command.position != Vector2.ZERO:
 				issued_command.position += position_modifier[unit_index]
-		if is_instance_valid(unit):
-			# print(command_type) # This is an number equating to the number
-			# unit.state_machine.process_command(command_type, command_position, is_shift_command)
-			unit.state_machine.process_command(issued_command, is_shift_command)
+			if is_instance_valid(unit):
+				unit.state_machine.process_command(issued_command, is_shift_command)
 		unit_index += 1

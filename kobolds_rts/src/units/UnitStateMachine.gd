@@ -22,7 +22,8 @@ enum Commands {
 	HOLD,
 	PATROL
 }
-var command = Commands.NONE
+var active_command_type: Commands = Commands.NONE
+var active_command = null
 
 enum CommandModifiers {
 	NONE,
@@ -48,69 +49,82 @@ func _physics_process(_delta: float) -> void:
 	if state != null:
 		_state_logic()
 		_get_transition()
-		
-func process_command(issued_command, is_shift_command: bool, processing_shift_command: bool = false):
-	"""
-	issued_command is either a dictionary or a list of dictionaries.
-	"""
-	if state != states.dying:
-		# Essentially, if we're working with a shift command, perform the commands one by one.
-		if is_shift_command:
-			"""
-			Maybe put the issued command into the command_queue.
-			"""
-			# Handle our shift commands, keep going until they're completed.
-			if not processing_shift_command:
-				# print(issued_command) # This is absolutely stuff.
-				command_queue = issued_command
-				# print(command_queue) # This is stuff as well
-			while command_queue.size() != 0:
-				var individual_command = command_queue.pop_front()
-				# We're processing the individual commands at once, so the individual commands
-				# as a whole aren't shift commands, they just sum up into one.
-				# print(individual_command) # This fires off all of the commands at once.
-				process_command(individual_command, true, true)
-				await Signal(self, "command_completed")
-			#elif processing_shift_command:
-				#process_command(issued_command, true, true)
-		
-		# If we're not working with a shift command, proceed as normal.
-		else:
-			# Clear the command queue so that NEW commands overwrite processing shift commands.
-			# command_queue.clear()
-			_execute_command(issued_command)
+
+func process_command(issued_command, is_shift_command: bool):
+	if state == states.dying:
+		return
+	if not is_shift_command:
+		command_queue.clear()
+		_execute_command(issued_command)
+	else:
+		command_queue.append(issued_command)
+		if active_command == null:
+			_execute_command(command_queue.pop_front())
+
+#func process_command(issued_command, is_shift_command: bool, processing_shift_command: bool = false):
+	#"""
+	#issued_command is either a dictionary or a list of dictionaries.
+	#"""
+	#if state != states.dying:
+		## Essentially, if we're working with a shift command, perform the commands one by one.
+		#if is_shift_command:
+			#"""
+			#Maybe put the issued command into the command_queue.
+			#"""
+			## Handle our shift commands, keep going until they're completed.
+			#if not processing_shift_command:
+				## print(issued_command) # This is absolutely stuff.
+				#command_queue = issued_command
+				## print(command_queue) # This is stuff as well
+			#while command_queue.size() != 0:
+				#var individual_command = command_queue.pop_front()
+				## We're processing the individual commands at once, so the individual commands
+				## as a whole aren't shift commands, they just sum up into one.
+				## print(individual_command) # This fires off all of the commands at once.
+				#process_command(individual_command, true, true)
+				#await Signal(self, "command_completed")
+			##elif processing_shift_command:
+				##process_command(issued_command, true, true)
+		#
+		## If we're not working with a shift command, proceed as normal.
+		#else:
+			## Clear the command queue so that NEW commands overwrite processing shift commands.
+			## command_queue.clear()
+			#_execute_command(issued_command)
 
 func _execute_command(issued_command: Dictionary):
+	active_command = issued_command
 	match issued_command.type:
 		Command.Type.MOVE:
-			command = Commands.MOVE
+			active_command_type = Commands.MOVE
 			parent.set_movement_target(issued_command.position)
 			_set_state(states.moving)
 		Command.Type.ATTACK_MOVE:
-			command = Commands.ATTACK_MOVE
+			active_command_type = Commands.ATTACK_MOVE
 			parent.set_movement_target(issued_command.position)
 			_set_state(states.moving)
 		Command.Type.PATROL:
-			command = Commands.PATROL
+			active_command_type = Commands.PATROL
 			parent.set_movement_target(issued_command.position)
 			parent.set_previous_movement_target(parent.position)
 			_set_state(states.moving)
 		Command.Type.HOLD:
-			command = Commands.HOLD
+			active_command_type = Commands.HOLD
 			_set_state(states.idle)
 		Command.Type.STOP:
-			command = Commands.NONE
+			active_command_type = Commands.NONE
 			_set_state(states.idle)
 
 func _on_command_completed():
 	if state == states.dying:
 		command_queue.clear()
+		active_command = null
+		return
 	if command_queue.size() > 0:
 		_execute_command(command_queue.pop_front())
-	# Unsure if I should do anything here.
-	#else:
-		## active_command = null
-		#pass
+	else:
+		active_command = null
+		active_command_type = Commands.NONE
 
 func _state_logic():
 	match state:
@@ -131,7 +145,7 @@ func _state_logic():
 func _get_transition():
 	match state:
 		states.idle:
-			match command:
+			match active_command_type:
 				Commands.HOLD:
 					if parent.closest_enemy_within_range() != null:
 						parent.attack_target = weakref(parent.closest_enemy_within_range())
@@ -148,12 +162,12 @@ func _get_transition():
 						_set_state(states.engaging)
 
 		states.moving:
-			if (command == Commands.ATTACK_MOVE) or (command == Commands.PATROL):
+			if (active_command_type == Commands.ATTACK_MOVE) or (active_command_type == Commands.PATROL):
 				if parent.closest_enemy() != null:
 					parent.attack_target = weakref(parent.closest_enemy())
 					_set_state(states.engaging)
 			if parent.position.distance_to(parent.movement_target) < parent.target_max:
-				if command == Commands.PATROL:
+				if active_command_type == Commands.PATROL:
 					var temp_movement_target = parent.movement_target
 					parent.set_movement_target(parent.previous_movement_target)
 					parent.set_previous_movement_target(temp_movement_target)
@@ -163,7 +177,7 @@ func _get_transition():
 				else:
 					parent.movement_target = parent.position
 					_set_state(states.idle)
-					command = Commands.NONE
+					active_command_type = Commands.NONE
 					# Send a signal that the command has completed.
 					command_completed.emit()
 
@@ -216,7 +230,7 @@ func _on_StopTimer_timeout():
 	if state != states.dying:
 		_set_state(states.idle)
 		parent.movement_target = parent.position
-		command = Commands.NONE
+		active_command_type = Commands.NONE
 
 # Timer signal that runs when it has been determined that a command should clock out.
 func _on_MovementCommandTimer_timeout() -> void:
@@ -232,7 +246,7 @@ func _on_MovementCommandTimer_timeout() -> void:
 				else:
 					_set_state(states.idle)
 					parent.movement_target = parent.position
-					command = Commands.NONE
+					active_command_type = Commands.NONE
 			else:
 				# Reset the previous position.
 				parent.previous_distance_to_target = parent.position.distance_to(parent.movement_target)
