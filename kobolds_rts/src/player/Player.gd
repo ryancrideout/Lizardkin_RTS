@@ -104,11 +104,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_read_shift_command(event)
 			
 		# The second half of the shift logic. When we release the shift key, send off commands.
-		if selected != [] and Input.is_action_just_released("shift"):
+		elif selected != [] and Input.is_action_just_released("shift"):
 			_queue_shift_command()
 			
 		# Handle non-shift commands.
-		if selected != [] and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
+		elif selected != [] and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
 			_read_and_queue_command(event)
 
 		if Input.is_action_just_pressed("escape"):

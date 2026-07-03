@@ -28,5 +28,5 @@ func _init(p_type: Command.Type = Command.Type.NONE, p_position: Vector2 = Vecto
 func to_dict() -> Dictionary:
 	return {"type": type, "position": position, "timestamp": timestamp}
 
-func from_dict(data: Dictionary) -> Command:
+static func from_dict(data: Dictionary) -> Command:
 	return Command.new(data.type, data.position, data.timestamp)

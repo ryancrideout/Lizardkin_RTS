@@ -61,37 +61,6 @@ func process_command(issued_command, is_shift_command: bool):
 		if active_command == null:
 			_execute_command(command_queue.pop_front())
 
-#func process_command(issued_command, is_shift_command: bool, processing_shift_command: bool = false):
-	#"""
-	#issued_command is either a dictionary or a list of dictionaries.
-	#"""
-	#if state != states.dying:
-		## Essentially, if we're working with a shift command, perform the commands one by one.
-		#if is_shift_command:
-			#"""
-			#Maybe put the issued command into the command_queue.
-			#"""
-			## Handle our shift commands, keep going until they're completed.
-			#if not processing_shift_command:
-				## print(issued_command) # This is absolutely stuff.
-				#command_queue = issued_command
-				## print(command_queue) # This is stuff as well
-			#while command_queue.size() != 0:
-				#var individual_command = command_queue.pop_front()
-				## We're processing the individual commands at once, so the individual commands
-				## as a whole aren't shift commands, they just sum up into one.
-				## print(individual_command) # This fires off all of the commands at once.
-				#process_command(individual_command, true, true)
-				#await Signal(self, "command_completed")
-			##elif processing_shift_command:
-				##process_command(issued_command, true, true)
-		#
-		## If we're not working with a shift command, proceed as normal.
-		#else:
-			## Clear the command queue so that NEW commands overwrite processing shift commands.
-			## command_queue.clear()
-			#_execute_command(issued_command)
-
 func _execute_command(issued_command: Dictionary):
 	active_command = issued_command
 	match issued_command.type:
@@ -240,7 +209,7 @@ func _on_MovementCommandTimer_timeout() -> void:
 			if abs(current_distance_to_target - parent.previous_distance_to_target) < parent.movement_threshold:
 				# If the array isn't empty, we're working with a shift command and want to move 
 				# onto the next command.
-				if command_type_list.size() != 0:
+				if command_queue.size() != 0:
 					command_completed.emit()
 				# In this case, array is empty so we DON'T have a shift command, it's regular.
 				else:
