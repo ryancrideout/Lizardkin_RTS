@@ -75,7 +75,7 @@ func _physics_process(_delta) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
 		# Left click functionality - select units if none selected.
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not Input.is_action_pressed("shift"):
 			if event.pressed:
 				#_deselect_all.rpc()
 				#_start_box_selection(event)
@@ -83,13 +83,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				if pending_command_type != Command.Type.NONE:
 					var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-					# command_list.append(command_issued.to_dict())
 					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
-					## Reset pending command type for future commands
-					#pending_command_type = Command.Type.NONE
-				if pending_command_type == Command.Type.NONE:
-					_deselect_all.rpc()
-					_start_box_selection(event)
+					# Reset pending command type for future commands
+					pending_command_type = Command.Type.NONE
+					return
+				_deselect_all.rpc()
+				_start_box_selection(event)
+				#if pending_command_type == Command.Type.NONE:
+					#_deselect_all.rpc()
+					#_start_box_selection(event)
 			elif is_selecting:
 				_finalize_box_selection(event)
 		
@@ -124,20 +126,13 @@ func _unhandled_input(event: InputEvent) -> void:
 @rpc("any_peer", "call_local", "reliable")
 func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
-	for unit in weakref_selected:
+	for unit in weakref_selected.duplicate():
 		if unit.get_ref():
 			unit.get_ref().deselect()
 			selected.erase(unit.get_ref())
 			weakref_selected.erase(unit.get_ref())
-			## Only deselect units that don't have the "Attack Move" modifier.
-			#unit_command_modifier = unit.get_ref().state_machine.command_modifier
-			## We're going to have to implement a "MOVE" command here as well.
-			#if !(unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.ATTACK_MOVE
-				#or unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.PATROL
-				#or unit_command_modifier == unit.get_ref().state_machine.CommandModifiers.AWAITING_COMMAND):
-				#unit.get_ref().deselect()
-				#selected.erase(unit.get_ref())
-				#weakref_selected.erase(unit.get_ref())
+	# Reset pending command type for future commands
+	pending_command_type = Command.Type.NONE
 
 func get_movement_group():
 	return weakref_selected
@@ -221,6 +216,12 @@ func _read_shift_command(event):
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 					shift_command_queue.append(command_issued.to_dict())
 				previous_mouse_location = event_position
+				# Reset pending command type for future commands
+				# For shift commands specifically it MIGHT be worth it to not
+				# reset the pending_command_type for ease of queuing more shift
+				# commands, but then that's inconsistent behavior so I'm not sure
+				# about that.
+				pending_command_type = Command.Type.NONE
 			MOUSE_BUTTON_RIGHT:
 				if pending_command_type == Command.Type.NONE:
 					pending_command_type = Command.Type.MOVE
@@ -264,8 +265,8 @@ func _read_and_queue_command(event):
 				if pending_command_type != Command.Type.NONE:
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
-					## Not 100% sure if I should reset the command here.
-					#pending_command_type = Command.Type.NONE
+					# Reset pending command type for future commands
+					pending_command_type = Command.Type.NONE
 			MOUSE_BUTTON_RIGHT:
 				# If we don't have a pending_command_type, make it a move command.
 				if pending_command_type == Command.Type.NONE:

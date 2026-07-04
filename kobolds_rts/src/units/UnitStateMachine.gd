@@ -62,6 +62,7 @@ func process_command(issued_command, is_shift_command: bool):
 			_execute_command(command_queue.pop_front())
 
 func _execute_command(issued_command: Dictionary):
+	print(issued_command)
 	active_command = issued_command
 	match issued_command.type:
 		Command.Type.MOVE:
