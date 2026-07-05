@@ -25,11 +25,9 @@ var unit_data: Dictionary = {
 	"active_commander": null,
 	"current_health": 0,
 	"state": null,
-	"command": null,
-	"command_modifier": null,
-	"current_command": [],
-	"command_name_list": [],
-	"command_position_list": [],
+	"active_command_type": null,
+	"active_command": null,
+	"command_queue": [],
 	"position": Vector2.ZERO,
 }
 
@@ -108,7 +106,6 @@ func load_game():
 			var unit_object = UnitScene.instantiate()
 			unit_object.add_to_group("Unit")
 			unit_object.set_position(unit.position)
-			# unit_object.load_movement_target(unit.movement_target)
 			unit_object.set_load_state(unit.state)
 			base_map.add_child(unit_object)
 			unit_object.load_movement_target(unit.movement_target)
@@ -227,12 +224,15 @@ func save_unit_data(unit):
 		unit_data_copy.active_commander = null
 	
 	unit_data_copy.current_health = unit.health_component.value
-	
 	unit_data_copy.state = unit.state_machine.state
-	unit_data_copy.command = unit.state_machine.command
-	unit_data_copy.command_modifier = unit.state_machine.command_modifier
-	unit_data_copy.current_command = unit.state_machine.current_command
-	unit_data_copy.command_name_list = unit.state_machine.command_name_list
-	unit_data_copy.command_position_list = unit.state_machine.command_position_list
+	unit_data_copy.active_command_type = unit.state_machine.active_command_type
+
+	if unit.state_machine.active_command != null:
+		unit_data_copy.active_command = unit.state_machine.active_command
+	else:
+		unit_data_copy.active_command = null
+
+	for command_dict in unit.state_machine.command_queue:
+		unit_data_copy.command_queue.append(command_dict)
 	
 	contents_to_save.Units.append(unit_data_copy)

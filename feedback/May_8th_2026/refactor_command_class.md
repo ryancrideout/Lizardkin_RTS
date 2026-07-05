@@ -1,8 +1,10 @@
 # Refactor: Command Class
 
-**Status:** Not started  
+**Status:** In progress on the `command_class_refactor` branch. Steps 1–6 landed close to plan (minor deviations noted inline below). Steps 7–8 landed only partially — the old coroutine was never actually removed, which is why shift commands don't currently execute. Step 9 and the Save/Load section haven't been started.
 **Phase:** Do before Phase 6  
 **Closes:** `general_feedback.md` items 7 (coroutine leak) and 8 (typed commands)
+
+**See `command_refactor_progress_review.md` in this same folder for the full bug writeup and recommended fix order** — that doc is the living source of truth for what's actually broken right now (shift commands, double command registration, a few smaller things) and how to fix it. This doc stays as the original plan, with inline notes below marking where implementation diverged from it, so you can tell at a glance which parts of the plan still hold and which need to be revisited alongside the fixes in that other doc.
 
 ---
 
@@ -281,6 +283,8 @@ The `_init()` constructor should accept `type` as required, and `position` and `
 
 **Verify:** In a temporary test script or the Godot REPL, create a `Command`, call `to_dict()`, pass the result to `from_dict()`, and confirm the round-trip produces an equal object.
 
+**As implemented:** two small deviations. The file landed at `src/globals/Command.gd` instead of `src/commands/` — harmless, since `class_name` is globally resolvable regardless of path, just a folder-organization drift. More importantly, `from_dict()` is missing the `static` keyword this step calls for — it's currently an instance method, which will throw ("cannot call non-static function without instance") the moment anything actually calls `Command.from_dict(...)` as a class-level function. It's not causing problems yet only because nothing calls it yet (see the Step 6 note below). Cheap to add now.
+
 ---
 
 ### Step 2 — Update `Player.gd` variables
@@ -333,6 +337,8 @@ For mouse button events: same click handling as Step 3, but append to `shift_com
 
 **Verify:** Shift-queued move commands work. Then test shift-queue with attack-move (A then right-click while holding shift).
 
+**As implemented:** `_queue_shift_command()` appends `shift_command_queue` to `command_list` by reference but never clears or resets it afterward — this line's own instruction ("Clear `shift_command_queue` and reset `pending_command_type`") got dropped. Since GDScript arrays are reference types, this means separate shift sessions end up aliased into the same array object, corrupting already-queued entries. Full detail and fix in `command_refactor_progress_review.md` §2a.
+
 ---
 
 ### Step 5 — Update `_deselect_all()` and `_unhandled_input()` in `Player.gd`
@@ -353,6 +359,8 @@ Needs a gate before `_deselect_all.rpc()`:
 
 **Verify:** Pressing A, then left-clicking in empty space should issue an attack-move command to selected units without deselecting them. Pressing A and then left-clicking without any pending command type should deselect and start selection as normal.
 
+**As implemented — this is the root of the "double registration" bug.** The `_unhandled_input()` gate was added, but the "and return" instruction above was not: there's no early return after handling the two-click completion, so execution falls through to the later call to `_read_and_queue_command(event)` in the same function, which has its *own* copy of this same `pending_command_type != NONE` check (from Step 3) and creates a second, duplicate command for the same click. On top of that, `pending_command_type` is never actually reset after a left-click completion in any of the three places that consume it — every reset line is commented out. Full detail and fix (consolidate to one site, add the return, uncomment the resets) in `command_refactor_progress_review.md` §7.1–§7.4.
+
 ---
 
 ### Step 6 — Update `issue_units_command()` in `Player.gd`
@@ -372,6 +380,8 @@ Inside the method:
 Also update `_physics_process` to structure `command_list` entries into whatever format `issue_units_command` now expects.
 
 **Verify:** In multiplayer, commands issued by one peer appear correctly on the other.
+
+**As implemented:** three deviations. `Command.from_dict()` is never actually called — `issue_units_command` reads plain `Dictionary` values via GDScript's dot-access sugar instead of reconstructing typed `Command` objects, so the "deserialize via `from_dict()`" part of this step didn't happen (harmless today, since dict dot-access works, but means the `Command` class's type safety isn't actually realized on the receiving end). The position-offset guard still checks `!= null` instead of `!= Vector2.ZERO` as this step's "Important" callout specifies — since dict positions are always a real `Vector2` now, that check is permanently true, so HOLD/STOP commands get formation offsets applied to a position that's never used. And for shift commands, the same array/dict objects get shared across every unit in the `for unit in selected:` loop instead of duplicated per-unit, so position offsets compound cumulatively across selected units. Detail and fixes in `command_refactor_progress_review.md` §2b and §7.5.
 
 ---
 
@@ -406,6 +416,8 @@ This is the heart of the state machine refactor.
 
 **Verify:** Each command type works in isolation in single-player.
 
+**As implemented — this is the actual reason shift commands don't work.** `_execute_command()` was added as described and correctly matches on `Command.Type`. But `process_command()` was *not* rewritten per this step's spec — it still contains the pre-refactor recursive `while ... await Signal(...)` coroutine, and it still expects to receive the *entire* shift batch in one call rather than one `Command` at a time. Because the recursive calls always pass `is_shift_command = true` back into the same branch, the individual popped commands are never actually routed to `_execute_command()` — the recursion just cascades into itself and stalls on a signal that nothing ever triggers. Non-shift commands are unaffected (they skip straight to `_execute_command()`), which is why regular right-click moves still work and only shift breaks. Full trace and the rewrite needed in `command_refactor_progress_review.md` §1.
+
 ---
 
 ### Step 8 — Add the command queue and replace the coroutine
@@ -423,11 +435,13 @@ This is the heart of the state machine refactor.
 
 **Verify:** Shift-queued commands execute in order. Kill a unit mid-queue and confirm no errors — the death guard in `_on_command_completed` should fire and clear cleanly.
 
+**As implemented:** `_on_command_completed()` was added and connected to the signal in `_ready()` as described. But since the old coroutine in `process_command()` was never removed (Step 7 note above), the two now coexist and fight over `command_queue` — when a command completes, both the suspended coroutine and this signal handler try to pop and advance the queue, so this step's verification ("shift-queued commands execute in order") can't actually pass yet; nothing reaches this handler correctly until Step 7 is fixed. Separately, `_on_MovementCommandTimer_timeout()` still checks `command_type_list.size() != 0` (a vestigial field that nothing populates, always empty) rather than `command_queue.size() != 0` as this step calls for — that rename didn't happen. Detail in `command_refactor_progress_review.md` §1 and §3.2.
+
 ---
 
 ### Step 9 — Clean up `UnitStateMachine.gd` declarations
 
-Now that the logic is rewritten:
+Not started yet. Now that the logic is rewritten:
 
 - Delete `enum CommandModifiers` and `var command_modifier`
 - Delete `var command_name_list` and `var command_position_list`
@@ -436,7 +450,9 @@ Now that the logic is rewritten:
 - Add `var active_command: Command = null`
 - Add `var command_queue: Array = []`
 
-Also update every remaining reference to the old `command` variable name throughout `_get_transition()`, `_on_StopTimer_timeout()`, and `_on_MovementCommandTimer_timeout()` to use the new `active_command_type` name.
+Also update every remaining reference to the old `command` variable name throughout `_get_transition()`, `_execute_command()`, `_on_StopTimer_timeout()`, and `_on_MovementCommandTimer_timeout()` to use the new `active_command_type` name. (`_execute_command()` was missing from this list — it's the method Step 7 adds, and it sets `command = Commands.MOVE` etc. in every match arm, so it needs the same rename as the others.)
+
+Also worth doing in this same pass, since you'll already be touching every line in this list: fix the `_on_MovementCommandTimer_timeout()` check flagged in the Step 8 note above (`command_type_list.size()` → `command_queue.size()`), and add the missing `NONE`/default case to `_execute_command()`'s match statement per the "Edge Cases and Gotchas" section below.
 
 ---
 
@@ -480,29 +496,31 @@ Also update `SaveLoadManager.unit_data` (the template dictionary at the top of t
 
 ## Definition of Done
 
-- [ ] `src/commands/Command.gd` exists with `class_name Command`, `Type` enum, `_init()`, `to_dict()`, `from_dict()`
-- [ ] `Command.Type` enum includes NONE, MOVE, ATTACK_MOVE, PATROL, HOLD, STOP plus commented future types
-- [ ] `pending_command_type: Command.Type` exists on `Player`, initialised to `NONE`
-- [ ] `Player.command_list` holds command dictionaries (via `to_dict()`), not raw arrays
-- [ ] `Player.command_name_list`, `command_position_list`, `unit_command_modifier`, `command_issued` are deleted
-- [ ] `_read_and_queue_command()` uses `pending_command_type` and builds `Command` objects
-- [ ] `_read_shift_command()` and `_queue_shift_command()` use `shift_command_queue` of `Command` objects
-- [ ] `_deselect_all()` is unconditional; gating lives in `_unhandled_input()`
-- [ ] `issue_units_command()` uses `Command.from_dict()` and no longer does `type_string(typeof(...))` check
-- [ ] `issue_units_command()` no longer directly touches `unit.state_machine.command_name_list` or `command_position_list`
-- [ ] `UnitStateMachine.process_command()` accepts `(command: Command, is_shift: bool)`, no string matching
-- [ ] `_execute_command()` exists and handles all `Command.Type` cases via enum match
-- [ ] `CommandModifiers` enum is deleted from `UnitStateMachine`
+Checked against the current branch state. `[x]` = confirmed done, `[~]` = partially done or done-with-a-bug (note explains), `[ ]` = not started.
+
+- [~] `Command.gd` exists with `class_name Command`, `Type` enum, `_init()`, `to_dict()`, `from_dict()` — lives at `src/globals/Command.gd` not `src/commands/` (harmless), and `from_dict()` is missing `static`
+- [x] `Command.Type` enum includes NONE, MOVE, ATTACK_MOVE, PATROL, HOLD, STOP plus commented future types
+- [x] `pending_command_type: Command.Type` exists on `Player`, initialised to `NONE`
+- [x] `Player.command_list` holds command dictionaries (via `to_dict()`), not raw arrays
+- [ ] `Player.command_name_list`, `command_position_list`, `unit_command_modifier`, `command_issued` are deleted — all four still declared, unused/dead
+- [~] `_read_and_queue_command()` uses `pending_command_type` and builds `Command` objects — structurally done, but the left-click case never resets `pending_command_type` (see Step 5 note)
+- [~] `_read_shift_command()` and `_queue_shift_command()` use `shift_command_queue` of `Command` objects — done, but the queue is never cleared after use (see Step 4 note)
+- [~] `_deselect_all()` is unconditional; gating lives in `_unhandled_input()` — both true, but the gate is missing the early return the plan calls for (see Step 5 note)
+- [~] `issue_units_command()` uses `Command.from_dict()` and no longer does `type_string(typeof(...))` check — the `type_string` check is gone, but `Command.from_dict()` is never actually called; plain dicts are used directly (see Step 6 note)
+- [x] `issue_units_command()` no longer directly touches `unit.state_machine.command_name_list` or `command_position_list`
+- [~] `UnitStateMachine.process_command()` accepts `(command: Command, is_shift: bool)`, no string matching — no string matching, correct — but it still takes a whole shift batch in one call via an extra `processing_shift_command` param rather than one `Command` at a time (see Step 7 note)
+- [~] `_execute_command()` exists and handles all `Command.Type` cases via enum match — true, but has no `NONE`/default case
+- [ ] `CommandModifiers` enum is deleted from `UnitStateMachine` — Step 9 not started
 - [ ] `command_modifier` variable is deleted from `UnitStateMachine`
 - [ ] `command_name_list` and `command_position_list` are deleted from `UnitStateMachine`
-- [ ] `current_command` is replaced by `active_command: Command`
+- [ ] `current_command` is replaced by `active_command: Command` — `active_command` doesn't exist yet at all
 - [ ] `command` variable is renamed to `active_command_type`
-- [ ] `command_queue: Array` exists on `UnitStateMachine`
-- [ ] `_on_command_completed()` exists, handles death guard, and drives the queue
-- [ ] `command_completed` signal is connected to `_on_command_completed` in `_ready()`
-- [ ] The `await Signal` coroutine is deleted
-- [ ] Killing a unit mid-shift-queue produces no errors
-- [ ] `SaveLoadManager` field names updated; save and load round-trips work
-- [ ] All five command types work correctly in single-player: move, attack-move, patrol, hold, stop
-- [ ] Shift-queued commands execute in order
-- [ ] Multiplayer: commands issued by host appear correctly on client
+- [x] `command_queue: Array` exists on `UnitStateMachine`
+- [~] `_on_command_completed()` exists, handles death guard, and drives the queue — exists and connected, but can't function correctly yet since the old coroutine (next item) still fights it for the same queue
+- [x] `command_completed` signal is connected to `_on_command_completed` in `_ready()`
+- [ ] The `await Signal` coroutine is deleted — **not done, this is the main bug.** Still present in `process_command()`, coexisting with `_on_command_completed()`
+- [ ] Killing a unit mid-shift-queue produces no errors — can't verify yet; shift commands don't execute at all currently
+- [ ] `SaveLoadManager` field names updated; save and load round-trips work — not started; confirmed save currently throws (`SaveLoadManager` still references `state_machine.command_name_list`, which doesn't exist)
+- [x] Non-shift move/attack-move/patrol/hold/stop work correctly in single-player (left-click completions double-fire per the Step 5 note, but the underlying command types all execute)
+- [ ] Shift-queued commands execute in order — not done, root-caused in `command_refactor_progress_review.md` §1
+- [ ] Multiplayer: commands issued by host appear correctly on client — not verified this pass; RPC mechanics are unaffected by this refactor (see `notes_multiplayer.md`), but the same shift/double-fire bugs apply identically on every peer

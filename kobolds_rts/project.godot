@@ -25,7 +25,6 @@ config/icon="uid://bjtg5akvb2j5u"
 GameManager="*res://src/globals/GameManager.gd"
 SaveLoadManager="*res://src/globals/SaveLoadManager.gd"
 OptionsManager="*res://src/globals/OptionsManager.gd"
-Command="*uid://byrgnhtb6gsav"
 Utility="*uid://i4ntselc2lqg"
 
 [display]

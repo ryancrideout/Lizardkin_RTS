@@ -8,9 +8,7 @@ var states = {}
 
 @onready var parent = get_parent()
 
-@export var current_command = []
-var command_name_list = []
-var command_position_list = []
+var command_queue: Array = []
 signal command_completed
 signal state_changed(new_state, states) 
 
@@ -21,15 +19,8 @@ enum Commands {
 	HOLD,
 	PATROL
 }
-var command = Commands.NONE
-
-enum CommandModifiers {
-	NONE,
-	ATTACK_MOVE,
-	PATROL,
-	AWAITING_COMMAND
-}
-var command_modifier = CommandModifiers.NONE
+var active_command_type: Commands = Commands.NONE
+var active_command = null
 
 func _ready():
 	_add_state("idle")
@@ -41,79 +32,57 @@ func _ready():
 		call_deferred("_set_state", get_parent().load_state)
 	else:
 		call_deferred("_set_state", states.idle)
+	command_completed.connect(_on_command_completed)
 
 func _physics_process(_delta: float) -> void:
 	if state != null:
 		_state_logic()
 		_get_transition()
 
-# I think we have a "process_command" function here that looks very similar
-# To the input command. 
-func process_command(command_name, command_position, is_shift_command):
-	# If NOT a shift command, clear the shift queue - 
-	if !is_shift_command:
-		command_name_list.clear()
-		command_position_list.clear()
-	# NOTE: command_position can be null
-	# Do we need to be selected to do commands?
-	# if parent.selected and state != states.dying:
-	if state != states.dying:
-		current_command = [command_name, command_position]
-		# Essentially, if we're working with a shift command, perform the commands one by one.
-		if type_string(typeof(command_name)) == "Array":
-			command_name_list = command_name
-			command_position_list = command_position
-			# Handle our shift commands, keep going until they're completed.
-			while command_name_list.size() != 0:
-				var command_name_element = command_name_list.pop_front()
-				var command_position_element = command_position_list.pop_front()
-				process_command(command_name_element, command_position_element, true)
-				await Signal(self, "command_completed")
-		
-		# If we're not working with a shift command, proceed as normal.
-		else:
-			match command_name:
-				"attack_move":
-					command_modifier = CommandModifiers.ATTACK_MOVE
-				"patrol":
-					command_modifier = CommandModifiers.PATROL
-				"hold":
-					command = Commands.HOLD
-					_set_state(states.idle)
-				"stop":
-					command = Commands.NONE
-					_set_state(states.idle)
-				"right_click":
-					parent.set_movement_target(command_position)
-					_set_state(states.moving)
-					match command_modifier:
-						CommandModifiers.NONE:
-							command = Commands.MOVE
-						CommandModifiers.ATTACK_MOVE:
-							command = Commands.ATTACK_MOVE
-						CommandModifiers.PATROL:
-							command = Commands.PATROL
-							parent.set_previous_movement_target(parent.position)
-					# Command has been issued, reset the command modifier
-					command_modifier = CommandModifiers.NONE
-				"left_click":
-					# This command should only fire off if they're in "attack move" state.
-					match command_modifier:
-						CommandModifiers.ATTACK_MOVE:
-							parent.set_movement_target(command_position)
-							_set_state(states.moving)
-							command = Commands.ATTACK_MOVE
-							# Command has been issued, reset the command modifier
-							command_modifier = CommandModifiers.AWAITING_COMMAND
-						CommandModifiers.PATROL:
-							parent.set_movement_target(command_position)
-							parent.set_previous_movement_target(parent.position)
-							_set_state(states.moving)
-							command = Commands.PATROL
-							# There could be an arugment to make this "AWAITING COMMAND"
-							command_modifier = CommandModifiers.NONE
-						_: # The "Default" case
-							command_modifier = CommandModifiers.NONE
+func process_command(issued_command, is_shift_command: bool):
+	if state == states.dying:
+		return
+	if not is_shift_command:
+		command_queue.clear()
+		_execute_command(issued_command)
+	else:
+		command_queue.append(issued_command)
+		if active_command == null:
+			_execute_command(command_queue.pop_front())
+
+func _execute_command(issued_command: Dictionary):
+	active_command = issued_command
+	match issued_command.type:
+		Command.Type.MOVE:
+			active_command_type = Commands.MOVE
+			parent.set_movement_target(issued_command.position)
+			_set_state(states.moving)
+		Command.Type.ATTACK_MOVE:
+			active_command_type = Commands.ATTACK_MOVE
+			parent.set_movement_target(issued_command.position)
+			_set_state(states.moving)
+		Command.Type.PATROL:
+			active_command_type = Commands.PATROL
+			parent.set_movement_target(issued_command.position)
+			parent.set_previous_movement_target(parent.position)
+			_set_state(states.moving)
+		Command.Type.HOLD:
+			active_command_type = Commands.HOLD
+			_set_state(states.idle)
+		Command.Type.STOP:
+			active_command_type = Commands.NONE
+			_set_state(states.idle)
+
+func _on_command_completed():
+	if state == states.dying:
+		command_queue.clear()
+		active_command = null
+		return
+	if command_queue.size() > 0:
+		_execute_command(command_queue.pop_front())
+	else:
+		active_command = null
+		active_command_type = Commands.NONE
 
 func _state_logic():
 	match state:
@@ -134,7 +103,7 @@ func _state_logic():
 func _get_transition():
 	match state:
 		states.idle:
-			match command:
+			match active_command_type:
 				Commands.HOLD:
 					if parent.closest_enemy_within_range() != null:
 						parent.attack_target = weakref(parent.closest_enemy_within_range())
@@ -151,12 +120,12 @@ func _get_transition():
 						_set_state(states.engaging)
 
 		states.moving:
-			if (command == Commands.ATTACK_MOVE) or (command == Commands.PATROL):
+			if (active_command_type == Commands.ATTACK_MOVE) or (active_command_type == Commands.PATROL):
 				if parent.closest_enemy() != null:
 					parent.attack_target = weakref(parent.closest_enemy())
 					_set_state(states.engaging)
 			if parent.position.distance_to(parent.movement_target) < parent.target_max:
-				if command == Commands.PATROL:
+				if active_command_type == Commands.PATROL:
 					var temp_movement_target = parent.movement_target
 					parent.set_movement_target(parent.previous_movement_target)
 					parent.set_previous_movement_target(temp_movement_target)
@@ -166,7 +135,7 @@ func _get_transition():
 				else:
 					parent.movement_target = parent.position
 					_set_state(states.idle)
-					command = Commands.NONE
+					active_command_type = Commands.NONE
 					# Send a signal that the command has completed.
 					command_completed.emit()
 
@@ -219,7 +188,7 @@ func _on_StopTimer_timeout():
 	if state != states.dying:
 		_set_state(states.idle)
 		parent.movement_target = parent.position
-		command = Commands.NONE
+		active_command_type = Commands.NONE
 
 # Timer signal that runs when it has been determined that a command should clock out.
 func _on_MovementCommandTimer_timeout() -> void:
@@ -229,13 +198,13 @@ func _on_MovementCommandTimer_timeout() -> void:
 			if abs(current_distance_to_target - parent.previous_distance_to_target) < parent.movement_threshold:
 				# If the array isn't empty, we're working with a shift command and want to move 
 				# onto the next command.
-				if command_name_list.size() != 0:
+				if command_queue.size() != 0:
 					command_completed.emit()
 				# In this case, array is empty so we DON'T have a shift command, it's regular.
 				else:
 					_set_state(states.idle)
 					parent.movement_target = parent.position
-					command = Commands.NONE
+					active_command_type = Commands.NONE
 			else:
 				# Reset the previous position.
 				parent.previous_distance_to_target = parent.position.distance_to(parent.movement_target)
@@ -255,6 +224,6 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 				_set_state(states.idle)
 		states.dying:
 			parent.queue_free()
-			# Set the parent object to be null as it can still techncially exist after a
+			# Set the parent object to be null as it can still techncially exist after a 
 			# queue_free call.
 			parent = null

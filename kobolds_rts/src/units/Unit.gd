@@ -95,11 +95,13 @@ func load_data(unit_data):
 	
 	health_component.value = unit_data.current_health
 	
-	state_machine.command = unit_data.command
-	state_machine.command_modifier = unit_data.command_modifier
-	state_machine.current_command = unit_data.current_command
-	state_machine.command_name_list = unit_data.command_name_list 	# Usually empty
-	state_machine.command_position_list = unit_data.command_position_list 	# Usually empty
+	state_machine.active_command_type = unit_data.active_command_type
+	# state_machine.command_modifier = unit_data.command_modifier
+	state_machine.active_command = unit_data.active_command
+	# state_machine.command_name_list = unit_data.command_name_list 	# Usually empty
+	# state_machine.command_position_list = unit_data.command_position_list 	# Usually empty
+	for command_dict in unit_data.command_queue:
+		state_machine.command_queue.append(command_dict)
 	
 func _set_color(unit_color_string):
 	if unit_color_string == "light_blue":

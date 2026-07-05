@@ -6,6 +6,31 @@
 
 ---
 
+## Cross-refactor review update
+
+Two other refactors have moved since this doc was written: the Command Class refactor is in progress (`command_class_refactor` branch, steps 1-8 done, step 9 not started), and the Animation Controller refactor is complete. Neither invalidates the core analysis below — Issues 1–4 are all still real and still unfixed in the current code — but three things changed:
+
+**1. Line numbers throughout this doc have drifted and are corrected below.** `UnitStateMachine.gd` grew from the Command Class refactor (new `Command`-typed fields, `_execute_command()`, `command_queue`, etc. were added without the old `CommandModifiers`/`command_type_list`/`current_command` fields being removed yet — that's Step 9 of that refactor, still pending). Every citation below has been re-verified against the current file and updated in place.
+
+**2. Collision warning: Command Class refactor Step 9 touches the same lines this doc rewrites.** `refactor_command_class.md`'s Step 9 renames `var command = Commands.NONE` to `active_command_type` and updates every reference "throughout `_get_transition()`, `_on_StopTimer_timeout()`, and `_on_MovementCommandTimer_timeout()`" — which is the exact same `_get_transition()` code this doc's Issues 2 and 3 rewrite with `elif` chains. (That rename list is also itself missing a spot — `_execute_command()`, added in that refactor's Step 7, sets `command = Commands.MOVE` etc. too, and isn't in the Step 9 list. Worth fixing when you get to that doc.)
+
+If you do this state-machine refactor before finishing Command Class Step 9, you'll be rewriting `command == Commands.ATTACK_MOVE`-style conditions now and renaming `command` → `active_command_type` in those same conditions later — touching the same lines twice. Recommend doing the Step 9 rename first (it's a pure rename, low risk, per that doc) so the `elif` rewrite here happens against final variable names. Doc still refers to `command`/`Commands` throughout for this reason — swap to `active_command_type` as you go if Step 9 lands first.
+
+**3. New cross-file dependency: `AnimationController.gd` now pattern-matches directly on the runtime `states` dictionary.** This doc's "What this refactor does NOT cover" section (below) delegates animation concerns to `refactor_animation_controller.md`, written before that refactor existed. It's since been implemented, and the resulting `src/units/AnimationController.gd` connects to `state_changed` and does:
+
+```gdscript
+func _on_state_changed(new_state, states) -> void:
+	match new_state:
+		states.idle:
+			parent.animation_player.play("Idle")
+		states.moving:
+			...
+```
+
+It receives `states` as the signal's *second argument* — straight from `UnitStateMachine`'s actual signal, `signal state_changed(new_state, states)` — and matches against `states.idle`, `states.moving`, etc. by dictionary lookup. **Issue 4 below (replacing the `states` dictionary with `enum State`) will break this file** unless it's updated in the same pass: the second signal argument goes away entirely (there's no dictionary left to pass), and every `states.idle` → `State.IDLE` style match case in `AnimationController.gd` needs the same treatment as `UnitStateMachine.gd` and `Unit.gd` get in Step 6/7 below. Add `src/units/AnimationController.gd` to this refactor's file list and to Step 6's "affects" list, and add a Definition of Done item for it. (Separately, worth noting for whoever updates `refactor_animation_controller.md` next: that doc's Step 1 specifies a one-argument `signal state_changed(new_state)`, but the actual signal has two args — the docs already disagree with each other here, independent of Issue 4.)
+
+---
+
 ## Overview
 
 This refactor addresses four distinct issues in `UnitStateMachine.gd`. Two of them are bugs with real crash potential during active gameplay. The other two are design problems that will cause pain as the codebase grows.
@@ -31,25 +56,25 @@ This refactor addresses four distinct issues in `UnitStateMachine.gd`. Two of th
 
 `attack_target` is a `weakref` — a reference to a unit that may have been freed by the time you access it. Before calling any method on a weakref, two things must be verified: the variable itself is not null, and the dereferenced object is still valid. The codebase has several places where one or both checks are missing.
 
-**`_get_transition()` states.engaging, line 179:**
+**`_get_transition()` states.engaging, line 176** (was line 179 when this doc was written; corrected after the Command Class refactor grew the file — same applies to every other line number in this doc):
 ```gdscript
 if parent.attack_target.get_ref().is_dying():
 ```
-`attack_target` could be null (it is explicitly nulled on line 181). Calling `.get_ref()` on a null variable crashes.
+`attack_target` could be null (it is explicitly nulled on line 178). Calling `.get_ref()` on a null variable crashes.
 
-**`_get_transition()` states.attacking, line 184:**
+**`_get_transition()` states.attacking, line 181:**
 ```gdscript
 if parent.attack_target.get_ref().is_dying():
 ```
 Same issue. No check that `attack_target` is non-null or that the ref is still valid.
 
-**`_state_logic()` states.engaging, line 125:**
+**`_state_logic()` states.engaging, line 122:**
 ```gdscript
 if parent.attack_target.get_ref():
 ```
 This checks the *result* of `.get_ref()` but not whether `attack_target` itself is null before calling `.get_ref()`. If `_get_transition()` nulled `attack_target` on a previous frame and `_state_logic()` runs before the state has updated, this crashes.
 
-**`Unit.attack_target_within_range()`, line 231 in `Unit.gd`:**
+**`Unit.attack_target_within_range()`, line 235 in `Unit.gd`:**
 ```gdscript
 if attack_target.get_ref().position.distance_to(position) < attack_range:
 ```
@@ -64,13 +89,14 @@ Rather than scattering the two-part check (`attack_target != null` and `is_insta
 It should return `true` only when both conditions hold: `attack_target` is not null, and `is_instance_valid(attack_target.get_ref())` is true. Every place in `UnitStateMachine` and `Unit` that currently accesses `attack_target.get_ref()` should call this first.
 
 The full list of call sites to update:
-- `_get_transition()` states.engaging (line 179)
-- `_get_transition()` states.attacking (line 184)
-- `_state_logic()` states.engaging (line 125)
-- `Unit.attack_target_within_range()` (line 231)
-- `_on_AnimationPlayer_animation_finished` states.attacking (line 282–296) — already partially guarded via `if parent.attack_target.get_ref():` but should use the helper for consistency
+- `_get_transition()` states.engaging (line 176)
+- `_get_transition()` states.attacking (line 181)
+- `_state_logic()` states.engaging (line 122)
+- `Unit.attack_target_within_range()` (line 235)
+- `_on_AnimationPlayer_animation_finished` states.attacking (line 242–253) — already partially guarded via `if parent.attack_target.get_ref():` but should use the helper for consistency
+- `AnimationController.gd` states.engaging (line 28) and states.attacking (line 36) — unguarded `parent.attack_target.get_ref().position`, added by the since-completed Animation Controller refactor (didn't exist when this list was first written). See `refactor_animation_controller.md` status update #4 for detail — this one's a live crash risk, not just cleanup.
 
-Also note: `Unit.is_dying()` at line 258–259 currently reads:
+Also note: `Unit.is_dying()` at line 263–264 currently reads:
 ```gdscript
 return state_machine.state == state_machine.states.dying
 ```
@@ -84,7 +110,7 @@ This references `states.dying` on the state machine. After the state enum refact
 
 `_get_transition()` is called every `_physics_process` tick. Calling `_set_state()` inside it does **not** stop execution — GDScript is not a state machine runtime with early-exit semantics. When two `if` conditions are both true on the same frame, two `_set_state()` calls fire back-to-back, with side effects from both executing.
 
-**`states.moving` (lines 153–171) — the clearest example:**
+**`states.moving` (lines 150–166) — the clearest example:**
 
 ```gdscript
 states.moving:
@@ -102,7 +128,7 @@ states.moving:
 
 If a unit on an attack-move order spots an enemy while also being close to its destination, it enters `engaging` and then immediately enters `idle` on the same frame. `movement_target` is reset to the unit's current position, `command_completed` fires prematurely, and the `engaging` state never actually runs. The unit stops and goes idle instead of attacking.
 
-**`states.engaging` (lines 173–181) — null-safety compounds the problem:**
+**`states.engaging` (lines 170–177) — null-safety compounds the problem:**
 
 ```gdscript
 states.engaging:
@@ -150,7 +176,7 @@ In `states.moving`, the current behavior when both "enemy spotted" and "at desti
 
 ### The problem
 
-In `_get_transition()` states.engaging, lines 174–175:
+In `_get_transition()` states.engaging, lines 172–173:
 
 ```gdscript
 if parent.closest_enemy_within_range() != null:
@@ -238,7 +264,7 @@ match new_state:
 
 ### Impact on `Unit.gd`
 
-`Unit.is_dying()` (line 258) currently reads:
+`Unit.is_dying()` (line 263) currently reads:
 ```gdscript
 return state_machine.state == state_machine.states.dying
 ```
@@ -270,7 +296,7 @@ This is the smallest possible change with the highest safety payoff. Do this bef
 
 ### Step 2 — Fix null guards in `_state_logic()`
 
-In `_state_logic()` states.engaging (line 125), update the condition from:
+In `_state_logic()` states.engaging (line 122), update the condition from:
 
 ```gdscript
 if parent.attack_target.get_ref():
@@ -319,7 +345,7 @@ if parent.attack_target.get_ref().is_dying():
 
 Update to use `has_valid_attack_target()` as a guard before `.is_dying()`. If the target is no longer valid (freed without going through the dying animation), the unit should still transition to idle cleanly.
 
-Also update `Unit.attack_target_within_range()` in `Unit.gd` (line 231) to guard the `.get_ref()` access. This method is called from `_on_AnimationPlayer_animation_finished` and can crash if the target is freed during the attack animation.
+Also update `Unit.attack_target_within_range()` in `Unit.gd` (line 235) to guard the `.get_ref()` access. This method is called from `_on_AnimationPlayer_animation_finished` and can crash if the target is freed during the attack animation.
 
 **Verify:** Rapidly kill units mid-attack animation (e.g., deal large burst damage so units die during an attack). Confirm no crashes.
 
@@ -350,6 +376,8 @@ Go through the rest of the file and update every reference:
 
 This affects: `_get_transition()`, `_state_logic()`, `_enter_state()`, `_set_state()`, `_on_StopTimer_timeout()`, `_on_MovementCommandTimer_timeout()`, `_on_AnimationPlayer_animation_finished()`, and `set_dying_state()`.
 
+**Also update `src/units/AnimationController.gd`** (didn't exist when this doc was originally written — added by the since-completed Animation Controller refactor). Its `_on_state_changed(new_state, states)` receives the `states` dictionary as the signal's second argument and matches `states.idle`, `states.moving`, `states.engaging`, `states.attacking`, `states.dying` directly against it. Once `state_changed` no longer has a `states` dictionary to pass, this file needs: the signal connection signature updated to just `_on_state_changed(new_state)`, and every `states.xxx` match case changed to `State.XXX`. Skipping this file will leave animations silently broken (or erroring) after the enum lands, since `AnimationController` won't compile against a `states` parameter that no longer exists.
+
 Update `_enter_state()` to use `match` instead of `.has()` list membership (see Issue 4 section above).
 
 **Verify:** Open the project in the Godot editor. Any remaining `states.xxx` references will show as errors since the `states` variable no longer exists — fix any that were missed.
@@ -358,7 +386,7 @@ Update `_enter_state()` to use `match` instead of `.has()` list membership (see 
 
 ### Step 7 — Update `Unit.gd` references
 
-Update `Unit.is_dying()` (line 258) to reference `UnitStateMachine.State.DYING` instead of `state_machine.states.dying`.
+Update `Unit.is_dying()` (line 263) to reference `UnitStateMachine.State.DYING` instead of `state_machine.states.dying`.
 
 Confirm `Unit.load_state` (the variable used to restore state on load) still works. It is stored as an integer and passed to `_set_state()`. With the enum, either cast it explicitly or use the enum's integer backing value — GDScript enums are ints, so `_set_state(2)` and `_set_state(State.ENGAGING)` are equivalent as long as the declaration order is correct.
 
@@ -400,6 +428,7 @@ Save a game with units in various states (moving, idle, engaging, attacking if y
 | `UnitStateMachine.gd` | `_get_transition()` states.attacking: guard with `has_valid_attack_target()` |
 | `UnitStateMachine.gd` | `_state_logic()` states.engaging: guard with `has_valid_attack_target()` |
 | `UnitStateMachine.gd` | `_enter_state()`: replace `.has()` list checks with `match` |
+| `AnimationController.gd` | Update `_on_state_changed()` signature and `states.xxx` → `State.XXX` match cases (see Issue 4 update note) |
 
 ---
 
@@ -418,6 +447,7 @@ Save a game with units in various states (moving, idle, engaging, attacking if y
 - [ ] `_get_transition()` states.attacking guards with `has_valid_attack_target()`
 - [ ] `_state_logic()` states.engaging guards with `has_valid_attack_target()`
 - [ ] `_enter_state()` uses `match` instead of `.has()` list checks
+- [ ] `AnimationController._on_state_changed()` updated to drop the `states` argument and match on `State.XXX`
 - [ ] Rapid unit death during combat produces no null reference errors
 - [ ] Attack-move units engage enemies at waypoints instead of going idle
 - [ ] Save and load correctly restores unit states after the enum change
