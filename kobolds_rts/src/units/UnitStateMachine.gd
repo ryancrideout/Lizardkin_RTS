@@ -5,7 +5,6 @@ class_name UnitStateMachine
 enum State { IDLE, MOVING, ENGAGING, ATTACKING, DYING }
 var state: State = State.IDLE
 var previous_state = null
-# var states = {}
 
 @onready var parent = get_parent()
 
@@ -23,11 +22,6 @@ var active_command_type: Commands = Commands.NONE
 var active_command = null
 
 func _ready():
-	#_add_state("idle")
-	#_add_state("moving")
-	#_add_state("engaging")
-	#_add_state("attacking")
-	#_add_state("dying")
 	if get_parent().load_state != null:
 		call_deferred("_set_state", get_parent().load_state)
 	else:
@@ -182,17 +176,6 @@ func _enter_state(new_state):
 		State.IDLE, State.ATTACKING, State.DYING:
 			# Stop movement command timer as we're no longer in a movement command.
 			parent.movement_command_timer.stop()
-
-	#if [State.IDLE, State.ATTACKING].has(new_state):
-		#parent.set_collision_layer_value(2, true)
-	#if [State.MOVING, State.ENGAGING].has(new_state):
-		#parent.set_collision_layer_value(2, false)
-	#if [State.IDLE, State.ATTACKING, State.DYING].has(new_state):
-		## Stop movement command timer as we're no longer in a movement command.
-		#parent.movement_command_timer.stop()
-
-#func _add_state(state_name):
-	#states[state_name] = states.size()
 
 @rpc("any_peer", "call_local", "reliable")
 func set_dying_state():
