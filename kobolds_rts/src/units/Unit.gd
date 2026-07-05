@@ -272,8 +272,7 @@ func _get_viable_ray() -> RayCast2D:
 	return null
 
 func is_dying() -> bool:
-	# return state_machine.state == state_machine.State.DYING
-	return state_machine.state == state_machine.states.dying
+	return state_machine.state == state_machine.State.DYING
 
 func set_last_attacker_team(enemy_player_team):
 	last_attacker_team = enemy_player_team
