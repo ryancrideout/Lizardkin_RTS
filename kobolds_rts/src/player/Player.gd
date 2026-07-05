@@ -61,7 +61,6 @@ func _physics_process(_delta) -> void:
 	# Issue our commands if we have them.
 	if command_list != []:
 		# Command to issue structure looks like this:
-		# ["left_click", event.position, Time.get_ticks_msec()]
 		command_to_issue = command_list.pop_front()
 		
 		var position_modifier = []
@@ -69,7 +68,6 @@ func _physics_process(_delta) -> void:
 			position_modifier = Utility.flock_movement(selected, position_modifier)
 		
 		# Depending on the command, feed certain parameters into the issue_units_command
-		# issue_units_command.rpc(command_to_issue, position_modifier, is_shift)
 		issue_units_command.rpc(command_to_issue.command, position_modifier, command_to_issue.is_shift)
 
 func _unhandled_input(event: InputEvent) -> void:
