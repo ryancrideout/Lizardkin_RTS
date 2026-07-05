@@ -8,9 +8,6 @@ var states = {}
 
 @onready var parent = get_parent()
 
-#@export var current_command = []
-#var command_type_list = []
-#var command_position_list = []
 var command_queue: Array = []
 signal command_completed
 signal state_changed(new_state, states) 
@@ -24,14 +21,6 @@ enum Commands {
 }
 var active_command_type: Commands = Commands.NONE
 var active_command = null
-
-#enum CommandModifiers {
-	#NONE,
-	#ATTACK_MOVE,
-	#PATROL,
-	#AWAITING_COMMAND
-#}
-#var command_modifier = CommandModifiers.NONE
 
 func _ready():
 	_add_state("idle")
@@ -62,7 +51,6 @@ func process_command(issued_command, is_shift_command: bool):
 			_execute_command(command_queue.pop_front())
 
 func _execute_command(issued_command: Dictionary):
-	print(issued_command)
 	active_command = issued_command
 	match issued_command.type:
 		Command.Type.MOVE:

@@ -25,7 +25,6 @@ var command_name_list = []
 var command_position_list = []
 var unit_command_modifier
 var command_issued
-# var command_issued: Command
 
 # Multiplayer variables
 @export var command_list: Array = []
@@ -75,8 +74,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Left click functionality - select units if none selected.
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not Input.is_action_pressed("shift"):
 			if event.pressed:
-				#_deselect_all.rpc()
-				#_start_box_selection(event)
 				# Deselect everything before we issue a new move order.
 				if pending_command_type != Command.Type.NONE:
 					var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
@@ -87,9 +84,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				_deselect_all.rpc()
 				_start_box_selection(event)
-				#if pending_command_type == Command.Type.NONE:
-					#_deselect_all.rpc()
-					#_start_box_selection(event)
 			elif is_selecting:
 				_finalize_box_selection(event)
 		
@@ -203,6 +197,10 @@ func _read_shift_command(event):
 		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 		if previous_mouse_location == null:
 			for unit in selected:
+				#
+				# TODO - We need a check to see if the unit is still valid.
+				#        I ran into an error where the unit previously died.
+				#
 				select_draw.queue_shift_line(unit.position, event_position)
 				select_draw.draw_shift_lines()
 		else:
