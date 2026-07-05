@@ -144,8 +144,8 @@ func move_along_path():
 		_check_for_movement_progress()
 
 func _check_for_movement_progress():
-	if (state_machine.state == state_machine.states.moving or 
-		state_machine.state == state_machine.states.engaging):
+	if (state_machine.state == state_machine.State.MOVING or 
+		state_machine.state == state_machine.State.ENGAGING):
 		if movement_command_timer.is_stopped(): 
 			previous_distance_to_target = position.distance_to(movement_target)
 			movement_command_timer.start()
