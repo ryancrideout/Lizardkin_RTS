@@ -231,8 +231,11 @@ func closest_enemy_within_range():
 		return null
 
 func attack_target_within_range() -> bool:
-	if attack_target.get_ref().position.distance_to(position) < attack_range:
-		return true
+	if has_valid_attack_target():
+		if attack_target.get_ref().position.distance_to(position) < attack_range:
+			return true
+		else:
+			return false
 	else:
 		return false
 
@@ -250,6 +253,15 @@ func is_alive() -> bool:
 	else:
 		return true
 
+func has_valid_attack_target() -> bool:
+	if attack_target != null:
+		if is_instance_valid(attack_target.get_ref()):
+			return true
+		else:
+			return false
+	else:
+		return false
+
 func _obstacle_ahead() -> bool:
 	return ray_front.is_colliding()
 	
@@ -260,6 +272,7 @@ func _get_viable_ray() -> RayCast2D:
 	return null
 
 func is_dying() -> bool:
+	# return state_machine.state == state_machine.State.DYING
 	return state_machine.state == state_machine.states.dying
 
 func set_last_attacker_team(enemy_player_team):

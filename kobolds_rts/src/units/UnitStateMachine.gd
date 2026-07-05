@@ -91,8 +91,11 @@ func _state_logic():
 		states.moving:
 			parent.move_along_path()
 		states.engaging:
-			if parent.attack_target.get_ref():
-				parent.move_to_target(parent.attack_target.get_ref().position)
+			if parent.has_valid_attack_target():
+				if parent.attack_target.get_ref():
+					parent.move_to_target(parent.attack_target.get_ref().position)
+				else:
+					_set_state(states.idle)
 			else:
 				_set_state(states.idle)
 		states.attacking:
@@ -124,7 +127,7 @@ func _get_transition():
 				if parent.closest_enemy() != null:
 					parent.attack_target = weakref(parent.closest_enemy())
 					_set_state(states.engaging)
-			if parent.position.distance_to(parent.movement_target) < parent.target_max:
+			elif parent.position.distance_to(parent.movement_target) < parent.target_max:
 				if active_command_type == Commands.PATROL:
 					var temp_movement_target = parent.movement_target
 					parent.set_movement_target(parent.previous_movement_target)
@@ -140,19 +143,20 @@ func _get_transition():
 					command_completed.emit()
 
 		states.engaging:
-			if parent.closest_enemy_within_range() != null:
-				parent.attack_target = weakref(parent.closest_enemy())
-				_set_state(states.attacking)
 			if parent.attack_target == null:
 				_set_state(states.idle)
-			if parent.attack_target.get_ref().is_dying():
+			elif parent.attack_target.get_ref().is_dying():
 				_set_state(states.idle)
 				parent.attack_target = null
+			elif parent.closest_enemy_within_range() != null:
+				parent.attack_target = weakref(parent.closest_enemy_within_range())
+				_set_state(states.attacking)
 
 		states.attacking:
-			if parent.attack_target.get_ref().is_dying():
-				_set_state(states.idle)
-				parent.attack_target = null
+			if parent.has_valid_attack_target():
+				if parent.attack_target.get_ref().is_dying():
+					_set_state(states.idle)
+					parent.attack_target = null
 
 		states.dying:
 			pass
@@ -212,7 +216,7 @@ func _on_MovementCommandTimer_timeout() -> void:
 func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:
 		states.attacking:
-			if parent.attack_target.get_ref():
+			if parent.has_valid_attack_target():
 				if parent.attack_target.get_ref().is_alive():
 					if parent.attack_target_within_range():
 						_set_state(states.attacking)
