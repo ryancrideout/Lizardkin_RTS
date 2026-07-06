@@ -1,5 +1,9 @@
 # Multiplayer Score/Combo: Scoped Consistency Fix
 
+**Superseded 2026-07-05 by `refactor_multiplayer_authority.md`.** Two more multiplayer bugs surfaced (a formation-command crash and stale networked-node errors) that turned out to share the exact same root cause as the combo split described here — non-authoritative, per-peer death detection. Rather than three separate patches, `refactor_multiplayer_authority.md` fixes the shared root cause once (host-authoritative death, broadcast to all peers) and this doc's RPC design (Step 4 there) is built on it directly. **The redundant `ScoreHUD` combo timer finding below (the "Bonus find" section) is still accurate and still unfixed — that part of this doc remains relevant.** Everything else here is superseded; go there first.
+
+---
+
 Not a multiplayer overhaul — this is a targeted fix for the combo undercounting bug in `diagnosis_flocking_and_combo.md` (issue 2), scoped deliberately small per the author's direction: LAN co-op with trusted players, no dedicated server, no rework of the broader "each peer simulates independently" model. That broader model is still fine for this game's current scope — see the "What this doesn't fix" section at the end, and `notes_multiplayer.md` for the full picture.
 
 ---
