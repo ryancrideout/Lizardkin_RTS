@@ -44,6 +44,7 @@ var load_state
 @onready var rays = $Rays
 @onready var ray_front = $Rays/RayFront
 var active_commander
+signal unit_died(unit_instance)
 
 func _ready() -> void:
 	if unit_owner:
@@ -96,10 +97,7 @@ func load_data(unit_data):
 	health_component.value = unit_data.current_health
 	
 	state_machine.active_command_type = unit_data.active_command_type
-	# state_machine.command_modifier = unit_data.command_modifier
 	state_machine.active_command = unit_data.active_command
-	# state_machine.command_name_list = unit_data.command_name_list 	# Usually empty
-	# state_machine.command_position_list = unit_data.command_position_list 	# Usually empty
 	for command_dict in unit_data.command_queue:
 		state_machine.command_queue.append(command_dict)
 	
@@ -147,8 +145,8 @@ func move_along_path():
 		_check_for_movement_progress()
 
 func _check_for_movement_progress():
-	if (state_machine.state == state_machine.states.moving or 
-		state_machine.state == state_machine.states.engaging):
+	if (state_machine.state == state_machine.State.MOVING or 
+		state_machine.state == state_machine.State.ENGAGING):
 		if movement_command_timer.is_stopped(): 
 			previous_distance_to_target = position.distance_to(movement_target)
 			movement_command_timer.start()
@@ -234,8 +232,11 @@ func closest_enemy_within_range():
 		return null
 
 func attack_target_within_range() -> bool:
-	if attack_target.get_ref().position.distance_to(position) < attack_range:
-		return true
+	if has_valid_attack_target():
+		if attack_target.get_ref().position.distance_to(position) < attack_range:
+			return true
+		else:
+			return false
 	else:
 		return false
 
@@ -244,6 +245,11 @@ func is_alive() -> bool:
 	if health_component.value <= 0:
 		if not is_dying():
 			state_machine.set_dying_state.rpc()
+			# Deselect the unit once it is dying.
+			deselect()
+			# Emit signal upon death so unit can be deselected.
+			unit_died.emit(self)
+
 			# Give the Game Manager the score bounty so that it can pass it off.
 			if last_attacker_team != null and bounty_claimed != true:
 				GameManager.receive_score_bounty(last_attacker_team, score_bounty)
@@ -252,6 +258,15 @@ func is_alive() -> bool:
 		return false
 	else:
 		return true
+
+func has_valid_attack_target() -> bool:
+	if attack_target != null:
+		if is_instance_valid(attack_target.get_ref()):
+			return true
+		else:
+			return false
+	else:
+		return false
 
 func _obstacle_ahead() -> bool:
 	return ray_front.is_colliding()
@@ -263,7 +278,7 @@ func _get_viable_ray() -> RayCast2D:
 	return null
 
 func is_dying() -> bool:
-	return state_machine.state == state_machine.states.dying
+	return state_machine.state == state_machine.State.DYING
 
 func set_last_attacker_team(enemy_player_team):
 	last_attacker_team = enemy_player_team

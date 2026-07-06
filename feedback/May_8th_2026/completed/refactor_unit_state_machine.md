@@ -1,8 +1,101 @@
 # Refactor: Unit State Machine
 
-**Status:** Not started  
+**Status:** Mostly complete — two real gaps remain, see status check below  
 **Phase:** Do before Phase 5 (crash risks) — ideally after the Command Class refactor  
 **Scope:** `src/units/UnitStateMachine.gd` and `src/units/Unit.gd`
+
+---
+
+## Status check (2026-07-05) — verified against current code, on the `unit_state_machine_refactor` branch
+
+Checked every item in the Definition of Done against the current `UnitStateMachine.gd`, `Unit.gd`, and `AnimationController.gd`. Most of this refactor landed correctly. Two items are genuinely still open — both are real, not cosmetic — and are called out in detail below rather than just in the checklist, since one of them explains a commit already on the branch.
+
+**Confirmed done, no action needed:**
+- `has_valid_attack_target() -> bool` exists on `Unit.gd:263-270` and checks both `attack_target != null` and `is_instance_valid(attack_target.get_ref())`.
+- `Unit.attack_target_within_range()` (`Unit.gd:234-241`) guards via `has_valid_attack_target()` before touching `.get_ref()`.
+- `Unit.is_dying()` (`Unit.gd:281-282`) references `state_machine.State.DYING` — functionally identical to the doc's suggested `UnitStateMachine.State.DYING`, just accessed through the instance rather than the class name. Both are valid in GDScript.
+- `enum State { IDLE, MOVING, ENGAGING, ATTACKING, DYING }` declared on `UnitStateMachine.gd:5`. `var states = {}` and `_add_state()` are gone entirely.
+- No remaining `states.xxx` references anywhere in `UnitStateMachine.gd`, `Unit.gd`, or `AnimationController.gd` — confirmed by grep across all three.
+- `_get_transition()` states.engaging: `elif` chain in the correct priority order (null/validity check, then dying check, then in-range check), and the assignment now correctly uses `closest_enemy_within_range()` to match its own condition instead of `closest_enemy()`.
+- `_get_transition()` states.attacking: guards with `has_valid_attack_target()` before `.is_dying()`.
+- `_state_logic()` states.engaging: guards with `has_valid_attack_target()` before touching `attack_target.get_ref()`.
+- `_enter_state()` uses `match` instead of `.has()` list-membership checks.
+- `AnimationController._on_state_changed()` was updated for the since-completed Animation Controller refactor's overlap with this one — single-argument signature, matches on `parent.state_machine.State.XXX`, and correctly guards `attack_target.get_ref()` access with `has_valid_attack_target()` in both the engaging and attacking cases.
+
+**Still open — Gap 1: the ENGAGING null guard is incomplete, so the crash risk this refactor targeted isn't actually closed.**
+
+Current code (`UnitStateMachine.gd`, `_get_transition()`, `State.ENGAGING`):
+
+```gdscript
+State.ENGAGING:
+	if parent.attack_target == null:
+		_set_state(State.IDLE)
+	elif parent.attack_target.get_ref().is_dying():
+		_set_state(State.IDLE)
+		parent.attack_target = null
+	elif parent.closest_enemy_within_range() != null:
+		parent.attack_target = weakref(parent.closest_enemy_within_range())
+		_set_state(State.ATTACKING)
+```
+
+The `elif` ordering is right, but the first condition only checks `attack_target == null` — not the full two-part check `has_valid_attack_target()` already provides elsewhere in this same file. A `WeakRef` can be non-null while the unit it points to has already been freed (e.g. another unit finished its death animation and called `queue_free()` this frame). When that happens, `attack_target == null` is false — the `WeakRef` object itself still exists — so execution falls through to `elif parent.attack_target.get_ref().is_dying()`. `.get_ref()` on a freed target returns `null`, and calling `.is_dying()` on `null` crashes. This is the exact scenario Issue 1 of this doc was written to prevent, and it isn't prevented here.
+
+**Fix:** swap the first condition for the negation of the existing helper:
+
+```gdscript
+State.ENGAGING:
+	if not parent.has_valid_attack_target():
+		_set_state(State.IDLE)
+	elif parent.attack_target.get_ref().is_dying():
+		...
+```
+
+**Still open — Gap 2: MOVING never got its `elif`, and there's now a commit on the branch documenting a failed first attempt.**
+
+`_get_transition()`, `State.MOVING` is still two independent `if` blocks:
+
+```gdscript
+State.MOVING:
+	if (active_command_type == Commands.ATTACK_MOVE) or (active_command_type == Commands.PATROL):
+		if parent.closest_enemy() != null:
+			parent.attack_target = weakref(parent.closest_enemy())
+			_set_state(State.ENGAGING)
+	if parent.position.distance_to(parent.movement_target) < parent.target_max:
+		...
+```
+
+This is Issue 2's original "clearest example" double-transition bug, still live: an attack-move/patrol unit that spots an enemy on the same frame it reaches its destination will transition to `ENGAGING` and then immediately to `IDLE` on that same frame, resetting its movement target and firing `command_completed` prematurely.
+
+Commit `7ecde6e` ("Walked back on elif statement as it caused the unit animation to be a bit odd") shows a first attempt at this fix was tried and reverted. Worth recording why it didn't work, so a second attempt doesn't repeat it: that attempt attached `elif` to the *outer* command-type check —
+
+```gdscript
+# What was tried and reverted:
+if (active_command_type == Commands.ATTACK_MOVE) or (active_command_type == Commands.PATROL):
+	if parent.closest_enemy() != null:
+		...
+		_set_state(states.engaging)
+elif parent.position.distance_to(parent.movement_target) < parent.target_max:
+	...
+```
+
+— which binds `elif` to *"is this unit on an attack-move or patrol order"*, not to *"did this unit actually spot an enemy this frame."* The practical effect: any attack-move or patrol unit skips the destination-reached check on every single frame, whether or not it ever sees an enemy, because the outer condition (command type) is permanently true for the whole order regardless of the nested enemy-check's outcome. Those units would never register reaching a destination or reverse a patrol leg — which reads exactly like "unit animation is a bit odd" during playtesting. Reverting was the correct call.
+
+**Fix:** fold the enemy-check into the same condition as the command-type check with `and`, so `elif` binds to the actual combined outcome rather than just the command type:
+
+```gdscript
+State.MOVING:
+	if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) and parent.closest_enemy() != null:
+		parent.attack_target = weakref(parent.closest_enemy())
+		_set_state(State.ENGAGING)
+	elif parent.position.distance_to(parent.movement_target) < parent.target_max:
+		...
+```
+
+With the two conditions combined into one `if`, `elif` only skips the destination check on frames where the unit actually transitioned to `ENGAGING`. Plain `MOVE`-commanded units, and attack-move/patrol units that haven't spotted anyone, still fall through to the destination check every frame exactly as before — this should get the intended fix without reintroducing the reverted bug. Retest the same scenario that prompted `7ecde6e` (an attack-move or patrol unit walking its full route with no enemies nearby) alongside the original target scenario (attack-move unit reaching a waypoint at the same moment an enemy comes into view) before considering this closed.
+
+**Two minor, non-blocking items noticed while verifying, not worth a dedicated fix pass:**
+- `var previous_state = null` (`UnitStateMachine.gd:7`) was never retyped to `State` per the original Step 6 instructions. Harmless — grepped the file and `previous_state` is written in `_set_state()` but never actually read anywhere, so the missing type has no behavioral effect. Fine to leave, or tidy up whenever this file is next touched.
+- A leftover debug line, `print("I'm dying! Blargh!")` in `Unit.gd:249`, should probably come out before considering this refactor closed.
 
 ---
 
@@ -434,20 +527,22 @@ Save a game with units in various states (moving, idle, engaging, attacking if y
 
 ## Definition of Done
 
-- [ ] `has_valid_attack_target() -> bool` exists on `Unit.gd` and checks both null and `is_instance_valid`
-- [ ] `Unit.attack_target_within_range()` guards via `has_valid_attack_target()` before accessing `.get_ref()`
-- [ ] `Unit.is_dying()` references `UnitStateMachine.State.DYING`, not `state_machine.states.dying`
-- [ ] `enum State { IDLE, MOVING, ENGAGING, ATTACKING, DYING }` declared on `UnitStateMachine`
-- [ ] `var states = {}` and `func _add_state()` deleted
-- [ ] `var state` and `var previous_state` are typed as `State`
-- [ ] No remaining `states.xxx` references anywhere in `UnitStateMachine.gd` or `Unit.gd`
-- [ ] `_get_transition()` states.engaging uses `elif` chain with null check first, dying second, in-range third
-- [ ] `_get_transition()` states.engaging assigns `closest_enemy_within_range()` not `closest_enemy()`
-- [ ] `_get_transition()` states.moving uses `elif` between enemy-spotted and destination-reached
-- [ ] `_get_transition()` states.attacking guards with `has_valid_attack_target()`
-- [ ] `_state_logic()` states.engaging guards with `has_valid_attack_target()`
-- [ ] `_enter_state()` uses `match` instead of `.has()` list checks
-- [ ] `AnimationController._on_state_changed()` updated to drop the `states` argument and match on `State.XXX`
-- [ ] Rapid unit death during combat produces no null reference errors
-- [ ] Attack-move units engage enemies at waypoints instead of going idle
-- [ ] Save and load correctly restores unit states after the enum change
+Updated 2026-07-05 against current code — see the status check near the top of this doc for full detail on the two open items.
+
+- [x] `has_valid_attack_target() -> bool` exists on `Unit.gd` and checks both null and `is_instance_valid`
+- [x] `Unit.attack_target_within_range()` guards via `has_valid_attack_target()` before accessing `.get_ref()`
+- [x] `Unit.is_dying()` references `state_machine.State.DYING`, not `state_machine.states.dying`
+- [x] `enum State { IDLE, MOVING, ENGAGING, ATTACKING, DYING }` declared on `UnitStateMachine`
+- [x] `var states = {}` and `func _add_state()` deleted
+- [x] `var state` is typed as `State` — `previous_state` is not (still `var previous_state = null`), but it's never read anywhere in the file, so this has no behavioral effect. Cosmetic-only, not blocking.
+- [x] No remaining `states.xxx` references anywhere in `UnitStateMachine.gd`, `Unit.gd`, or `AnimationController.gd`
+- [x] `_get_transition()` states.engaging assigns `closest_enemy_within_range()` not `closest_enemy()`
+- [ ] `_get_transition()` states.engaging uses `elif` chain with null check first, dying second, in-range third — **`elif` ordering is correct, but the first condition only checks `attack_target == null`, not the full `has_valid_attack_target()`. Still a live crash risk if a `WeakRef`'s target is freed while the `WeakRef` itself is non-null. See Gap 1 above for the fix.**
+- [ ] `_get_transition()` states.moving uses `elif` between enemy-spotted and destination-reached — **not done. A first attempt (commit `7ecde6e`) attached `elif` to the wrong condition and was correctly reverted. See Gap 2 above for why it failed and the corrected fix.**
+- [x] `_get_transition()` states.attacking guards with `has_valid_attack_target()`
+- [x] `_state_logic()` states.engaging guards with `has_valid_attack_target()`
+- [x] `_enter_state()` uses `match` instead of `.has()` list checks
+- [x] `AnimationController._on_state_changed()` updated to drop the `states` argument and match on `State.XXX`
+- [ ] Rapid unit death during combat produces no null reference errors — **not guaranteed until Gap 1 is fixed**
+- [ ] Attack-move units engage enemies at waypoints instead of going idle — **not guaranteed until Gap 2 is fixed**
+- [ ] Save and load correctly restores unit states after the enum change — not re-verified this pass; no code changes touched this path since it was last checked

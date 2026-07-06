@@ -2,16 +2,15 @@ extends Node
 
 class_name UnitStateMachine
 
-var state = null
-var previous_state = null
-var states = {}
+enum State { IDLE, MOVING, ENGAGING, ATTACKING, DYING }
+var state: State = State.IDLE
+var previous_state: State
 
 @onready var parent = get_parent()
 
 var command_queue: Array = []
 signal command_completed
-signal state_changed(new_state, states) 
-
+signal state_changed(new_state) 
 enum Commands {
 	NONE,
 	MOVE,
@@ -23,15 +22,10 @@ var active_command_type: Commands = Commands.NONE
 var active_command = null
 
 func _ready():
-	_add_state("idle")
-	_add_state("moving")
-	_add_state("engaging")
-	_add_state("attacking")
-	_add_state("dying")
 	if get_parent().load_state != null:
 		call_deferred("_set_state", get_parent().load_state)
 	else:
-		call_deferred("_set_state", states.idle)
+		call_deferred("_set_state", State.IDLE)
 	command_completed.connect(_on_command_completed)
 
 func _physics_process(_delta: float) -> void:
@@ -40,7 +34,7 @@ func _physics_process(_delta: float) -> void:
 		_get_transition()
 
 func process_command(issued_command, is_shift_command: bool):
-	if state == states.dying:
+	if state == State.DYING:
 		return
 	if not is_shift_command:
 		command_queue.clear()
@@ -56,25 +50,25 @@ func _execute_command(issued_command: Dictionary):
 		Command.Type.MOVE:
 			active_command_type = Commands.MOVE
 			parent.set_movement_target(issued_command.position)
-			_set_state(states.moving)
+			_set_state(State.MOVING)
 		Command.Type.ATTACK_MOVE:
 			active_command_type = Commands.ATTACK_MOVE
 			parent.set_movement_target(issued_command.position)
-			_set_state(states.moving)
+			_set_state(State.MOVING)
 		Command.Type.PATROL:
 			active_command_type = Commands.PATROL
 			parent.set_movement_target(issued_command.position)
 			parent.set_previous_movement_target(parent.position)
-			_set_state(states.moving)
+			_set_state(State.MOVING)
 		Command.Type.HOLD:
 			active_command_type = Commands.HOLD
-			_set_state(states.idle)
+			_set_state(State.IDLE)
 		Command.Type.STOP:
 			active_command_type = Commands.NONE
-			_set_state(states.idle)
+			_set_state(State.IDLE)
 
 func _on_command_completed():
-	if state == states.dying:
+	if state == State.DYING:
 		command_queue.clear()
 		active_command = null
 		return
@@ -86,44 +80,46 @@ func _on_command_completed():
 
 func _state_logic():
 	match state:
-		states.idle:
+		State.IDLE:
 			pass
-		states.moving:
+		State.MOVING:
 			parent.move_along_path()
-		states.engaging:
-			if parent.attack_target.get_ref():
-				parent.move_to_target(parent.attack_target.get_ref().position)
+		State.ENGAGING:
+			if parent.has_valid_attack_target():
+				if parent.attack_target.get_ref():
+					parent.move_to_target(parent.attack_target.get_ref().position)
+				else:
+					_set_state(State.IDLE)
 			else:
-				_set_state(states.idle)
-		states.attacking:
+				_set_state(State.IDLE)
+		State.ATTACKING:
 			pass
-		states.dying:
+		State.DYING:
 			pass
 
 func _get_transition():
 	match state:
-		states.idle:
+		State.IDLE:
 			match active_command_type:
 				Commands.HOLD:
 					if parent.closest_enemy_within_range() != null:
 						parent.attack_target = weakref(parent.closest_enemy_within_range())
-						_set_state(states.attacking)
+						_set_state(State.ATTACKING)
 				Commands.ATTACK_MOVE:
 					parent.recalculate_path()
-					_set_state(states.moving)
+					_set_state(State.MOVING)
 				Commands.PATROL:
 					parent.recalculate_path()
-					_set_state(states.moving)
+					_set_state(State.MOVING)
 				Commands.NONE:
 					if parent.closest_enemy() != null:
 						parent.attack_target = weakref(parent.closest_enemy())
-						_set_state(states.engaging)
+						_set_state(State.ENGAGING)
 
-		states.moving:
-			if (active_command_type == Commands.ATTACK_MOVE) or (active_command_type == Commands.PATROL):
-				if parent.closest_enemy() != null:
-					parent.attack_target = weakref(parent.closest_enemy())
-					_set_state(states.engaging)
+		State.MOVING:
+			if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) and parent.closest_enemy() != null:
+				parent.attack_target = weakref(parent.closest_enemy())
+				_set_state(State.ENGAGING)
 			if parent.position.distance_to(parent.movement_target) < parent.target_max:
 				if active_command_type == Commands.PATROL:
 					var temp_movement_target = parent.movement_target
@@ -131,30 +127,31 @@ func _get_transition():
 					parent.set_previous_movement_target(temp_movement_target)
 					# Technically we're issuing a new movement command,
 					# So set the state to be moving so the sprite updates.
-					_set_state(states.moving)
+					_set_state(State.MOVING)
 				else:
 					parent.movement_target = parent.position
-					_set_state(states.idle)
+					_set_state(State.IDLE)
 					active_command_type = Commands.NONE
 					# Send a signal that the command has completed.
 					command_completed.emit()
 
-		states.engaging:
-			if parent.closest_enemy_within_range() != null:
-				parent.attack_target = weakref(parent.closest_enemy())
-				_set_state(states.attacking)
-			if parent.attack_target == null:
-				_set_state(states.idle)
-			if parent.attack_target.get_ref().is_dying():
-				_set_state(states.idle)
+		State.ENGAGING:
+			if not parent.has_valid_attack_target():
+				_set_state(State.IDLE)
+			elif parent.attack_target.get_ref().is_dying():
+				_set_state(State.IDLE)
 				parent.attack_target = null
+			elif parent.closest_enemy_within_range() != null:
+				parent.attack_target = weakref(parent.closest_enemy_within_range())
+				_set_state(State.ATTACKING)
 
-		states.attacking:
-			if parent.attack_target.get_ref().is_dying():
-				_set_state(states.idle)
-				parent.attack_target = null
+		State.ATTACKING:
+			if parent.has_valid_attack_target():
+				if parent.attack_target.get_ref().is_dying():
+					_set_state(State.IDLE)
+					parent.attack_target = null
 
-		states.dying:
+		State.DYING:
 			pass
 
 func _set_state(new_state):
@@ -165,34 +162,34 @@ func _set_state(new_state):
 
 func _enter_state(new_state):
 	# Emit the state changed so that the animation handler can pick it up.
-	state_changed.emit(new_state, states)
+	state_changed.emit(new_state)
 	# This current implementation causes moving units to circle around idle ones.
 	# Note: Collision Layer 2 is for the rays.
-	if [states.idle, states.attacking].has(new_state):
-		parent.set_collision_layer_value(2, true)
-	if [states.moving, states.engaging].has(new_state):
-		parent.set_collision_layer_value(2, false)
-	if [states.idle, states.attacking, states.dying].has(new_state):
-		# Stop movement command timer as we're no longer in a movement command.
-		parent.movement_command_timer.stop()
-
-func _add_state(state_name):
-	states[state_name] = states.size()
+	match new_state:
+		State.IDLE, State.ATTACKING:
+			parent.set_collision_layer_value(2, true)
+		State.MOVING, State.ENGAGING:
+			parent.set_collision_layer_value(2, false)
+			
+	match new_state:
+		State.IDLE, State.ATTACKING, State.DYING:
+			# Stop movement command timer as we're no longer in a movement command.
+			parent.movement_command_timer.stop()
 
 @rpc("any_peer", "call_local", "reliable")
 func set_dying_state():
-	_set_state(states.dying)
+	_set_state(State.DYING)
 
 func _on_StopTimer_timeout():
 	# We're going to need more logic to handle shift commands.
-	if state != states.dying:
-		_set_state(states.idle)
+	if state != State.DYING:
+		_set_state(State.IDLE)
 		parent.movement_target = parent.position
 		active_command_type = Commands.NONE
 
 # Timer signal that runs when it has been determined that a command should clock out.
 func _on_MovementCommandTimer_timeout() -> void:
-	if state != states.dying:
+	if state != State.DYING:
 		if parent.previous_distance_to_target != null:
 			var current_distance_to_target = parent.position.distance_to(parent.movement_target)
 			if abs(current_distance_to_target - parent.previous_distance_to_target) < parent.movement_threshold:
@@ -202,7 +199,7 @@ func _on_MovementCommandTimer_timeout() -> void:
 					command_completed.emit()
 				# In this case, array is empty so we DON'T have a shift command, it's regular.
 				else:
-					_set_state(states.idle)
+					_set_state(State.IDLE)
 					parent.movement_target = parent.position
 					active_command_type = Commands.NONE
 			else:
@@ -211,18 +208,18 @@ func _on_MovementCommandTimer_timeout() -> void:
 
 func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:
-		states.attacking:
-			if parent.attack_target.get_ref():
+		State.ATTACKING:
+			if parent.has_valid_attack_target():
 				if parent.attack_target.get_ref().is_alive():
 					if parent.attack_target_within_range():
-						_set_state(states.attacking)
+						_set_state(State.ATTACKING)
 					else:
-						_set_state(states.engaging)
+						_set_state(State.ENGAGING)
 				else:
-					_set_state(states.idle)
+					_set_state(State.IDLE)
 			else:
-				_set_state(states.idle)
-		states.dying:
+				_set_state(State.IDLE)
+		State.DYING:
 			parent.queue_free()
 			# Set the parent object to be null as it can still techncially exist after a 
 			# queue_free call.

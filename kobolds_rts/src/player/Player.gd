@@ -119,10 +119,15 @@ func _unhandled_input(event: InputEvent) -> void:
 func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
 	for unit in weakref_selected.duplicate():
-		if unit.get_ref():
-			unit.get_ref().deselect()
-			selected.erase(unit.get_ref())
-			weakref_selected.erase(unit.get_ref())
+		var reference = unit.get_ref()
+		if reference:
+			reference.deselect()
+			selected.erase(reference)
+			# Disconnect the signal that emits when a unit dies; The point of that
+			# signal is to remove the unit from player selection.
+			unit.get_ref().unit_died.disconnect(_on_unit_died)
+		weakref_selected.erase(unit)
+
 	# Reset pending command type for future commands
 	pending_command_type = Command.Type.NONE
 
@@ -167,14 +172,24 @@ func _execute_box_selection(rectangle_end, rectangle_start):
 		if area.collider.name == "MouseDetection":
 			# Select unit only if the player is a valid commander.
 			if area.collider.get_parent().valid_commanders.has(player_id):
-				selected.append(area.collider.get_parent())
-				weakref_selected.append(weakref(area.collider.get_parent()))
+				var unit = area.collider.get_parent()
+				selected.append(unit)
+				weakref_selected.append(weakref(unit))
+				if not unit.unit_died.is_connected(_on_unit_died):
+					unit.unit_died.connect(_on_unit_died)
 
 	# Once we've selected the units, go through and let them "know" they're selected.
 	for unit in selected:
 		if unit != null:
 			unit.select()
 			unit.active_commander = self
+
+func _on_unit_died(unit_instance):
+	selected.erase(unit_instance)
+	for weak_unit in weakref_selected:
+		if weak_unit.get_ref() == unit_instance:
+			weakref_selected.erase(weak_unit)
+			break
 
 func _read_shift_command(event):
 	if event is InputEventKey:
@@ -289,8 +304,9 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 					unit.state_machine.process_command(command_copy, is_shift_command)
 			
 		else:
-			if issued_command.position != Vector2.ZERO:
-				issued_command.position += position_modifier[unit_index]
+			var command_copy = issued_command.duplicate()
+			if command_copy.position != Vector2.ZERO:
+				command_copy.position += position_modifier[unit_index]
 			if is_instance_valid(unit):
-				unit.state_machine.process_command(issued_command, is_shift_command)
+				unit.state_machine.process_command(command_copy, is_shift_command)
 		unit_index += 1
