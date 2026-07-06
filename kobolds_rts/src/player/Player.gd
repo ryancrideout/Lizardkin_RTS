@@ -123,7 +123,11 @@ func _deselect_all():
 		if reference:
 			reference.deselect()
 			selected.erase(reference)
-		weakref_selected.erase(unit.get_ref())
+			# Disconnect the signal that emits when a unit dies; The point of that
+			# signal is to remove the unit from player selection.
+			unit.get_ref().unit_died.disconnect(_on_unit_died)
+		weakref_selected.erase(unit)
+
 	# Reset pending command type for future commands
 	pending_command_type = Command.Type.NONE
 
@@ -168,14 +172,24 @@ func _execute_box_selection(rectangle_end, rectangle_start):
 		if area.collider.name == "MouseDetection":
 			# Select unit only if the player is a valid commander.
 			if area.collider.get_parent().valid_commanders.has(player_id):
-				selected.append(area.collider.get_parent())
-				weakref_selected.append(weakref(area.collider.get_parent()))
+				var unit = area.collider.get_parent()
+				selected.append(unit)
+				weakref_selected.append(weakref(unit))
+				if not unit.unit_died.is_connected(_on_unit_died):
+					unit.unit_died.connect(_on_unit_died)
 
 	# Once we've selected the units, go through and let them "know" they're selected.
 	for unit in selected:
 		if unit != null:
 			unit.select()
 			unit.active_commander = self
+
+func _on_unit_died(unit_instance):
+	selected.erase(unit_instance)
+	for weak_unit in weakref_selected:
+		if weak_unit.get_ref() == unit_instance:
+			weakref_selected.erase(weak_unit)
+			break
 
 func _read_shift_command(event):
 	if event is InputEventKey:

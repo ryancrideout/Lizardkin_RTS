@@ -250,13 +250,6 @@ func is_alive() -> bool:
 			deselect()
 			# Emit signal upon death so unit can be deselected.
 			unit_died.emit(self)
-			#for unit in unit_owner.selected:
-				#if unit.get_ref() == self:
-					#unit_owner.selected.erase(self)
-				
-			#for unit in unit_owner.weakref_selected:
-				#if unit.get_ref() == self:
-					#unit_owner.weakref_selected.erase(self)
 
 			# Give the Game Manager the score bounty so that it can pass it off.
 			if last_attacker_team != null and bounty_claimed != true:
