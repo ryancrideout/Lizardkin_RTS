@@ -246,7 +246,6 @@ func is_alive() -> bool:
 		if not is_dying():
 			state_machine.set_dying_state.rpc()
 			# Deselect the unit once it is dying.
-			print("I'm dying! Blargh!")
 			deselect()
 			# Emit signal upon death so unit can be deselected.
 			unit_died.emit(self)

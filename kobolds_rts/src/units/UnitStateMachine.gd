@@ -4,7 +4,7 @@ class_name UnitStateMachine
 
 enum State { IDLE, MOVING, ENGAGING, ATTACKING, DYING }
 var state: State = State.IDLE
-var previous_state = null
+var previous_state: State
 
 @onready var parent = get_parent()
 
@@ -117,10 +117,9 @@ func _get_transition():
 						_set_state(State.ENGAGING)
 
 		State.MOVING:
-			if (active_command_type == Commands.ATTACK_MOVE) or (active_command_type == Commands.PATROL):
-				if parent.closest_enemy() != null:
-					parent.attack_target = weakref(parent.closest_enemy())
-					_set_state(State.ENGAGING)
+			if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) and parent.closest_enemy() != null:
+				parent.attack_target = weakref(parent.closest_enemy())
+				_set_state(State.ENGAGING)
 			if parent.position.distance_to(parent.movement_target) < parent.target_max:
 				if active_command_type == Commands.PATROL:
 					var temp_movement_target = parent.movement_target
@@ -137,7 +136,7 @@ func _get_transition():
 					command_completed.emit()
 
 		State.ENGAGING:
-			if parent.attack_target == null:
+			if not parent.has_valid_attack_target():
 				_set_state(State.IDLE)
 			elif parent.attack_target.get_ref().is_dying():
 				_set_state(State.IDLE)
