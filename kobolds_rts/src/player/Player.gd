@@ -289,8 +289,9 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 					unit.state_machine.process_command(command_copy, is_shift_command)
 			
 		else:
-			if issued_command.position != Vector2.ZERO:
-				issued_command.position += position_modifier[unit_index]
+			var command_copy = issued_command.duplicate()
+			if command_copy.position != Vector2.ZERO:
+				command_copy.position += position_modifier[unit_index]
 			if is_instance_valid(unit):
-				unit.state_machine.process_command(issued_command, is_shift_command)
+				unit.state_machine.process_command(command_copy, is_shift_command)
 		unit_index += 1
