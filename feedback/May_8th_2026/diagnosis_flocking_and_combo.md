@@ -109,3 +109,53 @@ This is a genuine design gap rather than an off-by-one: the combo/score system w
 | Multiplayer combo undercounts | Score/combo has no multiplayer authority or sync at all; each peer independently times deaths off local `_process()` polling, so the shared 10s combo window can lapse early on any given peer during a fast kill wave | Larger — needs an authoritative (host-side) combo counter synced to clients, not a one-line fix |
 
 Both are pre-existing bugs, not regressions from the state machine / command class / animation controller refactor work.
+
+---
+
+## Addendum (2026-07-05, after the line-fix was applied): formation shows gaps after casualties
+
+**Reported after implementing the fix for issue 1 above.** New symptom: select a group, move them (forms a proper square — issue 1 is fixed), fight, some units die, then select the survivors and move again — the formation now looks like a square with holes in it, "as if invisible units are still filling the missing spots." This is a different, adjacent bug in the *selection* bookkeeping, not a regression of the formation-offset fix.
+
+**Confirmed bug: dead units are never removed from `Player.selected`.**
+
+`selected` (`Player.gd:14`) is a plain `Array` of direct unit node references. When a unit dies, `UnitStateMachine.gd:224` calls `parent.queue_free()` — nothing anywhere removes that unit from `selected` at the moment it dies. The only code that ever prunes `selected` is `_deselect_all()` (`Player.gd:118-127`):
+
+```gdscript
+@rpc("any_peer", "call_local", "reliable")
+func _deselect_all():
+	for unit in weakref_selected.duplicate():
+		if unit.get_ref():
+			unit.get_ref().deselect()
+			selected.erase(unit.get_ref())
+			weakref_selected.erase(unit.get_ref())
+	pending_command_type = Command.Type.NONE
+```
+
+`unit.get_ref()` returns `null` once the `WeakRef`'s target has been freed. For every dead unit, `if unit.get_ref():` is false, so the cleanup block — including the `selected.erase(...)` call — is **skipped**. Dead units are the one case this function is guaranteed to never clean up; the guard that's supposed to protect against dereferencing a freed object also happens to prevent the entry from ever being pruned.
+
+Compounding this, `_execute_box_selection()` (`Player.gd:150-171`) never clears `selected` before appending newly-detected units — it's a straight `selected.append(...)` on top of whatever's already there. So the sequence is:
+
+1. Select a group, move them, fight. Some die. Their stale (freed) references stay in `selected` forever — `_deselect_all()` can never remove them, per above.
+2. Re-select the survivors. `_execute_box_selection()` appends the living survivors on top of the still-present dead references. `selected` is now a mix of live units and permanently-stale corpse entries, in whatever order they were originally added.
+3. Issue a move command. `Utility.flock_movement(selected, position_modifier)` generates one offset per entry in `selected` — including the dead ones, since `flock_movement()` doesn't validity-check anything except a one-time radius lookup. `issue_units_command()` then walks `selected` in the same order and silently no-ops (`is_instance_valid()` guard) on any dead entry — so that offset slot in the ring goes unclaimed. Living units keep whatever slot they happen to occupy in the array, interleaved with the dead entries, instead of being repacked into a tight formation. Visually: a square with holes exactly where the casualties' bookkeeping entries still sit.
+
+**Supporting evidence this has bitten before:** a self-authored TODO at `Player.gd:200-203`, in the unrelated `_read_shift_command()` code path, already flags the same root cause: *"We need a check to see if the unit is still valid. I ran into an error where the unit previously died."*
+
+**Relationship to already-tracked item 19** (`general_feedback.md`): item 19 is a *different* bug in the same neighborhood — `weakref_selected.erase(unit.get_ref())` compares a dereferenced `Node` against an `Array` of `WeakRef` wrappers and never matches, so `weakref_selected` leaks entries even for units that are deselected normally while still *alive*. This new bug leaks `selected` (and, incidentally, also `weakref_selected`, for the same skipped-block reason) specifically for units that **died** while selected — a distinct failure mode with the same symptom family (stale entries never pruned from the selection arrays). Fixing item 19's erase-target mismatch would not fix this one; both need addressing.
+
+**Fix direction (not applied, just documenting):**
+
+- In `_deselect_all()`, don't gate the erase calls on `unit.get_ref()` being non-null — a dead `WeakRef` should still be removed from both `selected` and `weakref_selected`, it just can't be `.deselect()`'d or have `.get_ref()` called on it beyond the initial check:
+
+```gdscript
+for unit in weakref_selected.duplicate():
+	var ref = unit.get_ref()
+	if ref:
+		ref.deselect()
+		selected.erase(ref)
+	weakref_selected.erase(unit)
+	# ^ erase the WeakRef itself, not unit.get_ref() — also fixes item 19's mismatch
+```
+
+- Separately, and probably more importantly: dead units shouldn't have to wait for the *next* `_deselect_all()` call to be pruned — a unit dying while currently selected should remove itself from whatever `Player`/`selected` state references it immediately, e.g. by having `Unit.is_alive()` or the dying-state transition notify its `active_commander` (already tracked on the unit, per `Player.gd:177`) to erase itself from `selected`/`weakref_selected` at the moment of death, rather than relying on a future deselect action to clean up. This closes the gap that let `selected` accumulate corpses across multiple select/fight/reselect cycles in the first place.
+- This is a good candidate to fold into the unit identity refactor (roadmap item 10) or do standalone beforehand — it doesn't depend on that refactor, but touches the same "how do we track which units are still valid" territory.
