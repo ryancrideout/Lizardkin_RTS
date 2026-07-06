@@ -47,6 +47,7 @@ var active_commander
 signal unit_died(unit_instance)
 
 func _ready() -> void:
+	$MultiplayerSynchronizer.set_multiplayer_authority(1)
 	if unit_owner:
 		var material_location = "res://materials/%s_material.tres" % unit_owner.player_color
 		material = load(material_location)
@@ -243,18 +244,18 @@ func attack_target_within_range() -> bool:
 func is_alive() -> bool:
 	# Checks if the unit is alive, and if not, kills them.
 	if health_component.value <= 0:
-		if not is_dying():
+		if not is_dying() and is_multiplayer_authority():
 			state_machine.set_dying_state.rpc()
-			# Deselect the unit once it is dying.
-			deselect()
-			# Emit signal upon death so unit can be deselected.
-			unit_died.emit(self)
+			## Deselect the unit once it is dying.
+			#deselect()
+			## Emit signal upon death so unit can be deselected.
+			#unit_died.emit(self)
 
 			# Give the Game Manager the score bounty so that it can pass it off.
 			if last_attacker_team != null and bounty_claimed != true:
 				GameManager.receive_score_bounty(last_attacker_team, score_bounty)
 				bounty_claimed = true
-			collision_shape.disabled = true
+			# collision_shape.disabled = true
 		return false
 	else:
 		return true
