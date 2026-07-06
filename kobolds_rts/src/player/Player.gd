@@ -119,10 +119,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _deselect_all():
 	# Go through and deselect each item, and reset the selected array.
 	for unit in weakref_selected.duplicate():
-		if unit.get_ref():
-			unit.get_ref().deselect()
-			selected.erase(unit.get_ref())
-			weakref_selected.erase(unit.get_ref())
+		var reference = unit.get_ref()
+		if reference:
+			reference.deselect()
+			selected.erase(reference)
+		weakref_selected.erase(unit.get_ref())
 	# Reset pending command type for future commands
 	pending_command_type = Command.Type.NONE
 

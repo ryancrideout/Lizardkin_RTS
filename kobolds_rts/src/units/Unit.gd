@@ -44,6 +44,7 @@ var load_state
 @onready var rays = $Rays
 @onready var ray_front = $Rays/RayFront
 var active_commander
+signal unit_died(unit_instance)
 
 func _ready() -> void:
 	if unit_owner:
@@ -244,6 +245,19 @@ func is_alive() -> bool:
 	if health_component.value <= 0:
 		if not is_dying():
 			state_machine.set_dying_state.rpc()
+			# Deselect the unit once it is dying.
+			print("I'm dying! Blargh!")
+			deselect()
+			# Emit signal upon death so unit can be deselected.
+			unit_died.emit(self)
+			#for unit in unit_owner.selected:
+				#if unit.get_ref() == self:
+					#unit_owner.selected.erase(self)
+				
+			#for unit in unit_owner.weakref_selected:
+				#if unit.get_ref() == self:
+					#unit_owner.weakref_selected.erase(self)
+
 			# Give the Game Manager the score bounty so that it can pass it off.
 			if last_attacker_team != null and bounty_claimed != true:
 				GameManager.receive_score_bounty(last_attacker_team, score_bounty)
