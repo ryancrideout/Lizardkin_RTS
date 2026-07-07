@@ -246,16 +246,10 @@ func is_alive() -> bool:
 	if health_component.value <= 0:
 		if not is_dying() and is_multiplayer_authority():
 			state_machine.set_dying_state.rpc()
-			## Deselect the unit once it is dying.
-			#deselect()
-			## Emit signal upon death so unit can be deselected.
-			#unit_died.emit(self)
-
 			# Give the Game Manager the score bounty so that it can pass it off.
 			if last_attacker_team != null and bounty_claimed != true:
 				GameManager.sync_score_bounty.rpc(last_attacker_team, score_bounty)
 				bounty_claimed = true
-			# collision_shape.disabled = true
 		return false
 	else:
 		return true

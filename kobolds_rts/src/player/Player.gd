@@ -149,7 +149,7 @@ func _finalize_box_selection(event):
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 	
 	# Resolve locally on the authority only - the rectangle itself never needs to be
-	# re0queried by other peers, since physics query order isn't guaranteed to match
+	# re-queried by other peers, since physics query order isn't guaranteed to match
 	# across independently-simulated physics worlds.
 	var unit_paths: Array[NodePath] = _query_units_in_rectangle(selection_end, selection_start)
 	_execute_box_selection.rpc(unit_paths)
@@ -179,29 +179,6 @@ func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath
 
 @rpc("any_peer", "call_local", "reliable")
 func _execute_box_selection(unit_paths: Array[NodePath]):
-	## Extents means distance from the middle of the rectangle.
-	#selection_rectangle.extents = abs(rectangle_end - rectangle_start) / 2
-	## Look at our 2D world.
-	#var space = get_world_2d().direct_space_state
-	## Query the world state about the physics we may be interested in.
-	#var query = PhysicsShapeQueryParameters2D.new()
-	## Specifically look at the world in the area of our selection rectangle.
-	#query.set_shape(selection_rectangle)
-	#query.transform = Transform2D(0, (rectangle_end + rectangle_start) / 2)
-	## Make it so we grab areas and not characters.
-	#query.collide_with_bodies = false
-	#query.collide_with_areas = true
-	## Any collision shapes in this area are "selected"
-	#var selected_areas := space.intersect_shape(query, 255)
-	#for area in selected_areas:
-		#if area.collider.name == "MouseDetection":
-			## Select unit only if the player is a valid commander.
-			#if area.collider.get_parent().valid_commanders.has(player_id):
-				#var unit = area.collider.get_parent()
-				#selected.append(unit)
-				#weakref_selected.append(weakref(unit))
-				#if not unit.state_machine.unit_died.is_connected(_on_unit_died):
-					#unit.state_machine.unit_died.connect(_on_unit_died)
 	for path in unit_paths:
 		var unit = get_node_or_null(path)
 		if unit != null:
