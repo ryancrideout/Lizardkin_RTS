@@ -125,7 +125,7 @@ func _deselect_all():
 			selected.erase(reference)
 			# Disconnect the signal that emits when a unit dies; The point of that
 			# signal is to remove the unit from player selection.
-			unit.get_ref().unit_died.disconnect(_on_unit_died)
+			unit.get_ref().state_machine.unit_died.disconnect(_on_unit_died)
 		weakref_selected.erase(unit)
 
 	# Reset pending command type for future commands
@@ -148,11 +148,13 @@ func _finalize_box_selection(event):
 	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 	
-	# This is where we append the command.
-	_execute_box_selection.rpc(selection_end, selection_start)
-
-@rpc("any_peer", "call_local", "reliable")
-func _execute_box_selection(rectangle_end, rectangle_start):
+	# Resolve locally on the authority only - the rectangle itself never needs to be
+	# re-queried by other peers, since physics query order isn't guaranteed to match
+	# across independently-simulated physics worlds.
+	var unit_paths: Array[NodePath] = _query_units_in_rectangle(selection_end, selection_start)
+	_execute_box_selection.rpc(unit_paths)
+	
+func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath]:
 	# Extents means distance from the middle of the rectangle.
 	selection_rectangle.extents = abs(rectangle_end - rectangle_start) / 2
 	# Look at our 2D world.
@@ -167,16 +169,23 @@ func _execute_box_selection(rectangle_end, rectangle_start):
 	query.collide_with_areas = true
 	# Any collision shapes in this area are "selected"
 	var selected_areas := space.intersect_shape(query, 255)
+	var paths: Array[NodePath] = []
 	for area in selected_areas:
-		# TODO: This seems error prone. Maybe add a check to see if it has a parent first?
 		if area.collider.name == "MouseDetection":
 			# Select unit only if the player is a valid commander.
 			if area.collider.get_parent().valid_commanders.has(player_id):
-				var unit = area.collider.get_parent()
-				selected.append(unit)
-				weakref_selected.append(weakref(unit))
-				if not unit.unit_died.is_connected(_on_unit_died):
-					unit.unit_died.connect(_on_unit_died)
+				paths.append(area.collider.get_parent().get_path())
+	return paths
+
+@rpc("any_peer", "call_local", "reliable")
+func _execute_box_selection(unit_paths: Array[NodePath]):
+	for path in unit_paths:
+		var unit = get_node_or_null(path)
+		if unit != null:
+			selected.append(unit)
+			weakref_selected.append(weakref(unit))
+			if not unit.state_machine.unit_died.is_connected(_on_unit_died):
+				unit.state_machine.unit_died.connect(_on_unit_died)
 
 	# Once we've selected the units, go through and let them "know" they're selected.
 	for unit in selected:
@@ -295,6 +304,8 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 	"""
 	var unit_index = 0
 	for unit in selected:
+		if unit_index >= position_modifier.size():
+			break
 		if is_shift_command:
 			for command in issued_command:
 				var command_copy = command.duplicate()

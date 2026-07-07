@@ -10,6 +10,7 @@ var previous_state: State
 
 var command_queue: Array = []
 signal command_completed
+signal unit_died(unit_instance)
 signal state_changed(new_state) 
 enum Commands {
 	NONE,
@@ -176,9 +177,15 @@ func _enter_state(new_state):
 			# Stop movement command timer as we're no longer in a movement command.
 			parent.movement_command_timer.stop()
 
-@rpc("any_peer", "call_local", "reliable")
+@rpc("authority", "call_local", "reliable")
 func set_dying_state():
 	_set_state(State.DYING)
+	# Deselect the unit once it is dying.
+	parent.deselect()
+	# Emit signal upon death so unit can be deselected.
+	unit_died.emit(parent)
+	parent.collision_shape.disabled = true
+	parent.multiplayer_synchronizer.public_visibility = false
 
 func _on_StopTimer_timeout():
 	# We're going to need more logic to handle shift commands.
