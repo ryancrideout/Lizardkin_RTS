@@ -46,13 +46,22 @@ func set_game_type(string):
 func get_game_type() -> String:
 	return game_type
 
-func receive_score_bounty(team_id, score_bounty):
+@rpc("authority", "call_local", "reliable")
+func sync_score_bounty(team_id, score_bounty):
 	Teams[team_id].score_manager.add_bounty(score_bounty)
 	# Need to update the player's HUD display as well.
 	var players = Teams[team_id].players
 	for player in players:
 		player.score_hud.add_bounty_to_actual_score(score_bounty)
 		player.score_hud.increment_combo()
+
+#func receive_score_bounty(team_id, score_bounty):
+	#Teams[team_id].score_manager.add_bounty(score_bounty)
+	## Need to update the player's HUD display as well.
+	#var players = Teams[team_id].players
+	#for player in players:
+		#player.score_hud.add_bounty_to_actual_score(score_bounty)
+		#player.score_hud.increment_combo()
 
 func reset_combo_timer_for_players(team_id):
 	for player in Teams[team_id].players:

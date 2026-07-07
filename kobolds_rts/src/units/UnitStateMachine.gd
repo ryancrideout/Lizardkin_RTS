@@ -10,6 +10,7 @@ var previous_state: State
 
 var command_queue: Array = []
 signal command_completed
+signal unit_died(unit_instance)
 signal state_changed(new_state) 
 enum Commands {
 	NONE,
@@ -182,7 +183,7 @@ func set_dying_state():
 	# Deselect the unit once it is dying.
 	parent.deselect()
 	# Emit signal upon death so unit can be deselected.
-	parent.unit_died.emit(self)
+	unit_died.emit(self)
 	parent.collision_shape.disabled = true
 
 func _on_StopTimer_timeout():

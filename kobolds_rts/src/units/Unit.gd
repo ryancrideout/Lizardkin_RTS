@@ -44,7 +44,7 @@ var load_state
 @onready var rays = $Rays
 @onready var ray_front = $Rays/RayFront
 var active_commander
-signal unit_died(unit_instance)
+# signal unit_died(unit_instance)
 
 func _ready() -> void:
 	$MultiplayerSynchronizer.set_multiplayer_authority(1)
@@ -253,7 +253,7 @@ func is_alive() -> bool:
 
 			# Give the Game Manager the score bounty so that it can pass it off.
 			if last_attacker_team != null and bounty_claimed != true:
-				GameManager.receive_score_bounty(last_attacker_team, score_bounty)
+				GameManager.sync_score_bounty.rpc(last_attacker_team, score_bounty)
 				bounty_claimed = true
 			# collision_shape.disabled = true
 		return false

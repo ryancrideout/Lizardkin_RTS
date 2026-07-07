@@ -84,11 +84,11 @@ func _hide_all_elements():
 	score_background.visible = false
 	combo_background.visible = false
 
-# This should be redundant, but in case the HUD combo timer times out,
-# reset the combo. This could lead to desync issues, so I may need to 
-# remove this.
-func _on_ComboHUDTimer_timeout() -> void:
-	reset_combo()
+## This should be redundant, but in case the HUD combo timer times out,
+## reset the combo. This could lead to desync issues, so I may need to 
+## remove this.
+#func _on_ComboHUDTimer_timeout() -> void:
+	#reset_combo()
 
 func load_data(save_data: Dictionary):
 	actual_score = save_data.score
