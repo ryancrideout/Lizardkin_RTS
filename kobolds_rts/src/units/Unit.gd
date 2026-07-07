@@ -43,8 +43,8 @@ var load_state
 @onready var navigation_agent = $NavigationAgent2D
 @onready var rays = $Rays
 @onready var ray_front = $Rays/RayFront
+@onready var multiplayer_synchronizer = $MultiplayerSynchronizer
 var active_commander
-# signal unit_died(unit_instance)
 
 func _ready() -> void:
 	$MultiplayerSynchronizer.set_multiplayer_authority(1)

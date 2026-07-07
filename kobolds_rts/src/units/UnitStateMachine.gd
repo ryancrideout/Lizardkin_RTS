@@ -183,8 +183,9 @@ func set_dying_state():
 	# Deselect the unit once it is dying.
 	parent.deselect()
 	# Emit signal upon death so unit can be deselected.
-	unit_died.emit(self)
+	unit_died.emit(parent)
 	parent.collision_shape.disabled = true
+	parent.multiplayer_synchronizer.public_visibility = false
 
 func _on_StopTimer_timeout():
 	# We're going to need more logic to handle shift commands.
