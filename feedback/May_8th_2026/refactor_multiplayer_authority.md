@@ -228,26 +228,70 @@ func _execute_box_selection(unit_paths: Array[NodePath]):
 
 ---
 
-## Residual risk, explicitly not fixed here
+## Debugging notes from the first implementation pass (2026-07-05)
 
-**The stale position-sync-packet edge case is much smaller after this, not zero.** `queue_free()` still happens per-peer, driven by each peer's own local `AnimationPlayer.animation_finished` after playing the death animation — but since every peer now starts that animation at essentially the same synchronized moment (Step 2/3), the window during which a position-sync packet could arrive for an already-freed unit shrinks from "however desynced independent death detection happened to be" down to "ordinary network jitter within one ~0.6s death animation." If this ever resurfaces in practice, the next incremental step would be having `set_dying_state()` also suppress the unit's own `MultiplayerSynchronizer` replication (e.g. `$MultiplayerSynchronizer.set_visibility_for(other_peer_id, false)` per connected peer, or swapping `replication_mode` from ALWAYS to ON_CHANGE so a stopped/dead unit stops generating new packets at all). Not required for this pass — flagging so a rare recurrence isn't mistaken for this fix not working.
+**`unit_died.emit(self)` inside `UnitStateMachine.gd` emits the wrong object — a one-word bug with an outsized, confusing symptom.** The `unit_died` signal was moved from `Unit.gd` to `UnitStateMachine.gd` during implementation (a reasonable call — `set_dying_state()` is a natural place to emit it from). But inside `UnitStateMachine.gd`, `self` refers to the `UnitStateMachine` node, not the `Unit`:
 
-**Bandwidth, not correctness:** while touching `SceneReplicationConfig` for either scene, `replication_mode = 1` (ALWAYS) sends every unit's position every sync tick regardless of whether it moved. Switching to `ON_CHANGE` (mode 2) is a free improvement once you're in the `.tscn` file for something else — not urgent on its own.
+```gdscript
+# Wrong - self is the UnitStateMachine, not the Unit
+unit_died.emit(self)
+```
 
-**Still explicitly out of scope, same as before:** `HealthComponent.receive_damage` remains `any_peer` (tracked as item 11 in `general_feedback.md` / issue 1 in `notes_multiplayer.md`) — damage application itself is still not authoritative, only the *death decision* built on top of it now is. Closing item 11 fully is a separate, larger piece of work; this doc doesn't require it, since gating the death-declaration on the host is sufficient to fix all three reported symptoms regardless of whether damage itself is later hardened.
+`Player._on_unit_died(unit_instance)` does `selected.erase(unit_instance)`, but `selected` holds `Unit` references, never `UnitStateMachine` references — so the erase silently never matches anything. This reintroduces the exact "dead units never removed from `selected`" bug from two rounds of fixes ago, just via a different code path, with no error message pointing at the cause.
+
+**Why this is worth calling out specifically:** the symptom it produces looks nothing like "selection isn't being cleaned up." Because `selected` just keeps accumulating stale dead-unit references indefinitely across battles, `position_modifier` (sized to `selected.size()`) balloons, and *live* units end up landing in whatever array slot they happen to occupy relative to a growing pile of invisible corpses — not based on how many units are actually selected right now. This is what produced formations like "two lines of 5" or a lone survivor consistently landing in a fixed off-center slot regardless of being selected alone: he wasn't slot 0 of a fresh 1-unit selection, he was slot N of a `selected` array still full of everyone who'd ever died that session. If a fix to death/selection handling ever produces a formation symptom that doesn't match the ring-fill math or the `selected.size()`-divergence explanation elsewhere in this doc, check whether a signal argument is quietly passing the wrong node first — it fails silently, with no crash or error to point at it.
+
+**Fix:** `unit_died.emit(self)` → `unit_died.emit(parent)` (`parent` is already `@onready var parent = get_parent()` at `UnitStateMachine.gd:9`, the actual `Unit`).
+
+---
+
+### Step 7 — Suppress a dying unit's position replication (closes the residual stale-packet crash, not just shrinks it)
+
+**This is a small, self-contained fix, not a bigger refactor** — worth being explicit about that, since it could easily be mistaken for needing a full spawner/despawn system. `queue_free()` still happens per-peer, driven by each peer's own local `AnimationPlayer.animation_finished` after playing the death animation. Steps 2/3 already shrink the window where a stale position-sync packet can arrive at an already-freed node — from "however desynced independent death detection happened to be" down to "ordinary network jitter within one ~0.6s death animation" — but they don't reduce it to exactly zero, which is consistent with seeing the `get_cached_object`/`get_node: Node not found` errors a few times per battle rather than the dozens you'd see before Steps 2/3.
+
+To close it outright rather than just shrink it: stop the dying unit's `MultiplayerSynchronizer` from sending anything further, the instant death is declared. Godot's `MultiplayerSynchronizer.public_visibility` property does exactly this — set to `false`, that synchronizer stops replicating to any peer. Expose it on `Unit.gd` the same way `collision_shape` already is, then toggle it from `set_dying_state()` alongside the other cleanup that already lives there:
+
+```gdscript
+# Unit.gd, alongside the existing @onready declarations
+@onready var multiplayer_synchronizer = $MultiplayerSynchronizer
+```
+
+```gdscript
+# UnitStateMachine.gd
+@rpc("authority", "call_local", "reliable")
+func set_dying_state():
+	_set_state(State.DYING)
+	parent.deselect()
+	unit_died.emit(parent)
+	parent.collision_shape.disabled = true
+	parent.multiplayer_synchronizer.public_visibility = false
+```
+
+No spawner, no per-peer visibility bookkeeping, no architectural change — one property exposed, one line added to a function that already does this unit's death cleanup. Calling this on every peer (via `call_local` + broadcast, same as the rest of `set_dying_state()`) is harmless on non-authoritative peers — `public_visibility` only has an effect on whichever peer actually holds authority and would otherwise be sending, so setting it everywhere doesn't require an extra authority check here.
+
+**Verify:** Repeat the 2-client mass-death test that originally produced the `get_cached_object`/`get_node: Node not found` errors. They should no longer appear at all, not just less often.
+
+**Bandwidth, not correctness, separate from the above:** while touching `SceneReplicationConfig` for either scene, `replication_mode = 1` (ALWAYS) sends every unit's position every sync tick regardless of whether it moved. Switching to `ON_CHANGE` (mode 2) is a free improvement once you're in the `.tscn` file for something else — not urgent on its own, and doesn't substitute for Step 7 above (a unit could still be mid-move, generating on-change packets, right up to the death frame).
+
+---
+
+## Still explicitly out of scope
+
+`HealthComponent.receive_damage` remains `any_peer` (tracked as item 11 in `general_feedback.md` / issue 1 in `notes_multiplayer.md`) — damage application itself is still not authoritative, only the *death decision* built on top of it now is. Closing item 11 fully is a separate, larger piece of work; this doc doesn't require it, since gating the death-declaration on the host is sufficient to fix all three reported symptoms regardless of whether damage itself is later hardened.
 
 ---
 
 ## Definition of Done
 
 - [ ] `Unit._ready()` explicitly sets `$MultiplayerSynchronizer.set_multiplayer_authority(1)`
-- [ ] `UnitStateMachine.set_dying_state()` is `@rpc("authority", "call_local", "reliable")`, and performs `_set_state(State.DYING)`, `parent.deselect()`, `parent.unit_died.emit(parent)`, and `parent.collision_shape.disabled = true`
+- [ ] `UnitStateMachine.set_dying_state()` is `@rpc("authority", "call_local", "reliable")`, and performs `_set_state(State.DYING)`, `parent.deselect()`, `unit_died.emit(parent)` (**not `emit(self)`** — see Debugging notes above), `parent.collision_shape.disabled = true`, and `parent.multiplayer_synchronizer.public_visibility = false`
+- [ ] `Unit.gd` exposes `@onready var multiplayer_synchronizer = $MultiplayerSynchronizer`
 - [ ] `Unit.is_alive()` only calls `set_dying_state.rpc()` and `GameManager.sync_score_bounty.rpc()` when `is_multiplayer_authority()` is true; no longer directly calls `deselect()`, `unit_died.emit()`, or sets `collision_shape.disabled` itself
 - [ ] Leftover `print("I'm dying! Blargh!")` removed from `Unit.gd`
 - [ ] `GameManager.sync_score_bounty()` exists as `@rpc("authority", "call_local", "reliable")`; `receive_score_bounty()` removed once unused
 - [ ] `Player.issue_units_command()` has a bounds guard on `position_modifier[unit_index]`
 - [ ] `_finalize_box_selection()`/`_query_units_in_rectangle()`/`_execute_box_selection()` resolve the selection once on the authority and transmit the resolved `Array[NodePath]`, rather than every peer independently re-running the physics query
-- [ ] 2-client LAN test: killing a wave of units shows the death animation starting at effectively the same time on both screens, no console errors on either peer
+- [ ] 2-client LAN test: killing a wave of units shows the death animation starting at effectively the same time on both screens, no `get_cached_object`/`get_node: Node not found` console errors on either peer (should be fully gone with Step 7, not just less frequent)
 - [ ] 2-client LAN test: combo count matches on both screens and matches actual kill count, including for near-simultaneous kills
 - [ ] 2-client LAN test: issuing move commands to a selection that has recently taken casualties produces no `issue_units_command` index errors on either peer
 - [ ] 2-client LAN test: box-selecting a mixed group and immediately issuing a move command produces the same formation (same units in the same slots) on both screens
