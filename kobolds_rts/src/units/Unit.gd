@@ -47,13 +47,6 @@ var active_commander
 
 func _ready() -> void:
 	$MultiplayerSynchronizer.set_multiplayer_authority(1)
-	#if unit_owner:
-		#var material_location = "res://materials/%s_material.tres" % unit_owner.player_color
-		#material = load(material_location)
-	## Will have to remove this in the future.
-	#else:
-		#_apply_color_from_owner()
-		
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
 	previous_movement_target = position
@@ -84,8 +77,6 @@ func load_movement_target(loaded_movement_target):
 func load_data(unit_data):
 	# NOTE: Does not set the position.
 	player_id = unit_data.player_id
-	# unit_color = unit_data.unit_color
-	# _apply_color_from_owner()
 	valid_commanders = unit_data.valid_commanders
 	selected = unit_data.selected
 
@@ -100,13 +91,7 @@ func load_data(unit_data):
 	state_machine.active_command = unit_data.active_command
 	for command_dict in unit_data.command_queue:
 		state_machine.command_queue.append(command_dict)
-	
-#func _set_color(unit_color_string):
-	#if unit_color_string == "light_blue":
-		#material = load("res://materials/light_blue_material.tres")
-	#if unit_color_string == "orange":
-		#material = load("res://materials/orange_material.tres")
-		
+
 func _apply_color_from_owner():
 	var player_color = unit_owner.player_color
 	if player_color == "light_blue":
