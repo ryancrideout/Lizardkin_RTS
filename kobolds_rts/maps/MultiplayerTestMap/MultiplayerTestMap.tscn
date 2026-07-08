@@ -1,283 +1,283 @@
-[gd_scene load_steps=5 format=3 uid="uid://rl7ivo5ujrof"]
+[gd_scene format=3 uid="uid://rl7ivo5ujrof"]
 
 [ext_resource type="Script" uid="uid://cp3rc2dklpmtg" path="res://maps/MultiplayerTestMap/MultiplayerTestMap.gd" id="1_3nhfr"]
 [ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="2_0lixn"]
 [ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://src/player/Player.tscn" id="2_oxq8f"]
 [ext_resource type="PackedScene" uid="uid://cir75cex31sxl" path="res://maps/MultiplayerTestMap/MultiplayerTestMapTileMap.tscn" id="3_0rbo0"]
 
-[node name="Game" type="Node2D" groups=["Game"]]
+[node name="Game" type="Node2D" unique_id=684175719 groups=["Game"]]
 y_sort_enabled = true
 script = ExtResource("1_3nhfr")
 PlayerScene = ExtResource("2_oxq8f")
 
-[node name="MultiplayerTestMapTileMap" parent="." instance=ExtResource("3_0rbo0")]
+[node name="MultiplayerTestMapTileMap" parent="." unique_id=1061712562 instance=ExtResource("3_0rbo0")]
 
-[node name="Lizardkin" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin" parent="." unique_id=1986038634 instance=ExtResource("2_0lixn")]
 position = Vector2(33, 46)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin2" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin2" parent="." unique_id=566544455 instance=ExtResource("2_0lixn")]
 position = Vector2(72, 47)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin3" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin3" parent="." unique_id=1404176324 instance=ExtResource("2_0lixn")]
 position = Vector2(110, 47)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin4" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin4" parent="." unique_id=1300326386 instance=ExtResource("2_0lixn")]
 position = Vector2(149, 47)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin5" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin5" parent="." unique_id=2059111257 instance=ExtResource("2_0lixn")]
 position = Vector2(183, 47)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin6" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin6" parent="." unique_id=9888387 instance=ExtResource("2_0lixn")]
 position = Vector2(220, 47)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin7" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin7" parent="." unique_id=1131272886 instance=ExtResource("2_0lixn")]
 position = Vector2(255, 46)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin8" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin8" parent="." unique_id=1022589624 instance=ExtResource("2_0lixn")]
 position = Vector2(293, 45)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin9" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin9" parent="." unique_id=901677430 instance=ExtResource("2_0lixn")]
 position = Vector2(32, 86)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin10" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin10" parent="." unique_id=1905217968 instance=ExtResource("2_0lixn")]
 position = Vector2(71, 87)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin11" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin11" parent="." unique_id=912140894 instance=ExtResource("2_0lixn")]
 position = Vector2(109, 87)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin12" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin12" parent="." unique_id=1007488936 instance=ExtResource("2_0lixn")]
 position = Vector2(148, 87)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin13" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin13" parent="." unique_id=534091107 instance=ExtResource("2_0lixn")]
 position = Vector2(182, 87)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin14" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin14" parent="." unique_id=851921972 instance=ExtResource("2_0lixn")]
 position = Vector2(219, 87)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin15" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin15" parent="." unique_id=1923320586 instance=ExtResource("2_0lixn")]
 position = Vector2(254, 86)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin16" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin16" parent="." unique_id=623988898 instance=ExtResource("2_0lixn")]
 position = Vector2(291, 86)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin17" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin17" parent="." unique_id=2001191841 instance=ExtResource("2_0lixn")]
 position = Vector2(31, 127)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin18" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin18" parent="." unique_id=192081939 instance=ExtResource("2_0lixn")]
 position = Vector2(70, 128)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin19" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin19" parent="." unique_id=703403135 instance=ExtResource("2_0lixn")]
 position = Vector2(108, 128)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin20" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin20" parent="." unique_id=1247381524 instance=ExtResource("2_0lixn")]
 position = Vector2(147, 128)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin21" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin21" parent="." unique_id=1588101732 instance=ExtResource("2_0lixn")]
 position = Vector2(181, 128)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin22" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin22" parent="." unique_id=1644555570 instance=ExtResource("2_0lixn")]
 position = Vector2(218, 128)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin23" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin23" parent="." unique_id=1039508852 instance=ExtResource("2_0lixn")]
 position = Vector2(253, 127)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin24" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin24" parent="." unique_id=299010233 instance=ExtResource("2_0lixn")]
 position = Vector2(291, 128)
 unit_color = "orange"
 valid_commanders = [0]
 
-[node name="Lizardkin25" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin25" parent="." unique_id=1134880663 instance=ExtResource("2_0lixn")]
 position = Vector2(602, 506)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin26" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin26" parent="." unique_id=2044248732 instance=ExtResource("2_0lixn")]
 position = Vector2(641, 507)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin27" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin27" parent="." unique_id=1410577584 instance=ExtResource("2_0lixn")]
 position = Vector2(679, 507)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin28" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin28" parent="." unique_id=211172678 instance=ExtResource("2_0lixn")]
 position = Vector2(718, 507)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin29" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin29" parent="." unique_id=1553853448 instance=ExtResource("2_0lixn")]
 position = Vector2(752, 507)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin30" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin30" parent="." unique_id=259532055 instance=ExtResource("2_0lixn")]
 position = Vector2(789, 507)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin31" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin31" parent="." unique_id=2017389049 instance=ExtResource("2_0lixn")]
 position = Vector2(824, 506)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin32" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin32" parent="." unique_id=1400327208 instance=ExtResource("2_0lixn")]
 position = Vector2(861, 508)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin33" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin33" parent="." unique_id=2049462945 instance=ExtResource("2_0lixn")]
 position = Vector2(601, 546)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin34" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin34" parent="." unique_id=1947672842 instance=ExtResource("2_0lixn")]
 position = Vector2(640, 547)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin35" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin35" parent="." unique_id=2022256800 instance=ExtResource("2_0lixn")]
 position = Vector2(678, 547)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin36" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin36" parent="." unique_id=591704426 instance=ExtResource("2_0lixn")]
 position = Vector2(717, 547)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin37" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin37" parent="." unique_id=1858610084 instance=ExtResource("2_0lixn")]
 position = Vector2(751, 547)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin38" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin38" parent="." unique_id=965518133 instance=ExtResource("2_0lixn")]
 position = Vector2(788, 547)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin39" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin39" parent="." unique_id=233319433 instance=ExtResource("2_0lixn")]
 position = Vector2(823, 546)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin40" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin40" parent="." unique_id=1538011427 instance=ExtResource("2_0lixn")]
 position = Vector2(860, 547)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin41" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin41" parent="." unique_id=346359351 instance=ExtResource("2_0lixn")]
 position = Vector2(600, 587)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin42" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin42" parent="." unique_id=117304155 instance=ExtResource("2_0lixn")]
 position = Vector2(639, 588)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin43" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin43" parent="." unique_id=1646973521 instance=ExtResource("2_0lixn")]
 position = Vector2(677, 588)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin44" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin44" parent="." unique_id=1515667413 instance=ExtResource("2_0lixn")]
 position = Vector2(716, 588)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin45" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin45" parent="." unique_id=813380939 instance=ExtResource("2_0lixn")]
 position = Vector2(750, 588)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin46" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin46" parent="." unique_id=183864611 instance=ExtResource("2_0lixn")]
 position = Vector2(787, 588)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin47" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin47" parent="." unique_id=1301753775 instance=ExtResource("2_0lixn")]
 position = Vector2(822, 587)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="Lizardkin48" parent="." instance=ExtResource("2_0lixn")]
+[node name="Lizardkin48" parent="." unique_id=401575656 instance=ExtResource("2_0lixn")]
 position = Vector2(860, 587)
-unit_owner_id = 1
+player_id = 1
 unit_color = "light_blue"
 valid_commanders = [1]
 
-[node name="0" type="Node2D" parent="." groups=["PlayerSpawnPoint"]]
+[node name="0" type="Node2D" parent="." unique_id=1984265638 groups=["PlayerSpawnPoint"]]
 position = Vector2(186, 243)
 
-[node name="1" type="Node2D" parent="." groups=["PlayerSpawnPoint"]]
+[node name="1" type="Node2D" parent="." unique_id=423733370 groups=["PlayerSpawnPoint"]]
 position = Vector2(714, 456)

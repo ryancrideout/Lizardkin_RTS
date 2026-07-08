@@ -93,10 +93,10 @@ func _initialize_player_cameras():
 		player_map[player_id].camera.set_camera_parameters()
 
 func _set_unit_owner(unit: Unit):
-	if player_map.has(unit.unit_owner_id):
-		var player = player_map[unit.unit_owner_id]
+	if player_map.has(unit.player_id):
+		var player = player_map[unit.player_id]
 		unit.set_unit_owner(player)
-			
+
 func _set_unit_selection(unit: Unit):
 	# There should be no way to be selected and not have an active commander.
 	if unit.active_commander != null:
