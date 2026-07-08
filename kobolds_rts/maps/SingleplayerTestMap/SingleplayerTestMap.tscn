@@ -16,56 +16,45 @@ PlayerScene = ExtResource("1_vq1qa")
 
 [node name="lizardkin" parent="." unique_id=1572761101 instance=ExtResource("4_5kc3v")]
 position = Vector2(30, 29)
-unit_color = "orange"
 valid_commanders = [0]
 
 [node name="lizardkin2" parent="." unique_id=167059225 instance=ExtResource("4_5kc3v")]
 position = Vector2(30, 70)
-unit_color = "orange"
 valid_commanders = [0]
 
 [node name="lizardkin3" parent="." unique_id=267207043 instance=ExtResource("4_5kc3v")]
 position = Vector2(29, 114)
-unit_color = "orange"
 valid_commanders = [0]
 
 [node name="lizardkin4" parent="." unique_id=1430780406 instance=ExtResource("4_5kc3v")]
 position = Vector2(29, 160)
-unit_color = "orange"
 valid_commanders = [0]
 
 [node name="lizardkin5" parent="." unique_id=1601091026 instance=ExtResource("4_5kc3v")]
 position = Vector2(29, 201)
-unit_color = "orange"
 valid_commanders = [0]
 
 [node name="Lizardkin" parent="." unique_id=1434593355 instance=ExtResource("4_5kc3v")]
 position = Vector2(443, 31)
-unit_owner_id = 1
-unit_color = "light_blue"
+player_id = 1
 
 [node name="Lizardkin2" parent="." unique_id=1016745107 instance=ExtResource("4_5kc3v")]
 position = Vector2(443, 74)
-unit_owner_id = 1
-unit_color = "light_blue"
+player_id = 1
 
 [node name="Lizardkin3" parent="." unique_id=403420247 instance=ExtResource("4_5kc3v")]
 position = Vector2(444, 118)
-unit_owner_id = 1
-unit_color = "light_blue"
+player_id = 1
 
 [node name="Lizardkin4" parent="." unique_id=1669361182 instance=ExtResource("4_5kc3v")]
 position = Vector2(443, 164)
-unit_owner_id = 1
-unit_color = "light_blue"
+player_id = 1
 
 [node name="Lizardkin5" parent="." unique_id=396559599 instance=ExtResource("4_5kc3v")]
 position = Vector2(443, 208)
-unit_owner_id = 1
-unit_color = "light_blue"
+player_id = 1
 
 [node name="Deathknight" parent="." unique_id=1728570250 instance=ExtResource("5_yuyhk")]
 position = Vector2(107, 110)
 script = ExtResource("6_imicg")
-unit_color = "orange"
 valid_commanders = [0]

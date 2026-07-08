@@ -4,10 +4,9 @@ class_name Unit
 
 # We may need to add a multiplayer syncrhonizer to unit, and add a bunch of variables.
 var unit_owner
-# TODO: Replace 'unit_owner_id', 'unit_color' and 'valid_commanders' with the 
+# TODO: Replace 'player_id', 'unit_color' and 'valid_commanders' with the 
 #       appropriate unit_owner values. 'valid_commanders' could be replaced with 'team'.
-@export var unit_owner_id := 0
-@export var unit_color := ""
+@export var player_id := 0
 @export var valid_commanders := []
 @export var stats: UnitData
 
@@ -48,13 +47,6 @@ var active_commander
 
 func _ready() -> void:
 	$MultiplayerSynchronizer.set_multiplayer_authority(1)
-	if unit_owner:
-		var material_location = "res://materials/%s_material.tres" % unit_owner.player_color
-		material = load(material_location)
-	# Will have to remove this in the future.
-	else:
-		_set_color(unit_color)
-		
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
 	movement_target = position
 	previous_movement_target = position
@@ -84,9 +76,7 @@ func load_movement_target(loaded_movement_target):
 
 func load_data(unit_data):
 	# NOTE: Does not set the position.
-	unit_owner_id = unit_data.unit_owner_id
-	unit_color = unit_data.unit_color
-	_set_color(unit_color)
+	player_id = unit_data.player_id
 	valid_commanders = unit_data.valid_commanders
 	selected = unit_data.selected
 
@@ -101,11 +91,12 @@ func load_data(unit_data):
 	state_machine.active_command = unit_data.active_command
 	for command_dict in unit_data.command_queue:
 		state_machine.command_queue.append(command_dict)
-	
-func _set_color(unit_color_string):
-	if unit_color_string == "light_blue":
+
+func _apply_color_from_owner():
+	var player_color = unit_owner.player_color
+	if player_color == "light_blue":
 		material = load("res://materials/light_blue_material.tres")
-	if unit_color_string == "orange":
+	if player_color == "orange":
 		material = load("res://materials/orange_material.tres")
 
 func _process(_delta: float) -> void:
@@ -113,6 +104,7 @@ func _process(_delta: float) -> void:
 
 func set_unit_owner(player_node):
 	unit_owner = player_node
+	_apply_color_from_owner()
 
 func select():
 	selected = true

@@ -12,8 +12,7 @@ var contents_to_save: Dictionary = {
 
 var unit_data: Dictionary = {
 	"unit_file_location": null,
-	"unit_owner_id": 0,
-	"unit_color": "",
+	"player_id": 0,
 	"valid_commanders": [],
 	"selected": false,
 	"movement_target": null,
@@ -199,8 +198,7 @@ func save_unit_data(unit):
 	
 	unit_data_copy.unit_file_location = unit.scene_file_path
 	unit_data_copy.position = unit.position
-	unit_data_copy.unit_owner_id = unit.unit_owner_id
-	unit_data_copy.unit_color = unit.unit_color
+	unit_data_copy.player_id = unit.player_id
 	unit_data_copy.valid_commanders = unit.valid_commanders
 	unit_data_copy.selected = unit.selected
 	unit_data_copy.movement_target = unit.movement_target
