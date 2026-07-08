@@ -8,7 +8,7 @@
 
 ## The Core Design Decisions, Up Front
 
-1. **Color is out of scope for this doc.** The map-setup player-settings panel gets a color *control*, but it's built as an honest, disabled stub until `player_color_system.md` exists. Reasons this is its own doc: the actual fix requires reworking the player-color shader from "one full `.gdshader`/`.tres` pair per color" (only `orange` and `light_blue` exist today) into a parameterized shader before 6 more colors can be added without 6 more shader files — that's a rendering change, not a menu change.
+1. **Color was out of scope for this doc, and is now implemented separately.** The map-setup player-settings panel was originally built with a color *control* as an honest, disabled stub. `player_color_system.md` (written after this doc) replaces that stub with a real, functional `ColorPickerDropdown` and wires it all the way through to the rendered unit — read that doc for the actual color picker/shader work; this doc's "Color" bullet below is superseded by it.
 2. **Race is a UI placeholder only.** There is no multi-faction system in this codebase today — one playable faction exists. The Race control is a disabled dropdown with a single entry, matching how the roadmap itself already marks Handicap as "(not implemented)."
 3. **Team gets the same "build the control, stub the effect" treatment as Color**, for a different reason: it turns out Team is *already* broken today for the same root cause as Color. See "A second regression: Team assignment" below. Real per-player team assignment is flagged as a fast-follow, not built here.
 4. **Skirmish and Custom Scenario are separate categories of the same underlying map-setup flow, not one folded into the other.** Per developer clarification: a **Skirmish** map is "just the map" — spawn points and terrain only, the way Lost Temple (StarCraft) or Arabia (Age of Empires) work, meant to be replayed generically. A **Custom Scenario** map has specific scripted content/triggers (the Banana Blitz concept, or WC3's Defense of the Ancients as the canonical example). Both existing test maps (`SingleplayerTestMap`, `MultiplayerTestMap`) are Custom Scenario content, not Skirmish content — there is no proper Skirmish map yet, and that's fine; the Skirmish list is expected to start empty. Both categories share one setup screen (map list + player settings + start/cancel), parameterized by category, rather than duplicating the scene.
@@ -209,7 +209,7 @@ func _ready() -> void:
 - **Map list**: an `ItemList` (or similar) populated from `MapRegistry.get_maps(category)`. Selecting an entry stores the chosen `MapInfo` in a local `selected_map` variable and enables the `Start Game` button (which starts disabled until a map is picked). **If the list is empty** (expected for Skirmish today), show an explicit label like "No Skirmish maps yet" instead of a blank panel — an empty list with no explanation reads as broken.
 - **Player settings panel**, one row for the local human player, identical regardless of category:
   - `Team` — `OptionButton`, options `"Team 1"`/`"Team 2"`. Wired to a local variable, **not yet connected to any real effect** per "A second regression" above. Add a code comment noting it's inert pending the `_instantiate_players()` fast-follow.
-  - `Color` — a button/swatch, `disabled = true`, tooltip "Coming in a future update." This is the exact control `player_color_system.md` will make functional.
+  - `Color` — originally specced here as a disabled stub; **superseded by `player_color_system.md`**, which replaces it with a real, enabled `ColorPickerDropdown`.
   - `Race` — `OptionButton` with one disabled entry (whatever the current faction is called, or "Default"). `disabled = true`.
   - `Handicap` — `OptionButton`, `disabled = true`, matching the roadmap's own "(not implemented)" note.
 - **Map preview** — deferred; see below. Leave a placeholder `TextureRect` in the scene so the layout doesn't need to be redone later, but don't wire it to anything yet.
@@ -259,7 +259,7 @@ func has_save() -> bool:
 
 **Leaving an empty Skirmish map list looking like a bug.** Show an explicit "No Skirmish maps yet" message rather than a blank list — it's genuinely empty by design right now, not broken.
 
-**Enabling Color, Race, Handicap, or a "working" Team without real behavior behind them.** Every one of these must render visibly disabled/greyed with an honest tooltip. A clickable-but-inert control reads as a bug; a disabled one reads as "not built yet," which is the truth right now.
+**Enabling Race, Handicap, or a "working" Team without real behavior behind them.** Every one of these must render visibly disabled/greyed with an honest tooltip. A clickable-but-inert control reads as a bug; a disabled one reads as "not built yet," which is the truth right now. (Color is the exception — see `player_color_system.md`, which makes it real.)
 
 **Letting `Continue` or `Load Saved Game` be clickable with no save file present.** `load_game()` will fail against a missing file — gate both entry points on `SaveLoadManager.has_save()`.
 
