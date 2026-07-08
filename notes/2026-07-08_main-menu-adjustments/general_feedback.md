@@ -10,7 +10,7 @@ General entry point for this batch of notes, dated 2026-07-08. This comes direct
 
 | Doc | Covers |
 |---|---|
-| `main_menu_and_single_player_menu.md` | The actual first feature: restructuring `TitleScreen` and building a real Single Player menu (Campaign / Load Saved Game / Skirmish), including a Skirmish setup screen with map selection and a player-settings panel. **Start here.** |
+| `main_menu_and_single_player_menu.md` | The actual first feature: restructuring `TitleScreen` and building a real Single Player menu (Campaign / Load Saved Game / View Replay / Skirmish / Custom Scenario), including a shared map-setup screen with map selection and a player-settings panel. **Start here.** |
 | `player_color_system.md` | **Planned, not yet written.** The real fix for the color regression: a parameterized player-color shader (replacing the current one-`.gdshader`-file-per-color approach) plus a reusable color-picker UI component, driven by an expanded palette (the roadmap calls for 6 more colors on top of orange/light_blue). This is what the Skirmish setup screen's color control (designed as a disabled stub in `main_menu_and_single_player_menu.md`) will eventually be wired to. |
 | `multiplayer_lobby.md` | **Planned, not yet written.** Applying the same map-selection and player-settings pattern from the Skirmish setup screen to `MultiplayerSetup.tscn`, which today is confirmed placeholder-grade (hardcoded host name, hardcoded map, no team/color/race UI at all — see `notes/notes_multiplayer.md`, "Issue 5: Lobby Is Placeholder"). Depends on `player_color_system.md` for the color piece. |
 
