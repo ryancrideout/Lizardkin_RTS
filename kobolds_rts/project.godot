@@ -26,6 +26,7 @@ GameManager="*res://src/globals/GameManager.gd"
 SaveLoadManager="*res://src/globals/SaveLoadManager.gd"
 OptionsManager="*res://src/globals/OptionsManager.gd"
 Utility="*uid://i4ntselc2lqg"
+MapRegistry="*uid://dqlmtlgjlaac6"
 
 [display]
 
