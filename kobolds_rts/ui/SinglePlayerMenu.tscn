@@ -56,5 +56,6 @@ layout_mode = 2
 layout_mode = 2
 text = "Back"
 
+[connection signal="pressed" from="MainMarginContainer/MainVBoxContainer/Load_Saved_Game_Button" to="." method="_on_load_saved_game_button_pressed"]
 [connection signal="pressed" from="MainMarginContainer/MainVBoxContainer/Custom_Scenario_Button" to="." method="_on_custom_scenario_button_pressed"]
 [connection signal="pressed" from="BackMarginContainer/VBoxContainer/Back_Button" to="." method="_on_back_button_pressed"]

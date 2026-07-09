@@ -17,6 +17,20 @@ offset_right = 288.0
 offset_bottom = 43.0
 text = "THIS IS THE TEXT"
 
+[node name="StartMarginContainer" type="MarginContainer" parent="." unique_id=1953951494]
+layout_mode = 0
+offset_left = 364.0
+offset_top = 230.0
+offset_right = 460.0
+offset_bottom = 261.0
+
+[node name="StartVBoxContainer" type="VBoxContainer" parent="StartMarginContainer" unique_id=2023734397]
+layout_mode = 2
+
+[node name="Start_Button" type="Button" parent="StartMarginContainer/StartVBoxContainer" unique_id=697213260]
+layout_mode = 2
+text = "Start Game"
+
 [node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=1483112514]
 layout_mode = 0
 offset_left = 17.0
@@ -31,4 +45,48 @@ layout_mode = 2
 layout_mode = 2
 text = "Back"
 
+[node name="MapItemList" type="ItemList" parent="." unique_id=255051983]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 50.0
+offset_right = 60.0
+offset_bottom = 90.0
+
+[node name="PlayerPanelContainer" type="PanelContainer" parent="." unique_id=1258432684]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 100.0
+offset_right = 60.0
+offset_bottom = 140.0
+
+[node name="HeaderVBoxContainer" type="VBoxContainer" parent="PlayerPanelContainer" unique_id=1497154016]
+layout_mode = 2
+
+[node name="HeaderGridContainer" type="GridContainer" parent="PlayerPanelContainer/HeaderVBoxContainer" unique_id=975309252]
+layout_mode = 2
+columns = 4
+
+[node name="Player" type="Label" parent="PlayerPanelContainer/HeaderVBoxContainer/HeaderGridContainer" unique_id=223784993]
+layout_mode = 2
+text = "Player"
+
+[node name="Race" type="Label" parent="PlayerPanelContainer/HeaderVBoxContainer/HeaderGridContainer" unique_id=287692667]
+layout_mode = 2
+text = "Race"
+
+[node name="Color" type="Label" parent="PlayerPanelContainer/HeaderVBoxContainer/HeaderGridContainer" unique_id=705904346]
+layout_mode = 2
+text = "Color"
+
+[node name="Team" type="Label" parent="PlayerPanelContainer/HeaderVBoxContainer/HeaderGridContainer" unique_id=768960734]
+layout_mode = 2
+text = "Team"
+
+[node name="PlayerVBoxContainer" type="VBoxContainer" parent="PlayerPanelContainer/HeaderVBoxContainer" unique_id=658639403]
+layout_mode = 2
+
+[node name="PlayerGridContainer" type="GridContainer" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer" unique_id=766033604]
+layout_mode = 2
+
+[connection signal="pressed" from="StartMarginContainer/StartVBoxContainer/Start_Button" to="." method="_on_start_button_pressed"]
 [connection signal="pressed" from="BackMarginContainer/BackVBoxContainer/Back_Button" to="." method="_on_back_button_pressed"]

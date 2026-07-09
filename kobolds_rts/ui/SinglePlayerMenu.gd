@@ -11,3 +11,7 @@ func _on_custom_scenario_button_pressed() -> void:
 	get_tree().root.add_child(map_setup_screen)
 	get_tree().set_current_scene(map_setup_screen)
 	visible = false
+
+
+func _on_load_saved_game_button_pressed() -> void:
+	SaveLoadManager.load_game()
