@@ -102,6 +102,7 @@ text = "Player"
 
 [node name="RaceOptionButton" type="OptionButton" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=2026450804]
 layout_mode = 2
+disabled = true
 selected = 0
 item_count = 1
 popup/item_0/text = "Lizardkin"
@@ -109,10 +110,12 @@ popup/item_0/id = 0
 
 [node name="ColorButton" type="Button" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=229392747]
 layout_mode = 2
+disabled = true
 text = "SOON"
 
 [node name="TeamOptionButton" type="OptionButton" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=307475841]
 layout_mode = 2
+disabled = true
 selected = 0
 item_count = 2
 popup/item_0/text = "Team 1"

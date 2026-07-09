@@ -60,5 +60,4 @@ func _on_start_button_pressed() -> void:
 	var scene = load(selected_map.scene_path).instantiate()
 	get_tree().root.add_child(scene)
 	get_tree().set_current_scene(scene)
-	# self.hide()
 	queue_free()
