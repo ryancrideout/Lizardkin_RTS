@@ -1,6 +1,6 @@
 # Feature: Parameterized Player Color System + Color Picker UI
 
-**Status:** Not started — design/implementation guide.
+**Status:** Not started — design/implementation guide. Revised 2026-07-08 (section 4) to match the real in-progress `MapSetup.gd`/`.tscn` node paths and function names once that scene actually existed; nothing from this doc itself (shader, registry, dropdown) is built yet.
 **Phase:** Phase 5, per the 2026-07-08 roadmap update ("Make sure color selection works for Multiplayer / Add 6 more colors for shaders... and clean up how we apply color").
 **Relates to:** `main_menu_and_single_player_menu.md` (this doc implements the Color control that doc built as a disabled stub), `multiplayer_lobby.md` (planned — will build the rest of the multiplayer lobby around the minimal color wiring this doc adds), `notes/completed/2026-05-08/refactor_unit_identity.md`
 
@@ -193,10 +193,13 @@ Note `select(0)` in `_ready()` — the dropdown always has a valid selection by 
 
 ### 4. Wire it into `MapSetup.tscn` (Skirmish / Custom Scenario)
 
-In `main_menu_and_single_player_menu.md`, the Color control was built as a disabled stub:
-> `Color` — a button/swatch, `disabled = true`, tooltip "Coming in a future update."
+**Updated 2026-07-08 to match the real in-progress implementation** — `main_menu_and_single_player_menu.md` now specs the player-settings row as one static row added directly into `PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer` (a 4-column grid: Player / Race / Color / Team), with the Color column left as a temporary disabled placeholder (a `Button`/`Label` reading "Coming soon") until this doc's work lands. Once building this doc's work, replace that placeholder with a real, enabled `ColorPickerDropdown` instance in that same grid position:
 
-Replace that stub with a real `ColorPickerDropdown` instance, enabled. In `MapSetup.gd`'s `_on_start_game_pressed()`, replace the hardcoded `"color": null` with the dropdown's selection:
+```gdscript
+@onready var color_dropdown = $PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer/ColorPickerDropdown
+```
+
+The actual Start Game handler is `MapSetup.gd`'s `_on_start_button_pressed()` (not `_on_start_game_pressed()`, which was this doc's original guess before the real scene existed). Replace the hardcoded `"color": null` there with the dropdown's selection — this sits right alongside the `team_option_button.selected` read that `main_menu_and_single_player_menu.md` already wires in for Team:
 
 ```gdscript
 GameManager.Players[0] = {
@@ -204,7 +207,7 @@ GameManager.Players[0] = {
 	"id": 1,
 	"player_id": 0,
 	"color": color_dropdown.get_selected_color_id(),
-	"team": 0,
+	"team": team_option_button.selected,
 }
 ```
 
@@ -302,7 +305,7 @@ Once `player_color.gdshader` + the new `.tres` resources are confirmed to render
 3. Create the 9 `.tres` `ShaderMaterial` resources under `materials/player_colors/` — orange and light_blue with their exact existing values, the 6 new ones from the starting table above.
 4. Create the `PlayerColorRegistry` autoload, register it in `project.godot`, populate `options` with the 9 resources.
 5. Build `ColorPickerDropdown.gd`/`.tscn`.
-6. Replace the disabled Color stub in `MapSetup.tscn`/`.gd` (from `main_menu_and_single_player_menu.md`) with a live `ColorPickerDropdown`; update `_on_start_game_pressed()` to read its selection.
+6. Replace the disabled Color placeholder in `MapSetup.tscn`'s player-settings row (from `main_menu_and_single_player_menu.md`) with a live `ColorPickerDropdown`; update `_on_start_button_pressed()` to read its selection.
 7. Add a `ColorPickerDropdown` to `MultiplayerSetup.tscn`; extend `send_player_information`'s signature and both call sites as shown above.
 8. Add the one-line `player_color` copy to `BaseMap._instantiate_players()`.
 9. Rewrite `Unit._apply_color_from_owner()` to use `PlayerColorRegistry`.
