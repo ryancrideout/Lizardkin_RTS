@@ -93,11 +93,14 @@ func load_data(unit_data):
 		state_machine.command_queue.append(command_dict)
 
 func _apply_color_from_owner():
-	var player_color = unit_owner.player_color
-	if player_color == "light_blue":
-		material = load("res://materials/light_blue_material.tres")
-	if player_color == "orange":
-		material = load("res://materials/orange_material.tres")
+	var color_option = PlayerColorRegistry.get_option(unit_owner.player_color)
+	if color_option != null:
+		material = color_option.material
+	#var player_color = unit_owner.player_color
+	#if player_color == "light_blue":
+		#material = load("res://materials/light_blue_material.tres")
+	#if player_color == "orange":
+		#material = load("res://materials/orange_material.tres")
 
 func _process(_delta: float) -> void:
 	is_alive()

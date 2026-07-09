@@ -9,6 +9,7 @@ var selected_map: MapInfo = null
 @onready var map_preview = $MapPreviewTextureRect
 @onready var start_button = $StartMarginContainer/StartVBoxContainer/Start_Button
 @onready var team_option_button = $PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer/TeamOptionButton
+@onready var color_dropdown = $PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer/ColorPickerDropdown
 
 func _ready() -> void:
 	menu_title.text = "Skirmish" if category == MapInfo.Category.SKIRMISH else "Custom Scenario"
@@ -51,7 +52,7 @@ func _on_start_button_pressed() -> void:
 		"name": "Default Player",
 		"id": 1,
 		"player_id": 0,
-		"color": null,
+		"color": color_dropdown.get_selected_color_id(),
 		"team": team_option_button.selected
 	}
 	

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dw4gtm13yntj8"]
 
 [ext_resource type="Script" uid="uid://oulxlde3cxxh" path="res://ui/MultiplayerSetup.gd" id="1_j4fls"]
+[ext_resource type="Script" uid="uid://dfhbdal1rp222" path="res://ui/components/ColorPickerDropdown.gd" id="2_5mant"]
 
 [node name="Control" type="Control" unique_id=1340099067]
 layout_mode = 3
@@ -33,6 +34,11 @@ text = "Join Game"
 layout_mode = 2
 text = "Start Game
 "
+
+[node name="ColorPickerDropdown" type="OptionButton" parent="MainMarginContainer/MainVBoxContainer" unique_id=553959892]
+layout_mode = 2
+script = ExtResource("2_5mant")
+metadata/_custom_type_script = "uid://dfhbdal1rp222"
 
 [node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=721975105]
 layout_mode = 0

@@ -2,6 +2,7 @@ extends Control
 
 @export var ip_address = "127.0.0.1"
 @export var port = 8910
+@onready var color_dropdown = $MainMarginContainer/MainVBoxContainer/ColorPickerDropdown
 var peer
 
 func _ready():
@@ -22,27 +23,27 @@ func peer_disconnected(id):
 func connected_to_server():
 	print("Connected to server, my lord!")
 	# Could put the name here. And then do the colors.
-	send_player_information.rpc_id(1, "Name_Name", multiplayer.get_unique_id())
+	send_player_information.rpc_id(1, "Name_Name", multiplayer.get_unique_id(), color_dropdown.get_selected_color_id())
 	
 # Called only from clients
 func connection_failed():
 	print("FAILED to connect!")
 	
 @rpc("any_peer", "reliable")
-func send_player_information(player_name: String, id: int):
+func send_player_information(player_name: String, id: int, color: String):
 	if !GameManager.Players.has(id):
 		# This needs to be changed, but this has HUGE potential.
 		GameManager.Players[id] = {
 			"name": player_name,
 			"id": id,
 			"player_id": 0,
-			"color": null,
+			"color": color,
 			"team": 0,
 		}
 		
 	if multiplayer.is_server():
 		for player_id in GameManager.Players:
-			send_player_information.rpc(GameManager.Players[player_id].name, player_id)
+			send_player_information.rpc(GameManager.Players[player_id].name, player_id, GameManager.Players[player_id].color)
 	
 # "authority" means that only the authority can call it?
 @rpc("any_peer", "call_local", "reliable")
@@ -76,7 +77,7 @@ func _on_host_game_pressed() -> void:
 	
 	multiplayer.set_multiplayer_peer(peer)
 	print("Waiting For Players!")
-	send_player_information("HostMasterDarius", multiplayer.get_unique_id())
+	send_player_information("HostMasterDarius", multiplayer.get_unique_id(), color_dropdown.get_selected_color_id())
 
 func _on_join_game_pressed() -> void:
 	peer = ENetMultiplayerPeer.new()

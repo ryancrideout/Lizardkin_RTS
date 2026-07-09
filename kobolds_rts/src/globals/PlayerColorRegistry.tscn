@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://cgvi6ua0jbmd3"]
+
+[ext_resource type="Script" uid="uid://bsdwfthw20h61" path="res://src/globals/PlayerColorRegistry.gd" id="1_b0ntu"]
+[ext_resource type="Script" uid="uid://cm4i8iskfeyo7" path="res://src/globals/PlayerColorOption.gd" id="2_335rv"]
+[ext_resource type="Material" uid="uid://b4lsvg07g6ibu" path="res://materials/player_colors/orange.tres" id="3_swnhh"]
+[ext_resource type="Material" uid="uid://b1apntfjlf8ir" path="res://materials/player_colors/light_blue.tres" id="4_swnhh"]
+
+[sub_resource type="Resource" id="Resource_yw3rs"]
+script = ExtResource("2_335rv")
+id = "0"
+display_name = "orange"
+material = ExtResource("3_swnhh")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_ibd8n"]
+script = ExtResource("2_335rv")
+id = "1"
+display_name = "light_blue"
+material = ExtResource("4_swnhh")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[node name="PlayerColorRegistry" type="Node" unique_id=1627918402]
+script = ExtResource("1_b0ntu")
+options = Array[ExtResource("2_335rv")]([SubResource("Resource_yw3rs"), SubResource("Resource_ibd8n")])
