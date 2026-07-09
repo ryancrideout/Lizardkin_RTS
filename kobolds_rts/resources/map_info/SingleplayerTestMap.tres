@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapInfo" format=3 uid="uid://cwherot88qg23"]
+
+[ext_resource type="Script" uid="uid://bfsxed7i4b4ic" path="res://resources/MapInfo.gd" id="1_hp8o5"]
+[ext_resource type="Texture2D" uid="uid://d13yiyw66n8rk" path="res://assets/dummy.png" id="2_jf0jb"]
+
+[resource]
+script = ExtResource("1_hp8o5")
+display_name = "Single Player Test Map"
+scene_path = "res://maps/SingleplayerTestMap/SingleplayerTestMap.tscn"
+thumbnail = ExtResource("2_jf0jb")
+metadata/_custom_type_script = "uid://bfsxed7i4b4ic"
