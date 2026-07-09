@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://dw4gtm13yntj8"]
+[gd_scene format=3 uid="uid://dw4gtm13yntj8"]
 
 [ext_resource type="Script" uid="uid://oulxlde3cxxh" path="res://ui/MultiplayerSetup.gd" id="1_j4fls"]
 
-[node name="Control" type="Control"]
+[node name="Control" type="Control" unique_id=1340099067]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,40 +11,40 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_j4fls")
 
-[node name="MainMarginContainer" type="MarginContainer" parent="."]
+[node name="MainMarginContainer" type="MarginContainer" parent="." unique_id=1697420050]
 layout_mode = 0
 offset_left = 186.0
 offset_top = 67.0
 offset_right = 293.0
 offset_bottom = 203.0
 
-[node name="MainVBoxContainer" type="VBoxContainer" parent="MainMarginContainer"]
+[node name="MainVBoxContainer" type="VBoxContainer" parent="MainMarginContainer" unique_id=776346578]
 layout_mode = 2
 
-[node name="Host_Game" type="Button" parent="MainMarginContainer/MainVBoxContainer"]
+[node name="Host_Game" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=499792139]
 layout_mode = 2
 text = "Host Game"
 
-[node name="Join_Game" type="Button" parent="MainMarginContainer/MainVBoxContainer"]
+[node name="Join_Game" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=646796368]
 layout_mode = 2
 text = "Join Game"
 
-[node name="Start_Game" type="Button" parent="MainMarginContainer/MainVBoxContainer"]
+[node name="Start_Game" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=1370160098]
 layout_mode = 2
 text = "Start Game
 "
 
-[node name="BackMarginContainer" type="MarginContainer" parent="."]
+[node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=721975105]
 layout_mode = 0
 offset_left = 17.0
 offset_top = 230.0
 offset_right = 98.0
 offset_bottom = 257.0
 
-[node name="VBoxContainer" type="VBoxContainer" parent="BackMarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="BackMarginContainer" unique_id=1856738645]
 layout_mode = 2
 
-[node name="Back_Button" type="Button" parent="BackMarginContainer/VBoxContainer"]
+[node name="Back_Button" type="Button" parent="BackMarginContainer/VBoxContainer" unique_id=74134203]
 layout_mode = 2
 text = "Back"
 

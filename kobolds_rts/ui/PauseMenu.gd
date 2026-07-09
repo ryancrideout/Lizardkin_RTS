@@ -13,6 +13,8 @@ func _ready():
 		restart_button.visible = false
 		save_game_button.visible = false
 		load_game_button.visible = false
+	if not SaveLoadManager.has_save():
+		load_game_button.disabled = true
 
 func _on_resume_pressed() -> void:
 	_resume()

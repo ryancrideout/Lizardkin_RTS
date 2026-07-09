@@ -61,6 +61,9 @@ func save_game():
 	
 	# Clear the contents after we saved the game, so we can save again!
 	_clear_contents_to_save()
+
+func has_save() -> bool:
+	return FileAccess.file_exists(save_location)
 	
 func load_game():
 	if FileAccess.file_exists(save_location):

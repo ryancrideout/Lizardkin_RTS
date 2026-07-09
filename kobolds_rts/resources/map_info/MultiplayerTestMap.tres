@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MapInfo" format=3 uid="uid://b73qt367eu7x3"]
+
+[ext_resource type="Script" uid="uid://bfsxed7i4b4ic" path="res://resources/MapInfo.gd" id="1_yt0ip"]
+[ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="2_1rwki"]
+
+[resource]
+script = ExtResource("1_yt0ip")
+display_name = "Multiplayer Test Map"
+scene_path = "res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn"
+min_players = 2
+max_players = 2
+thumbnail = ExtResource("2_1rwki")
+for_multiplayer = true
+metadata/_custom_type_script = "uid://bfsxed7i4b4ic"

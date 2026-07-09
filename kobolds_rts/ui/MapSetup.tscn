@@ -1,0 +1,128 @@
+[gd_scene format=3 uid="uid://cvxu10uwtdx80"]
+
+[ext_resource type="Script" uid="uid://ct03u3osqsqeq" path="res://ui/MapSetup.gd" id="1_qkm35"]
+
+[node name="MapSetup" type="Control" unique_id=256927218]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 480.0
+offset_bottom = 270.0
+script = ExtResource("1_qkm35")
+
+[node name="MenuTitle" type="Label" parent="." unique_id=952067]
+layout_mode = 0
+offset_left = 160.0
+offset_top = 20.0
+offset_right = 288.0
+offset_bottom = 43.0
+text = "THIS IS THE TEXT"
+
+[node name="StartMarginContainer" type="MarginContainer" parent="." unique_id=1953951494]
+layout_mode = 0
+offset_left = 364.0
+offset_top = 230.0
+offset_right = 460.0
+offset_bottom = 261.0
+
+[node name="StartVBoxContainer" type="VBoxContainer" parent="StartMarginContainer" unique_id=2023734397]
+layout_mode = 2
+
+[node name="Start_Button" type="Button" parent="StartMarginContainer/StartVBoxContainer" unique_id=697213260]
+layout_mode = 2
+text = "Start Game"
+
+[node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=1483112514]
+layout_mode = 0
+offset_left = 17.0
+offset_top = 230.0
+offset_right = 98.0
+offset_bottom = 261.0
+
+[node name="BackVBoxContainer" type="VBoxContainer" parent="BackMarginContainer" unique_id=710804845]
+layout_mode = 2
+
+[node name="Back_Button" type="Button" parent="BackMarginContainer/BackVBoxContainer" unique_id=210505374]
+layout_mode = 2
+text = "Back"
+
+[node name="MapItemList" type="ItemList" parent="." unique_id=255051983]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 50.0
+offset_right = 330.0
+offset_bottom = 90.0
+
+[node name="MapPreviewTextureRect" type="TextureRect" parent="." unique_id=1904408453]
+layout_mode = 0
+offset_left = 340.0
+offset_top = 50.0
+offset_right = 440.0
+offset_bottom = 150.0
+
+[node name="PlayerPanelContainer" type="PanelContainer" parent="." unique_id=1258432684]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 100.0
+offset_right = 60.0
+offset_bottom = 140.0
+
+[node name="HeaderVBoxContainer" type="VBoxContainer" parent="PlayerPanelContainer" unique_id=1497154016]
+layout_mode = 2
+
+[node name="HeaderGridContainer" type="GridContainer" parent="PlayerPanelContainer/HeaderVBoxContainer" unique_id=975309252]
+layout_mode = 2
+columns = 4
+
+[node name="Player" type="Label" parent="PlayerPanelContainer/HeaderVBoxContainer/HeaderGridContainer" unique_id=223784993]
+layout_mode = 2
+text = "Player"
+
+[node name="Race" type="Label" parent="PlayerPanelContainer/HeaderVBoxContainer/HeaderGridContainer" unique_id=287692667]
+layout_mode = 2
+text = "Race"
+
+[node name="Color" type="Label" parent="PlayerPanelContainer/HeaderVBoxContainer/HeaderGridContainer" unique_id=705904346]
+layout_mode = 2
+text = "Color"
+
+[node name="Team" type="Label" parent="PlayerPanelContainer/HeaderVBoxContainer/HeaderGridContainer" unique_id=768960734]
+layout_mode = 2
+text = "Team"
+
+[node name="PlayerVBoxContainer" type="VBoxContainer" parent="PlayerPanelContainer/HeaderVBoxContainer" unique_id=658639403]
+layout_mode = 2
+
+[node name="PlayerGridContainer" type="GridContainer" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer" unique_id=766033604]
+layout_mode = 2
+columns = 4
+
+[node name="PlayerLabel" type="Label" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=76968104]
+layout_mode = 2
+text = "Player"
+
+[node name="RaceOptionButton" type="OptionButton" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=2026450804]
+layout_mode = 2
+disabled = true
+selected = 0
+item_count = 1
+popup/item_0/text = "Lizardkin"
+popup/item_0/id = 0
+
+[node name="ColorButton" type="Button" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=229392747]
+layout_mode = 2
+disabled = true
+text = "SOON"
+
+[node name="TeamOptionButton" type="OptionButton" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=307475841]
+layout_mode = 2
+disabled = true
+selected = 0
+item_count = 2
+popup/item_0/text = "Team 1"
+popup/item_0/id = 0
+popup/item_1/text = "Team 2"
+popup/item_1/id = 1
+
+[connection signal="pressed" from="StartMarginContainer/StartVBoxContainer/Start_Button" to="." method="_on_start_button_pressed"]
+[connection signal="pressed" from="BackMarginContainer/BackVBoxContainer/Back_Button" to="." method="_on_back_button_pressed"]
+[connection signal="item_selected" from="MapItemList" to="." method="_on_map_item_list_item_selected"]
