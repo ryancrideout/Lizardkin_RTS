@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://b0p2vrekrud1j"]
+
+[ext_resource type="Script" uid="uid://ca5eiahvb5318" path="res://ui/SinglePlayerMenu.gd" id="1_3so2x"]
+
+[node name="SinglePlayerMenu" type="Control" unique_id=1546841703]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 480.0
+offset_bottom = 270.0
+script = ExtResource("1_3so2x")
+
+[node name="MainMarginContainer" type="MarginContainer" parent="." unique_id=812288804]
+layout_mode = 0
+offset_left = 166.0
+offset_top = 42.0
+offset_right = 312.0
+offset_bottom = 213.0
+
+[node name="MainVBoxContainer" type="VBoxContainer" parent="MainMarginContainer" unique_id=1959821262]
+layout_mode = 2
+
+[node name="Campaign_Button" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=70768312]
+layout_mode = 2
+disabled = true
+text = "Campaign"
+
+[node name="Load_Saved_Game_Button" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=1435075442]
+layout_mode = 2
+text = "Load Saved Game"
+
+[node name="Replay_Button" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=207066196]
+layout_mode = 2
+disabled = true
+text = "View Replay"
+
+[node name="Skirmish_Button" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=1606648679]
+layout_mode = 2
+disabled = true
+text = "Skirmish"
+
+[node name="Custom_Scenario_Button" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=1922960091]
+layout_mode = 2
+text = "Custom Scenario"
+
+[node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=2018877156]
+layout_mode = 0
+offset_left = 17.0
+offset_top = 230.0
+offset_right = 98.0
+offset_bottom = 261.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="BackMarginContainer" unique_id=348497635]
+layout_mode = 2
+
+[node name="Back_Button" type="Button" parent="BackMarginContainer/VBoxContainer" unique_id=1368058348]
+layout_mode = 2
+text = "Back"
+
+[connection signal="pressed" from="MainMarginContainer/MainVBoxContainer/Custom_Scenario_Button" to="." method="_on_custom_scenario_button_pressed"]
+[connection signal="pressed" from="BackMarginContainer/VBoxContainer/Back_Button" to="." method="_on_back_button_pressed"]

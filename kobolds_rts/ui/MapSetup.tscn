@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://cvxu10uwtdx80"]
+
+[ext_resource type="Script" uid="uid://ct03u3osqsqeq" path="res://ui/MapSetup.gd" id="1_qkm35"]
+
+[node name="MapSetup" type="Control" unique_id=256927218]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 480.0
+offset_bottom = 270.0
+script = ExtResource("1_qkm35")
+
+[node name="MenuTitle" type="Label" parent="." unique_id=952067]
+layout_mode = 0
+offset_left = 160.0
+offset_top = 20.0
+offset_right = 288.0
+offset_bottom = 43.0
+text = "THIS IS THE TEXT"
+
+[node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=1483112514]
+layout_mode = 0
+offset_left = 17.0
+offset_top = 230.0
+offset_right = 98.0
+offset_bottom = 261.0
+
+[node name="BackVBoxContainer" type="VBoxContainer" parent="BackMarginContainer" unique_id=710804845]
+layout_mode = 2
+
+[node name="Back_Button" type="Button" parent="BackMarginContainer/BackVBoxContainer" unique_id=210505374]
+layout_mode = 2
+text = "Back"
+
+[connection signal="pressed" from="BackMarginContainer/BackVBoxContainer/Back_Button" to="." method="_on_back_button_pressed"]
