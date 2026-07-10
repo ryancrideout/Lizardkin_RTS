@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bu0nuxyjlx8e6"]
+
+[ext_resource type="Shader" uid="uid://dwxmkxkk71dgw" path="res://materials/player_color.gdshader" id="1_rtwmc"]
+
+[resource]
+shader = ExtResource("1_rtwmc")
+shader_parameter/base_color = Color(0.1764706, 0.74509805, 0.74509805, 1)
+shader_parameter/shadow_color = Color(0.11764706, 0.5882353, 0.5882353, 1)

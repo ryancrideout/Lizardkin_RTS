@@ -11,6 +11,13 @@
 [ext_resource type="Material" uid="uid://dcsoyaohnscf1" path="res://materials/player_colors/white.tres" id="9_gmfbl"]
 [ext_resource type="Material" uid="uid://bltuutrjppque" path="res://materials/player_colors/purple.tres" id="10_ifa5v"]
 [ext_resource type="Material" uid="uid://c2m4i1wl84kuk" path="res://materials/player_colors/pink.tres" id="11_0fymh"]
+[ext_resource type="Material" uid="uid://mkf2pk3fsins" path="res://materials/player_colors/brown.tres" id="12_hmgcw"]
+[ext_resource type="Material" uid="uid://y646kik378yu" path="res://materials/player_colors/crimson.tres" id="13_k37ji"]
+[ext_resource type="Material" uid="uid://cejjxsgdkdbtf" path="res://materials/player_colors/gold.tres" id="14_nq5ol"]
+[ext_resource type="Material" uid="uid://d1whr7p7f3fqb" path="res://materials/player_colors/silver.tres" id="15_1pae8"]
+[ext_resource type="Material" uid="uid://c3kiare2mna17" path="res://materials/player_colors/bronze.tres" id="16_kk2j4"]
+[ext_resource type="Material" uid="uid://bu0nuxyjlx8e6" path="res://materials/player_colors/teal.tres" id="17_nq5ol"]
+[ext_resource type="Material" uid="uid://cmafopeikk3ph" path="res://materials/player_colors/lavender.tres" id="18_1pae8"]
 
 [sub_resource type="Resource" id="Resource_yw3rs"]
 script = ExtResource("2_335rv")
@@ -75,6 +82,55 @@ display_name = "pink"
 material = ExtResource("11_0fymh")
 metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
 
+[sub_resource type="Resource" id="Resource_np8ff"]
+script = ExtResource("2_335rv")
+id = "9"
+display_name = "brown"
+material = ExtResource("12_hmgcw")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_rg4uf"]
+script = ExtResource("2_335rv")
+id = "10"
+display_name = "crimson"
+material = ExtResource("13_k37ji")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_erlbs"]
+script = ExtResource("2_335rv")
+id = "11"
+display_name = "gold"
+material = ExtResource("14_nq5ol")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_15gds"]
+script = ExtResource("2_335rv")
+id = "12"
+display_name = "silver"
+material = ExtResource("15_1pae8")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_6yfcc"]
+script = ExtResource("2_335rv")
+id = "13"
+display_name = "bronze"
+material = ExtResource("16_kk2j4")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_kk2j4"]
+script = ExtResource("2_335rv")
+id = "14"
+display_name = "teal"
+material = ExtResource("17_nq5ol")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_7ixfw"]
+script = ExtResource("2_335rv")
+id = "15"
+display_name = "lavender"
+material = ExtResource("18_1pae8")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
 [node name="PlayerColorRegistry" type="Node" unique_id=1627918402]
 script = ExtResource("1_b0ntu")
-options = Array[ExtResource("2_335rv")]([SubResource("Resource_yw3rs"), SubResource("Resource_ibd8n"), SubResource("Resource_v3edt"), SubResource("Resource_6x8f3"), SubResource("Resource_qca7w"), SubResource("Resource_vbjnc"), SubResource("Resource_n7r6v"), SubResource("Resource_swpi6"), SubResource("Resource_hmgcw")])
+options = Array[ExtResource("2_335rv")]([SubResource("Resource_yw3rs"), SubResource("Resource_ibd8n"), SubResource("Resource_v3edt"), SubResource("Resource_6x8f3"), SubResource("Resource_qca7w"), SubResource("Resource_vbjnc"), SubResource("Resource_n7r6v"), SubResource("Resource_swpi6"), SubResource("Resource_hmgcw"), SubResource("Resource_np8ff"), SubResource("Resource_rg4uf"), SubResource("Resource_erlbs"), SubResource("Resource_15gds"), SubResource("Resource_6yfcc"), SubResource("Resource_kk2j4"), SubResource("Resource_7ixfw")])

@@ -5,4 +5,4 @@
 [resource]
 shader = ExtResource("1_pcetn")
 shader_parameter/base_color = Color(0.6784314, 0.84705883, 0.9019608, 1)
-shader_parameter/shadow_color = Color(0.5803922, 0.80784315, 0.8627451, 1)
+shader_parameter/shadow_color = Color(0.50980395, 0.64705884, 0.7058824, 1)
