@@ -43,6 +43,7 @@ func _instantiate_players():
 		var current_player = PlayerScene.instantiate()
 		current_player.player_id = index
 		current_player.team = index
+		current_player.player_color = GameManager.Players[player_id].color
 		# TODO: Setup proper team management.
 		GameManager.Players[player_id].team = index
 		GameManager.Players[player_id].player_id = index

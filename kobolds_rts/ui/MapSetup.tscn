@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cvxu10uwtdx80"]
 
 [ext_resource type="Script" uid="uid://ct03u3osqsqeq" path="res://ui/MapSetup.gd" id="1_qkm35"]
+[ext_resource type="Script" uid="uid://dfhbdal1rp222" path="res://ui/components/ColorPickerDropdown.gd" id="2_4m86p"]
 
 [node name="MapSetup" type="Control" unique_id=256927218]
 layout_mode = 3
@@ -108,10 +109,10 @@ item_count = 1
 popup/item_0/text = "Lizardkin"
 popup/item_0/id = 0
 
-[node name="ColorButton" type="Button" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=229392747]
+[node name="ColorPickerDropdown" type="OptionButton" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=1209609507]
 layout_mode = 2
-disabled = true
-text = "SOON"
+script = ExtResource("2_4m86p")
+metadata/_custom_type_script = "uid://dfhbdal1rp222"
 
 [node name="TeamOptionButton" type="OptionButton" parent="PlayerPanelContainer/HeaderVBoxContainer/PlayerVBoxContainer/PlayerGridContainer" unique_id=307475841]
 layout_mode = 2
