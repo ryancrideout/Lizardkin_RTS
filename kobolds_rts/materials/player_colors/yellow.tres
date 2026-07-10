@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://50mpixmab7a3"]
+
+[ext_resource type="Shader" uid="uid://dwxmkxkk71dgw" path="res://materials/player_color.gdshader" id="1_y82mq"]
+
+[resource]
+shader = ExtResource("1_y82mq")
+shader_parameter/base_color = Color(0.9019608, 0.8235294, 0.23529412, 1)
+shader_parameter/shadow_color = Color(0.78431374, 0.7058824, 0.1764706, 1)

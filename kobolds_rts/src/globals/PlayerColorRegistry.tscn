@@ -4,6 +4,13 @@
 [ext_resource type="Script" uid="uid://cm4i8iskfeyo7" path="res://src/globals/PlayerColorOption.gd" id="2_335rv"]
 [ext_resource type="Material" uid="uid://b4lsvg07g6ibu" path="res://materials/player_colors/orange.tres" id="3_swnhh"]
 [ext_resource type="Material" uid="uid://b1apntfjlf8ir" path="res://materials/player_colors/light_blue.tres" id="4_swnhh"]
+[ext_resource type="Material" uid="uid://c67bf4ogn0pj3" path="res://materials/player_colors/red.tres" id="5_yw3rs"]
+[ext_resource type="Material" uid="uid://bfksu0ldo31sf" path="res://materials/player_colors/blue.tres" id="6_ibd8n"]
+[ext_resource type="Material" uid="uid://50mpixmab7a3" path="res://materials/player_colors/yellow.tres" id="7_v3edt"]
+[ext_resource type="Material" uid="uid://dh404gvk484k5" path="res://materials/player_colors/green.tres" id="8_6x8f3"]
+[ext_resource type="Material" uid="uid://dcsoyaohnscf1" path="res://materials/player_colors/white.tres" id="9_gmfbl"]
+[ext_resource type="Material" uid="uid://bltuutrjppque" path="res://materials/player_colors/purple.tres" id="10_ifa5v"]
+[ext_resource type="Material" uid="uid://c2m4i1wl84kuk" path="res://materials/player_colors/pink.tres" id="11_0fymh"]
 
 [sub_resource type="Resource" id="Resource_yw3rs"]
 script = ExtResource("2_335rv")
@@ -19,6 +26,55 @@ display_name = "light_blue"
 material = ExtResource("4_swnhh")
 metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
 
+[sub_resource type="Resource" id="Resource_v3edt"]
+script = ExtResource("2_335rv")
+id = "2"
+display_name = "red"
+material = ExtResource("5_yw3rs")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_6x8f3"]
+script = ExtResource("2_335rv")
+id = "3"
+display_name = "blue"
+material = ExtResource("6_ibd8n")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_qca7w"]
+script = ExtResource("2_335rv")
+id = "4"
+display_name = "yellow"
+material = ExtResource("7_v3edt")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_vbjnc"]
+script = ExtResource("2_335rv")
+id = "5"
+display_name = "green"
+material = ExtResource("8_6x8f3")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_n7r6v"]
+script = ExtResource("2_335rv")
+id = "6"
+display_name = "white"
+material = ExtResource("9_gmfbl")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_swpi6"]
+script = ExtResource("2_335rv")
+id = "7"
+display_name = "purple"
+material = ExtResource("10_ifa5v")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
+[sub_resource type="Resource" id="Resource_hmgcw"]
+script = ExtResource("2_335rv")
+id = "8"
+display_name = "pink"
+material = ExtResource("11_0fymh")
+metadata/_custom_type_script = "uid://cm4i8iskfeyo7"
+
 [node name="PlayerColorRegistry" type="Node" unique_id=1627918402]
 script = ExtResource("1_b0ntu")
-options = Array[ExtResource("2_335rv")]([SubResource("Resource_yw3rs"), SubResource("Resource_ibd8n")])
+options = Array[ExtResource("2_335rv")]([SubResource("Resource_yw3rs"), SubResource("Resource_ibd8n"), SubResource("Resource_v3edt"), SubResource("Resource_6x8f3"), SubResource("Resource_qca7w"), SubResource("Resource_vbjnc"), SubResource("Resource_n7r6v"), SubResource("Resource_swpi6"), SubResource("Resource_hmgcw")])
