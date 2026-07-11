@@ -2,8 +2,19 @@
 
 [ext_resource type="Script" uid="uid://dmqvb72u0pyaq" path="res://maps/StressTestMap/StressTestMap.gd" id="1_0s5l1"]
 [ext_resource type="PackedScene" uid="uid://c1t0qd8uhtoqu" path="res://maps/StressTestMap/StressTestMapTileMap.tscn" id="2_a4tmd"]
+[ext_resource type="PackedScene" uid="uid://bg1ix00jrlwfo" path="res://tools/UnitSpawner.tscn" id="3_ra3if"]
+[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="4_td5su"]
 
 [node name="Game" type="Node2D" unique_id=402049488 groups=["Game"]]
 script = ExtResource("1_0s5l1")
 
 [node name="StressTestMapTileMap" parent="." unique_id=1413581980 instance=ExtResource("2_a4tmd")]
+
+[node name="UnitSpawner_Player" parent="." unique_id=2085967839 instance=ExtResource("3_ra3if")]
+position = Vector2(400, 400)
+unit_scene = ExtResource("4_td5su")
+
+[node name="UnitSpawner_Enemy" parent="." unique_id=516529582 instance=ExtResource("3_ra3if")]
+position = Vector2(2000, 2000)
+unit_scene = ExtResource("4_td5su")
+player_id_for_units = 1
