@@ -4,7 +4,8 @@
 [ext_resource type="Script" uid="uid://bfsxed7i4b4ic" path="res://resources/MapInfo.gd" id="2_0vsvj"]
 [ext_resource type="Resource" uid="uid://cwherot88qg23" path="res://resources/map_info/SingleplayerTestMap.tres" id="3_t77pg"]
 [ext_resource type="Resource" uid="uid://b73qt367eu7x3" path="res://resources/map_info/MultiplayerTestMap.tres" id="4_ajk5w"]
+[ext_resource type="Resource" uid="uid://bjqhkorjplyon" path="res://resources/map_info/StressTestMap.tres" id="5_t77pg"]
 
 [node name="MapRegistry" type="Node" unique_id=191729420]
 script = ExtResource("1_33s5q")
-maps = Array[ExtResource("2_0vsvj")]([ExtResource("3_t77pg"), ExtResource("4_ajk5w")])
+maps = Array[ExtResource("2_0vsvj")]([ExtResource("3_t77pg"), ExtResource("4_ajk5w"), ExtResource("5_t77pg")])

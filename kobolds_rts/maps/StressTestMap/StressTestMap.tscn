@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://dr7o6u6rb18yf"]
+
+[ext_resource type="Script" uid="uid://dmqvb72u0pyaq" path="res://maps/StressTestMap/StressTestMap.gd" id="1_0s5l1"]
+[ext_resource type="PackedScene" uid="uid://c1t0qd8uhtoqu" path="res://maps/StressTestMap/StressTestMapTileMap.tscn" id="2_a4tmd"]
+
+[node name="Game" type="Node2D" unique_id=402049488 groups=["Game"]]
+script = ExtResource("1_0s5l1")
+
+[node name="StressTestMapTileMap" parent="." unique_id=1413581980 instance=ExtResource("2_a4tmd")]
