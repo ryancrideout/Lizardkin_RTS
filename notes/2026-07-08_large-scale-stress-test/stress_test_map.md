@@ -2,7 +2,7 @@
 
 **Status:** In progress — first implementation attempt crashed on load; root cause found, fix identified below (see "Update 2026-07-11: First Implementation Attempt" for the full writeup).
 **Phase:** Phase 5, direct follow-on to `notes/2026-07-08_main-menu-adjustments/`, per developer request 2026-07-08.
-**Relates to:** `scaling_architecture_notes.md` (sibling doc — what to watch for once this map exists), `notes/2026-07-08_main-menu-adjustments/main_menu_and_single_player_menu.md` (this map registers into that doc's `MapRegistry`), `notes/2026-07-03/refactor_camera.md` and `resolution_and_display_settings.md` (this map is the first real test of that work at scale), `notes/completed/2026-05-08/known bugs` re: `SaveLoadManager`'s position-keyed unit identity
+**Relates to:** `scaling_architecture_notes.md` (sibling doc — what to watch for once this map exists), `notes/2026-07-08_main-menu-adjustments/main_menu_and_single_player_menu.md` (this map registers into that doc's `MapRegistry`), `notes/2026-07-03_resolution/refactor_camera.md` and `resolution_and_display_settings.md` (this map is the first real test of that work at scale), `notes/completed/2026-05-08/known bugs` re: `SaveLoadManager`'s position-keyed unit identity
 
 ---
 
@@ -123,7 +123,7 @@ Safe to call any time after `Game`/`BaseMap`'s `_ready()` has run, because `play
 
 ### 2. The map itself: `maps/StressTestMap/`
 
-Follow the exact same structure as `SingleplayerTestMap`: a `Game` root (`extends BaseMap`) with a `TileMap` child. Keep terrain simple — an open field large enough to comfortably hold two 200-unit grids with room to maneuver between them, plus a handful of `StaticBody2D` rocks/obstacles for collision (not navmesh) testing, per decision 4 above. Size it generously — one of this map's explicit jobs is giving the camera/resolution work in `notes/2026-07-03/` something actually large to be tested against, and giving a future minimap something worth looking at.
+Follow the exact same structure as `SingleplayerTestMap`: a `Game` root (`extends BaseMap`) with a `TileMap` child. Keep terrain simple — an open field large enough to comfortably hold two 200-unit grids with room to maneuver between them, plus a handful of `StaticBody2D` rocks/obstacles for collision (not navmesh) testing, per decision 4 above. Size it generously — one of this map's explicit jobs is giving the camera/resolution work in `notes/2026-07-03_resolution/` something actually large to be tested against, and giving a future minimap something worth looking at.
 
 ### 3. Register it in the `MapRegistry`
 
@@ -141,7 +141,7 @@ This is what makes goal #1 (picking between two real Custom Scenarios) actually 
 
 ## How This Map Serves Its Other Three Goals
 
-- **Resolution/camera testing (goal 2):** just having a map several times larger than `SingleplayerTestMap` is the test — play it at different window resolutions/zoom levels from `notes/2026-07-03/`'s work. Seeing past the map edge when fully zoomed out on a big map is expected (same behavior as Age of Empires II's camera), not a bug to chase.
+- **Resolution/camera testing (goal 2):** just having a map several times larger than `SingleplayerTestMap` is the test — play it at different window resolutions/zoom levels from `notes/2026-07-03_resolution/`'s work. Seeing past the map edge when fully zoomed out on a big map is expected (same behavior as Age of Empires II's camera), not a bug to chase.
 - **Minimap groundwork (goal 3):** nothing to build now — a map this size is simply a much more honest test subject for a future minimap than the small existing test map would be, since a minimap's value is proportional to how much of the world you can't see at once.
 - **Large-scale stress test (goal 4):** this is what `scaling_architecture_notes.md` is for — once this map exists and runs, that doc tells you what to look at and in what order.
 
