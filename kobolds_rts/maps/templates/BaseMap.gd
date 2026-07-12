@@ -18,7 +18,7 @@ func _ready():
 	# Start going though all of the child nodes that exist on the map.
 	for child in get_children():
 		if is_instance_of(child, Unit):
-			_set_unit_owner(child)
+			set_unit_owner(child)
 			_set_unit_selection(child)
 			
 		if child.is_in_group("TileMap"):
@@ -62,7 +62,7 @@ func _instantiate_players():
 func instantiate_units():
 	for child in get_children():
 		if is_instance_of(child, Unit):
-			_set_unit_owner(child)
+			set_unit_owner(child)
 			_set_unit_selection(child)
 
 func _instantiate_data_from_load():
@@ -93,10 +93,11 @@ func _initialize_player_cameras():
 	for player_id in player_map:
 		player_map[player_id].camera.set_camera_parameters()
 
-func _set_unit_owner(unit: Unit):
+func set_unit_owner(unit: Unit):
 	if player_map.has(unit.player_id):
 		var player = player_map[unit.player_id]
 		unit.set_unit_owner(player)
+		unit.add_valid_commander(unit.player_id)
 
 func _set_unit_selection(unit: Unit):
 	# There should be no way to be selected and not have an active commander.

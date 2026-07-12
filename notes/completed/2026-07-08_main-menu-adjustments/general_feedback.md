@@ -14,7 +14,7 @@ General entry point for this batch of notes, dated 2026-07-08. This comes direct
 | `player_color_system.md` | The real fix for the color regression: a parameterized player-color shader (replacing the one-`.gdshader`-per-color approach) plus a reusable `ColorPickerDropdown` UI component (actual color swatches, not text) shared by the Skirmish/Custom Scenario setup screen and `MultiplayerSetup.tscn`, driven by an expanded 9-color palette. Supersedes the disabled Color stub from `main_menu_and_single_player_menu.md`. |
 | `multiplayer_lobby.md` | **Deliberately narrow scope, per developer request (2026-07-08).** Only wires the `player_color_system.md` color picker into the existing 4-button `MultiplayerSetup.tscn` screen. Host name, IP field, a real waiting-for-players screen, team assignment, map selection, and RPC authority hardening (`notes/notes_multiplayer.md` Issues 1, 4, 5) are all explicitly deferred to a future full lobby overhaul, not built now. |
 
-Camera/zoom/resolution work ("make the camera + zoom in work at all levels, maybe figure out screen resolutions") is **not** part of this batch — it's already fully designed in `notes/2026-07-03/refactor_camera.md` and `notes/2026-07-03/resolution_and_display_settings.md`. If that work hasn't shipped yet, it can proceed independently of everything in this folder.
+Camera/zoom/resolution work ("make the camera + zoom in work at all levels, maybe figure out screen resolutions") is **not** part of this batch — it's already fully designed in `notes/2026-07-03_resolution/refactor_camera.md` and `notes/2026-07-03_resolution/resolution_and_display_settings.md`. If that work hasn't shipped yet, it can proceed independently of everything in this folder.
 
 ## The headline finding
 

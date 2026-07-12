@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapInfo" format=3 uid="uid://bjqhkorjplyon"]
+
+[ext_resource type="Script" uid="uid://bfsxed7i4b4ic" path="res://resources/MapInfo.gd" id="1_0m42j"]
+[ext_resource type="Texture2D" uid="uid://bjtg5akvb2j5u" path="res://assets/Lizardkin_Icon.png" id="2_36ac6"]
+
+[resource]
+script = ExtResource("1_0m42j")
+display_name = "Stress Test Map"
+scene_path = "res://maps/StressTestMap/StressTestMap.tscn"
+thumbnail = ExtResource("2_36ac6")
+metadata/_custom_type_script = "uid://bfsxed7i4b4ic"

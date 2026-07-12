@@ -104,6 +104,10 @@ func set_unit_owner(player_node):
 	unit_owner = player_node
 	_apply_color_from_owner()
 
+func add_valid_commander(player_id_int: int) -> void:
+	if player_id_int not in valid_commanders:
+		valid_commanders.append(player_id_int)
+
 func select():
 	selected = true
 	$Selected.visible = true
