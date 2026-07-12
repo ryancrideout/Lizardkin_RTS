@@ -34,17 +34,7 @@ func _ready() -> void:
 		_spawn_units(false)
 	else:
 		_update_preview()
-		
-	#if Engine.is_editor_hint():
-		#_clear_preview_children()
-	#for i in unit_count:
-		#var unit = unit_scene.instantiate()
-		#@warning_ignore("integer_division")
-		#unit.position = position + Vector2(i % columns, i / columns) * spacing
-		#unit.player_id = player_id_for_units
-		#get_parent().add_child.call_deferred(unit)
-		#get_parent().register_spawned_unit.call_deferred(unit)
-		
+
 func _update_preview() -> void:
 	_clear_preview_children()
 	if unit_scene:
