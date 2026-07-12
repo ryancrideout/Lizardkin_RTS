@@ -39,6 +39,7 @@ func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
 		score_hud.set_should_be_visible(true)
+		camera.make_current()
 	else:
 		score_hud.set_should_be_visible(false)
 
@@ -76,7 +77,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.pressed:
 				# Deselect everything before we issue a new move order.
 				if pending_command_type != Command.Type.NONE:
-					var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
+					var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 					# Reset pending command type for future commands
@@ -90,7 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 		if is_selecting:
 			if event is InputEventMouseMotion:
-				var scaled_selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
+				var scaled_selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 				select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
 
 		# Handle Shift Logic here. When we first press shift, collect commands.
@@ -138,14 +139,14 @@ func get_movement_group():
 func _start_box_selection(event):
 	is_selecting = true
 	# Starting point of the rectangle selection
-	selection_start = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
+	selection_start = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 
 # This might make more sense under the SelectDraw class
 # For multiplayer, we need to do the box selection cordinates and pass them along.
 func _finalize_box_selection(event):
 	is_selecting = false
 	# Ending point of the rectangle selection
-	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
+	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 	
 	# Resolve locally on the authority only - the rectangle itself never needs to be
@@ -218,7 +219,7 @@ func _read_shift_command(event):
 	elif event is InputEventMouseButton:
 		# If we're working with shift commands, we draw lines from the units to where the commands
 		# are going. TODO: Put this in a separate function at some point.
-		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
+		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 		if previous_mouse_location == null:
 			for unit in selected:
 				#
@@ -278,7 +279,7 @@ func _read_and_queue_command(event):
 				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 	elif event is InputEventMouseButton:
-		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.position)
+		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				# If the pending command is NONE, then no action is needed.

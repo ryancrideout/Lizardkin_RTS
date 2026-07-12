@@ -41,6 +41,10 @@ func _update_preview() -> void:
 		_spawn_units(true)
 
 func _spawn_units(is_preview: bool) -> void:
+	# Guard: Ensure the scene is ready, inside the tree, and has a parent
+	if not is_inside_tree() or not get_parent():
+		return
+	
 	if not unit_scene:
 		return
 	
@@ -57,7 +61,6 @@ func _spawn_units(is_preview: bool) -> void:
 			unit.set_process(false)
 			unit.set_physics_process(false)
 			
-		#add_child(unit)
 		get_parent().add_child.call_deferred(unit)
 		get_parent().set_unit_owner.call_deferred(unit)
 
