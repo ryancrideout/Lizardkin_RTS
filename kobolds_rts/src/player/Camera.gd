@@ -11,14 +11,12 @@ var threshold = 5
 var mouse_step = 5
 var keyboard_step = 10
 var viewport_size
-# @onready var viewport_size = get_viewport().size
 
 var panning = false
 var is_paused = false
 
 const MOST_ZOOMED_OUT = Vector2(0.2,0.2)
 const MOST_ZOOMED_IN = Vector2(6,6)
-# const ZOOM_INTERPOLATION_SPEED: float = 10.0 # Higher = faster snap, Lower = smoother glide
 const ZOOM_SPEED = 1
 var zoom_in = false
 var zoom_out = false
@@ -28,11 +26,6 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 
 func set_camera_parameters():
-	#_set_width(viewport_size[0] / zoom[0])
-	#_set_height(viewport_size[1] / zoom[1])
-	#var right_limit = GameManager.map_width / zoom[0]
-	#var bottom_limit = GameManager.map_height / zoom[1]
-	#_set_limits(0, 0, right_limit, bottom_limit)
 	_recalculate_view_limits()
 	_set_camera_midpoint()
 	if get_parent().starting_camera_position != null:
@@ -44,32 +37,13 @@ func _physics_process(_delta: float) -> void:
 		_handle_mouse_movement()
 				
 		if Input.is_action_just_released("mouse_wheel_down") and zoom > MOST_ZOOMED_OUT:
-			zoom_in = true
-			zoom_out = false
+			zoom = (zoom - Vector2(0.1, 0.1)).clamp(MOST_ZOOMED_OUT, MOST_ZOOMED_IN)
+			_recalculate_view_limits()
 
 		if Input.is_action_just_released("mouse_wheel_up") and zoom < MOST_ZOOMED_IN:
-			zoom_out = true
-
-		if zoom_in == true :
-			zoom = lerp(zoom, zoom - Vector2(0.1,0.1), ZOOM_SPEED)
-			zoom_in = false
+			zoom = (zoom + Vector2(0.1, 0.1)).clamp(MOST_ZOOMED_OUT, MOST_ZOOMED_IN)
 			_recalculate_view_limits()
-			#_set_width(viewport_size[0] / zoom[0])
-			#_set_height(viewport_size[1] / zoom[1])
-			#var zoom_right_limit = GameManager.map_width / zoom[0]
-			#var zoom_bottom_limit = GameManager.map_height / zoom[1]
-			#_set_limits(0, 0, zoom_right_limit, zoom_bottom_limit)
 
-		if zoom_out == true :
-			zoom = lerp(zoom, zoom + Vector2(0.1,0.1), ZOOM_SPEED)
-			zoom_out = false
-			_recalculate_view_limits()
-			#_set_width(viewport_size[0] / zoom[0])
-			#_set_height(viewport_size[1] / zoom[1])
-			#var zoom_right_limit = GameManager.map_width / zoom[0]
-			#var zoom_bottom_limit = GameManager.map_height / zoom[1]
-			#_set_limits(0, 0, zoom_right_limit, zoom_bottom_limit)
-			
 		# Reset the camera position if it ever goes out of bounds.
 		_fix_out_of_bounds_camera()
 
@@ -146,9 +120,7 @@ func _set_camera_midpoint():
 func _recalculate_view_limits() -> void:
 	_set_width(viewport_size[0] / zoom[0])
 	_set_height(viewport_size[1] / zoom[1])
-	var right_limit = GameManager.map_width / zoom[0]
-	var bottom_limit = GameManager.map_height / zoom[1]
-	_set_limits(0, 0, right_limit, bottom_limit)
+	_set_limits(0, 0, GameManager.map_width, GameManager.map_height)
 
 # This sets the camera limits
 func _set_limits(new_limit_left: int, new_limit_top: int, new_limit_right: int, new_limit_bottom: int):
