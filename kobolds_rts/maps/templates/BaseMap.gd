@@ -97,6 +97,7 @@ func set_unit_owner(unit: Unit):
 	if player_map.has(unit.player_id):
 		var player = player_map[unit.player_id]
 		unit.set_unit_owner(player)
+		unit.add_valid_commander(unit.player_id)
 
 func _set_unit_selection(unit: Unit):
 	# There should be no way to be selected and not have an active commander.
