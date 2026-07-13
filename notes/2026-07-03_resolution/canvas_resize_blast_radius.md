@@ -1,6 +1,6 @@
 # Blast Radius: Increasing the Base Design Canvas (Option B)
 
-**Status:** Not started — audit doc, written before committing to Option B in `notes_ui_scaling_and_command_card.md`.
+**Status:** Not started — audit doc, written before committing to Option B in `notes_ui_scaling_and_command_card.md`. **Note:** this doc illustrates its "scaling shortcut" math throughout using `640×360` (a ×1.3333 example) as a hypothetical target. The canvas size actually committed to and applied (2026-07-13, see `2026-07-11_command-card-ui/command_card_layout.md`) is `960×540` — a cleaner ×2 multiple of `480×270`. The methodology below is unaffected (a uniform multiple is a uniform multiple), just substitute ×2 for ×1.3333 when actually doing the fixes for the four still-outstanding UI files (`TitleScreen.tscn`, `MultiplayerSetup.tscn`, `PauseMenu.tscn`, `OptionsScreen.tscn`). The `ScoreHUD` section below is superseded by `combo_score_relocation.md` regardless of ratio — don't apply it.
 **Phase:** Do this audit's fixes as one contained pass if you commit to Option B. Not on the roadmap.
 **Relates to:** `refactor_camera.md`, `notes_ui_scaling_and_command_card.md`, `resolution_and_display_settings.md`
 
