@@ -4,10 +4,22 @@ const options_save_location = "user://Options.json"
 
 # Default values.
 var scroll_rate = 1.0
+var window_size: Vector2i = Vector2i(1920, 1080)
+var display_mode: int = Window.MODE_FULLSCREEN
+
+# Preset resolutions recommendation
+const RESOLUTION_PRESETS = [
+	Vector2i(1280, 720),
+	Vector2i(1600, 900),
+	Vector2i(1920, 1080),
+	Vector2i(2560, 1440)
+]
 
 func save_options():
 	var options_to_save: Dictionary = {
 		"scroll_rate": scroll_rate,
+		"window_size": window_size,
+		"display_mode": display_mode
 	}
 	# If we make any changes to the options, then we save them.
 	var file =  FileAccess.open(options_save_location, FileAccess.WRITE)
@@ -22,4 +34,21 @@ func load_options():
 		var data = file.get_var()
 		file.close()
 
-		scroll_rate = data.scroll_rate
+		scroll_rate = data.get("scroll_rate", 1.0)
+		window_size = data.get("window_size", Vector2i(1920, 1080))
+		display_mode = data.get("display_mode", Window.MODE_EXCLUSIVE_FULLSCREEN)
+		
+	apply_display_settings()
+
+func apply_display_settings() -> void:
+	var root_window = get_window()
+	
+	# Order matters: If switching to windowed, clear fullscreen modes first 
+	# so the platform doesn't ignore the size assignment.
+	if display_mode == Window.MODE_WINDOWED:
+		root_window.mode = Window.MODE_WINDOWED
+		root_window.size = window_size
+		root_window.move_to_center()
+	else:
+		# Apply fullscreen nodes directly
+		root_window.mode = display_mode as Window.Mode
