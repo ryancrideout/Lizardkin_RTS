@@ -79,7 +79,7 @@ The new `CommandCardUI` needs the identical gate — a remote player's command c
 ### 1. The combined canvas resize
 
 - `project.godot`: `window/size/viewport_width=960`, `window/size/viewport_height=540` — **already applied** (confirmed in the current project file). What's still outstanding is everything downstream of that setting, below.
-- Apply `canvas_resize_blast_radius.md`'s full fix list for the *other* four UI files it audited (`TitleScreen.tscn`, `MultiplayerSetup.tscn`, `PauseMenu.tscn`, `OptionsScreen.tscn`) using the ×2 scaling-shortcut math (simpler than that doc's original ×1.3333 illustration, since the committed ratio is a clean double) — those are unaffected by this doc and don't need anything different.
+- Apply `canvas_resize_blast_radius.md`'s full fix list for the *other* four UI files it audited (`TitleScreen.tscn`, `MultiplayerSetup.tscn`, `PauseMenu.tscn`, `OptionsScreen.tscn`) — that doc now has the literal final offset values computed for each (updated 2026-07-16, since the ×2 committed here made the math concrete), so this is copy-paste work, not math to redo. Still not applied as of 2026-07-16 — confirmed by reading all four scene files, still at their original 480×270-era offsets. Those files are unaffected by anything in *this* doc and don't need anything different from what that doc already specifies.
 - **Do not** apply that audit's specific `ScoreHUD.tscn`/`ScoreHUD.gd` fix (a mechanical ×2 rescale of the old top-left/top-right resting positions in place). Per `combo_score_relocation.md`'s 2026-07-13 update, `ScoreHUD`'s elements are being repositioned within the *top* of the screen (Combo moves from top-right to top-left, joining Score) — a real reposition, not a rescale-in-place. Don't do both.
 
 ### 2. `Camera.gd`'s usable-height adjustment
@@ -136,7 +136,7 @@ Same pattern as Background's `ScoreHUD` example — gate `CommandCardUI`'s visib
 
 ## Implementation Steps
 
-1. Finish `2026-07-03_resolution/refactor_camera.md`'s `make_current()` fix and manual test pass first — this doc's camera changes build on top of a known-good baseline, not a camera with an unresolved multiplayer bug.
+1. ~~Finish `2026-07-03_resolution/refactor_camera.md`'s `make_current()` fix~~ — **the code fix is confirmed in place** as of 2026-07-16 (`Player.gd:42`, gated on multiplayer authority, plus the related `get_screen_center_position()` coordinate fix at all seven call sites). What's still open is the **manual test pass**: a 2-client LAN session confirming it actually works hasn't been run yet as far as a code review can tell. Do that before building on top of this baseline — the code being in place isn't the same as it being verified.
 2. Decide the final combined canvas shape (world size + reserved strip height) per Core Decision 3.
 3. Update `project.godot`, then work through `canvas_resize_blast_radius.md`'s fix list for the four unrelated UI files.
 4. Add the reserved-strip height subtraction to `Camera.gd`'s `set_camera_parameters()`/bounds math.

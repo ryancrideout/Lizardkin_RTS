@@ -34,7 +34,7 @@ General entry point for this batch, dated 2026-07-11. Off-roadmap, and a direct 
 
 ## Recommended order of work
 
-1. Finish `2026-07-03_resolution/refactor_camera.md`'s `make_current()` fix and manual test pass first — this batch's camera changes build on top of a known-good baseline.
+1. ~~Finish `2026-07-03_resolution/refactor_camera.md`'s `make_current()` fix~~ — code fix confirmed in place 2026-07-16 (`Player.gd:42` plus the related coordinate-drift fix). The manual 2-client LAN test verifying it actually works is the one piece still open — do that before building this batch's camera changes on top of it.
 2. Commit to the combined canvas resize (`command_card_layout.md`, Core Decision 3) and apply `canvas_resize_blast_radius.md`'s fixes to the four unrelated UI files while you're already touching canvas size.
 3. Build the empty three-zone `CommandCardUI` panel shell.
 4. Build `minimap_groundwork.md`'s minimap widget into the left zone.

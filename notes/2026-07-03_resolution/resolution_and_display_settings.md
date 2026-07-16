@@ -1,6 +1,6 @@
 # Feature: Player-Configurable Resolution and Display Mode
 
-**Status:** Not started — design/implementation guide.
+**Status:** In progress (branch `screen_resolution_adjustments`). Steps 1–3 done: `project.godot` has a window override, `OptionsManager.gd` has `window_size`/`display_mode`/`RESOLUTION_PRESETS` and a working `apply_display_settings()`. Step 6 turned out to already be satisfied a different way — see the note at the top of the updated Step 5 section below. **Steps 4–5 are the current gap** and are rewritten below against the actual current state of `OptionsScreen.tscn`/`.gd` (confirmed by reading both files on 2026-07-16): the two `OptionButton` nodes exist and are already signal-connected in the `.tscn`, but their handlers in `.gd` are still stubs (`print(index); pass`) with no items populated and no link back to `OptionsManager`.
 **Phase:** Not on the existing roadmap; slot in wherever makes sense, but do `refactor_camera.md`'s `make_current()` fix first (see that doc for why).
 **Relates to:** `refactor_camera.md`, `notes_multiplayer.md`, `notes_ui_scaling_and_command_card.md`
 
@@ -90,18 +90,101 @@ Order matters a little: if you're switching *out* of fullscreen, set `mode = Win
 
 ### 4. UI: extend `OptionsScreen.tscn` / `OptionsScreen.gd`
 
-`OptionsScreen.tscn` currently has a `ScrollRateSlider` and a `DoneButton`. Add:
+**Current state (confirmed 2026-07-16):** this step is mostly done already. `OptionsScreen.tscn` now has `ScreenResolutionOptionButton` and `DisplayModeOptionButton` nodes, both already signal-connected in the scene file:
 
-- A resolution dropdown (`OptionButton` in Godot), populated with your chosen presets, e.g. "1280x720", "1600x900", "1920x1080", "2560x1440". Store the actual `Vector2i` for each entry (via `OptionButton.set_item_metadata()` or a parallel array) so you're not parsing display strings back into numbers.
-- A display-mode control — either a second `OptionButton` ("Windowed" / "Fullscreen" / "Borderless Windowed") or, if you want to keep it simpler for a first pass, a single `CheckButton` for "Fullscreen" and treat unchecked as windowed.
-- Wire both controls' change signals (`item_selected` for `OptionButton`, `toggled` for `CheckButton`) to update `OptionsManager`'s in-memory values and immediately call `apply_display_settings()`, mirroring how `_on_ScrollRateSlider_drag_ended` currently updates `OptionsManager.scroll_rate` directly. Applying immediately (rather than only on "Done") lets the player see the effect right away and adjust if they don't like it — standard UX for display settings, and avoids needing a separate "Apply"/"Revert" flow.
-- On `_ready()`, alongside the existing `scroll_rate_slider.value = OptionsManager.scroll_rate` line, set the new controls' initial state to reflect the currently-loaded `OptionsManager` values, so reopening the options screen shows the actual current settings rather than resetting to a default every time.
+```
+[connection signal="item_selected" from="ScreenResolutionOptionButton" to="." method="_on_screen_resolution_option_button_item_selected"]
+[connection signal="item_selected" from="DisplayModeOptionButton" to="." method="_on_display_mode_option_button_item_selected"]
+```
 
-### 5. Persistence and load-time application
+Two things are worth fixing in the `.tscn` itself before moving on, both artifacts of the nodes having been added by hand at small placeholder sizes:
 
-- `OptionsManager.save_options()` needs the new fields added to the `options_to_save` dictionary.
-- `OptionsManager.load_options()` needs to read them back (with sane fallbacks for save files written *before* this feature existed — see the migration note below).
-- `TitleScreen.gd`'s `_ready()` currently only calls `OptionsManager.load_options()`. It needs to also call `OptionsManager.apply_display_settings()` immediately after, so a saved display preference takes effect at game launch rather than only the next time the player visits the options screen.
+- **The `OptionButton` widths are too narrow to show their own labels.** `ScreenResolutionOptionButton` and `DisplayModeOptionButton` are both currently only 32px wide (`offset_right - offset_left`), nowhere near enough to display text like `1920x1080` or `Exclusive Fullscreen`. Widen both to something like 160–200px, or set `size_flags_horizontal` to a mode that lets them grow (`OptionButton` also auto-sizes to its longest item's text once populated, but not below whatever `offset_right` fixes it to).
+- **All of the scene's control positions (`ScrollRateSlider`, both new `OptionButton`s, `DoneButton`, and the `ColorRect` background at `480x270`) are still laid out for the old 480×270 canvas**, not the 960×540 canvas this project moved to on 2026-07-13 (see [[resolution_and_camera_feature]]). None of this is new breakage from this feature — it's pre-existing drift now surfacing because you're actively looking at this scene — but on a 960×540 canvas the whole options panel, including its background, will now appear as a small block in the corner instead of filling/centering properly. Worth deciding now whether to fix it as part of this same PR (quick — just re-anchor/resize) or file it as a follow-up, since it'll be visually obvious the moment you playtest step 7 below.
+
+No further scene changes are needed beyond that — do **not** add per-item `OptionButton` entries in the `.tscn` editor itself (e.g. by hand-adding "1280x720" as a static item). Populate both dropdowns from code in `_ready()` instead (Step 5), driven by `OptionsManager.RESOLUTION_PRESETS`. That keeps the preset list defined in exactly one place and means adding a new resolution preset later is a one-line change in `OptionsManager.gd`, not a scene edit.
+
+### 5. Extend `OptionsScreen.gd`
+
+This is the actual remaining gap on the branch. Right now the two handlers are stubs:
+
+```gdscript
+func _on_screen_resolution_option_button_item_selected(index: int) -> void:
+	print(index)
+	pass # Replace with function body.
+
+func _on_display_mode_option_button_item_selected(index: int) -> void:
+	print(index)
+	pass # Replace with function body.
+```
+
+and nothing populates either `OptionButton`'s items, so right now both dropdowns are empty in-game. Three things need to happen: populate items, initialize the current selection from `OptionsManager`, and make selecting an item actually update `OptionsManager` and apply it.
+
+**5a. Cache the new nodes and define the display-mode option list**, alongside the existing `scroll_rate_slider` `@onready`:
+
+```gdscript
+@onready var scroll_rate_slider = $ScrollRateSlider
+@onready var screen_resolution_option_button = $ScreenResolutionOptionButton
+@onready var display_mode_option_button = $DisplayModeOptionButton
+
+# Display-mode choices shown in the dropdown. OptionsManager.RESOLUTION_PRESETS
+# already exists for the resolution dropdown — there's no equivalent list for
+# display modes yet, so it's defined here since it's UI-label data, not saved state.
+const DISPLAY_MODE_OPTIONS = [
+	{"label": "Windowed", "mode": Window.MODE_WINDOWED},
+	{"label": "Fullscreen", "mode": Window.MODE_FULLSCREEN},
+	{"label": "Exclusive Fullscreen", "mode": Window.MODE_EXCLUSIVE_FULLSCREEN},
+]
+```
+
+**5b. Populate both dropdowns and select the current value in `_ready()`**, next to the existing `scroll_rate_slider.value = OptionsManager.scroll_rate` line:
+
+```gdscript
+func _ready():
+	scroll_rate_slider.value = OptionsManager.scroll_rate
+	_populate_resolution_options()
+	_populate_display_mode_options()
+
+func _populate_resolution_options() -> void:
+	screen_resolution_option_button.clear()
+	for i in OptionsManager.RESOLUTION_PRESETS.size():
+		var preset: Vector2i = OptionsManager.RESOLUTION_PRESETS[i]
+		screen_resolution_option_button.add_item("%dx%d" % [preset.x, preset.y])
+		screen_resolution_option_button.set_item_metadata(i, preset)
+		if preset == OptionsManager.window_size:
+			screen_resolution_option_button.select(i)
+
+func _populate_display_mode_options() -> void:
+	display_mode_option_button.clear()
+	for i in DISPLAY_MODE_OPTIONS.size():
+		var entry: Dictionary = DISPLAY_MODE_OPTIONS[i]
+		display_mode_option_button.add_item(entry.label)
+		display_mode_option_button.set_item_metadata(i, entry.mode)
+		if entry.mode == OptionsManager.display_mode:
+			display_mode_option_button.select(i)
+```
+
+Storing the real `Vector2i`/mode-int as item metadata (rather than parsing the display string back apart) is the same approach the doc originally called for in Step 4 — it just belongs in code now that the nodes already exist in the scene.
+
+One edge case this handles for free: if `OptionsManager.window_size` or `.display_mode` was loaded from an `Options.json` written before this feature (see the migration note below) and somehow doesn't match any preset, `select()` is simply never called and the `OptionButton` falls back to showing its first item (index 0) unselected-but-displayed — it won't crash, but the dropdown also won't accurately reflect a genuinely custom/legacy value. That's an acceptable gap for a presets-only first pass; just don't be surprised if a stale save shows preset 0 in the dropdown even though the *applied* resolution (from `apply_display_settings()`, which uses the real stored value, not the dropdown) is something else. If that mismatch bothers you, the fix is adding an explicit "Custom" catch-all item, but that's a nice-to-have, not required for Definition of Done.
+
+**5c. Wire the two signal handlers to update `OptionsManager` and apply immediately**, replacing the `print(index); pass` stubs:
+
+```gdscript
+func _on_screen_resolution_option_button_item_selected(index: int) -> void:
+	OptionsManager.window_size = screen_resolution_option_button.get_item_metadata(index)
+	OptionsManager.apply_display_settings()
+
+func _on_display_mode_option_button_item_selected(index: int) -> void:
+	OptionsManager.display_mode = display_mode_option_button.get_item_metadata(index)
+	OptionsManager.apply_display_settings()
+```
+
+This mirrors how `_on_ScrollRateSlider_drag_ended` already updates `OptionsManager.scroll_rate` directly — same pattern, just also calling `apply_display_settings()` since (unlike scroll rate) this setting has a visible effect that should show up immediately rather than waiting for `Done`.
+
+Note the resolution dropdown's effect is conditional on `apply_display_settings()`'s existing branch logic (in `OptionsManager.gd`, already implemented): picking a new resolution only actually resizes the window if `display_mode == Window.MODE_WINDOWED` at the time. If the player is currently in fullscreen and changes the resolution dropdown, `window_size` is updated and saved correctly, but nothing visibly happens until they also switch to windowed — that's expected given how the doc scoped this (see Step 3), just worth knowing so you don't think the dropdown is broken when testing.
+
+**5d. Persistence — already done, verify only.** `OptionsManager.save_options()`/`load_options()` already include `window_size` and `display_mode` with `.get(key, default)` fallbacks (confirmed in the current `OptionsManager.gd`), and `load_options()` already calls `apply_display_settings()` itself at the end. That means the original Step 6 below (having `TitleScreen.gd` call `apply_display_settings()` separately after `load_options()`) is now redundant — `TitleScreen.gd`'s existing single `OptionsManager.load_options()` call is sufficient. Leave `TitleScreen.gd` as-is; don't add a second call, it'd just be a harmless no-op re-application. One thing actually worth double-checking here: `load_options()`'s fallback for `display_mode` (`Window.MODE_EXCLUSIVE_FULLSCREEN`) doesn't match the class-level default (`Window.MODE_FULLSCREEN` on `display_mode` at the top of the file) — decide if that inconsistency is intentional (e.g. deliberately more conservative for a *first-ever* launch with no save file at all, vs. a save file that exists but predates this field) or just drift, and make them match if it's the latter.
 
 ### Migration note: existing `Options.json` files on your own dev machine
 
@@ -117,12 +200,12 @@ Short version, expanded fully in `notes_multiplayer.md`: **this feature is entir
 
 ## Implementation Steps
 
-1. Decide on and set a sensible default window size in `project.godot` (`window/size/window_width_override` / `window_height_override`).
-2. Decide on `window/stretch/scale_mode` — try `"fractional"` (default) vs `"integer"` at a few window sizes and pick by eye.
-3. Extend `OptionsManager.gd`: add `window_size` and `display_mode` fields, update `save_options()`/`load_options()` with the has-key guards described above, add `apply_display_settings()`.
-4. Extend `OptionsScreen.tscn`: add a resolution `OptionButton` and a fullscreen/display-mode control.
-5. Extend `OptionsScreen.gd`: initialize the new controls from `OptionsManager` in `_ready()`, wire their signals to update `OptionsManager` and call `apply_display_settings()` immediately.
-6. Update `TitleScreen.gd`'s `_ready()` to call `OptionsManager.apply_display_settings()` right after `load_options()`.
+1. ✅ Decide on and set a sensible default window size in `project.godot` (`window/size/window_width_override` / `window_height_override`). Done.
+2. ✅ Decide on `window/stretch/scale_mode` — try `"fractional"` (default) vs `"integer"` at a few window sizes and pick by eye. Done (confirm which was chosen if picking this back up later — not re-verified in this pass).
+3. ✅ Extend `OptionsManager.gd`: add `window_size` and `display_mode` fields, update `save_options()`/`load_options()` with the has-key guards described above, add `apply_display_settings()`. Done.
+4. ⏳ Extend `OptionsScreen.tscn`: nodes exist and are signal-connected already — remaining work is just widening the two `OptionButton`s so their labels fit, and deciding whether to fix the stale 480×270 layout coordinates now or as a follow-up. See the expanded Step 4 above.
+5. ⏳ Extend `OptionsScreen.gd`: **this is the actual remaining gap.** Cache the two new node refs, populate both dropdowns from `OptionsManager.RESOLUTION_PRESETS`/`DISPLAY_MODE_OPTIONS` and select the current value in `_ready()`, and replace the `print(index); pass` stubs with real handlers that update `OptionsManager` and call `apply_display_settings()`. Full code in the expanded Step 5 above.
+6. ✅ ~~Update `TitleScreen.gd`'s `_ready()` to call `OptionsManager.apply_display_settings()` right after `load_options()`~~ — turned out unnecessary; `load_options()` already calls `apply_display_settings()` internally. Leave `TitleScreen.gd` unchanged.
 7. Manually test the full matrix: each preset resolution, windowed and fullscreen, from both the title screen's options and the in-game pause menu's options (note `PauseMenu._on_options_pressed()` also opens `OptionsScreen.tscn` — same screen, same code path, so this should "just work," but verify it, especially since that entry point also resets camera zoom/position as a side effect unrelated to this feature — see `refactor_camera.md`'s notes on `PauseMenu.gd:32-33`).
 8. Confirm a saved resolution/fullscreen preference persists across a full game restart (quit via `_on_exit_game_pressed()`, which already calls `OptionsManager.save_options()` — confirm the new fields are included in that save).
 9. Run the multiplayer manual test plan from `refactor_camera.md` again, this time with two clients running *different* chosen resolutions, to visually confirm both players see the same amount of world (option 1's whole point) and that command issuing / box selection accuracy isn't affected by either player's window size.
