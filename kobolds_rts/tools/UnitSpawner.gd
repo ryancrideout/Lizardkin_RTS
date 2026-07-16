@@ -60,9 +60,11 @@ func _spawn_units(is_preview: bool) -> void:
 		if is_preview:
 			unit.set_process(false)
 			unit.set_physics_process(false)
-			
-		get_parent().add_child.call_deferred(unit)
-		get_parent().set_unit_owner.call_deferred(unit)
+		
+		# Safety checks so the editor doesn't complain at me.
+		if get_parent().has_method("add_child") and get_parent().has_method("set_unit_owner"):
+			get_parent().add_child.call_deferred(unit)
+			get_parent().set_unit_owner.call_deferred(unit)
 
 func _clear_preview_children():
 	for child in get_children():

@@ -36,3 +36,13 @@ func _on_DoneButton_pressed() -> void:
 	
 	# Hide this scene
 	present_scene.queue_free()
+
+
+func _on_screen_resolution_option_button_item_selected(index: int) -> void:
+	print(index)
+	pass # Replace with function body.
+
+
+func _on_display_mode_option_button_item_selected(index: int) -> void:
+	print(index)
+	pass # Replace with function body.
