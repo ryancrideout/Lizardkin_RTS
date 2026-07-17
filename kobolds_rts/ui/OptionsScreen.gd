@@ -1,12 +1,26 @@
 extends Control
 
 @onready var scroll_rate_slider = $ScrollRateSlider
+@onready var screen_resolution_option_button = $ScreenResolutionOptionButton
+@onready var display_mode_option_button = $DisplayModeOptionButton
+
+# Display-mode choices shown in the dropdown. OptionsManager.RESOLUTION_PRESETS
+# already exists for the resolution dropdown — there's no equivalent list for
+# display modes yet, so it's defined here since it's UI-label data, not saved state.
+const DISPLAY_MODE_OPTIONS = [
+	{"label": "Windowed", "mode": Window.MODE_WINDOWED},
+	{"label": "Fullscreen", "mode": Window.MODE_FULLSCREEN},
+	{"label": "Exclusive Fullscreen", "mode": Window.MODE_EXCLUSIVE_FULLSCREEN},
+]
+
 var previous_scene
 var pause_menu
 
 func _ready():
 	# Make sure that the option values are up to date.
 	scroll_rate_slider.value = OptionsManager.scroll_rate
+	_populate_resolution_options()
+	_populate_display_mode_options()
 
 func set_previous_scene(old_scene):
 	previous_scene = old_scene
@@ -37,12 +51,28 @@ func _on_DoneButton_pressed() -> void:
 	# Hide this scene
 	present_scene.queue_free()
 
+func _populate_resolution_options() -> void:
+	screen_resolution_option_button.clear()
+	for i in OptionsManager.RESOLUTION_PRESETS.size():
+		var preset: Vector2i = OptionsManager.RESOLUTION_PRESETS[i]
+		screen_resolution_option_button.add_item("%dx%d" % [preset.x, preset.y])
+		screen_resolution_option_button.set_item_metadata(i, preset)
+		if preset == OptionsManager.window_size:
+			screen_resolution_option_button.select(i)
+
+func _populate_display_mode_options() -> void:
+	display_mode_option_button.clear()
+	for i in DISPLAY_MODE_OPTIONS.size():
+		var entry: Dictionary = DISPLAY_MODE_OPTIONS[i]
+		display_mode_option_button.add_item(entry.label)
+		display_mode_option_button.set_item_metadata(i, entry.mode)
+		if entry.mode == OptionsManager.display_mode:
+			display_mode_option_button.select(i)
 
 func _on_screen_resolution_option_button_item_selected(index: int) -> void:
-	print(index)
-	pass # Replace with function body.
-
+	OptionsManager.window_size = screen_resolution_option_button.get_item_metadata(index)
+	OptionsManager.apply_display_settings()
 
 func _on_display_mode_option_button_item_selected(index: int) -> void:
-	print(index)
-	pass # Replace with function body.
+	OptionsManager.display_mode = display_mode_option_button.get_item_metadata(index)
+	OptionsManager.apply_display_settings()

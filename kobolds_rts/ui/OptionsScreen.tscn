@@ -50,7 +50,7 @@ text = "Screen Resolution"
 layout_mode = 0
 offset_left = 30.0
 offset_top = 72.0
-offset_right = 62.0
+offset_right = 230.0
 offset_bottom = 92.0
 
 [node name="DisplayModeLabel" type="Label" parent="." unique_id=1877471160]
@@ -65,7 +65,7 @@ text = "Display Mode"
 layout_mode = 0
 offset_left = 30.0
 offset_top = 120.0
-offset_right = 62.0
+offset_right = 230.0
 offset_bottom = 140.0
 
 [node name="DoneButton" type="Button" parent="." unique_id=559950514]

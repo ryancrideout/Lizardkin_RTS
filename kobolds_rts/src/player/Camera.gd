@@ -21,6 +21,7 @@ const ZOOM_SPEED = 1
 var zoom_in = false
 var zoom_out = false
 
+
 func _ready() -> void:
 	viewport_size = get_viewport().size
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
@@ -131,6 +132,7 @@ func _set_limits(new_limit_left: int, new_limit_top: int, new_limit_right: int, 
 
 func _on_viewport_size_changed():
 	viewport_size = get_viewport().size
+	_recalculate_view_limits()
 	_fix_out_of_bounds_camera()
 
 # TODO:
