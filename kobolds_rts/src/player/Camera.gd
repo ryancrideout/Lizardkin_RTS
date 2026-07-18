@@ -21,8 +21,9 @@ const ZOOM_SPEED = 1
 var zoom_in = false
 var zoom_out = false
 
+
 func _ready() -> void:
-	viewport_size = get_viewport().size
+	viewport_size = get_window().content_scale_size
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 
 func set_camera_parameters():
@@ -98,15 +99,19 @@ func _fix_out_of_bounds_camera():
 	if width == null or height == null:
 		return
 	
-	# A check for, whenever the camera goes out of bounds, put it back in bounds.
-	if position.x > (limit_right - width / 2.0):
-		position.x = (limit_right - width / 2.0)
-	if position.x < (limit_left + width / 2.0):
-		position.x = (limit_left + width / 2.0)
-	if position.y < (limit_top + height / 2.0):
-		position.y = (limit_top + height / 2.0)
-	if position.y > (limit_bottom - height / 2.0):
-		position.y = (limit_bottom - height / 2.0)
+	var min_x = limit_left + width / 2.0
+	var max_x = limit_right - width / 2.0
+	if min_x > max_x:
+		position.x = (limit_left + limit_right) / 2.0
+	else:
+		position.x = clamp(position.x, min_x, max_x)
+		
+	var min_y = limit_top + height / 2.0
+	var max_y = limit_bottom - height / 2.0
+	if min_y > max_y:
+		position.y = (limit_top + limit_bottom) / 2.0
+	else:
+		position.y = clamp(position.y, min_y, max_y)
 
 func _set_width(new_width: int):
 	width = new_width
@@ -130,7 +135,8 @@ func _set_limits(new_limit_left: int, new_limit_top: int, new_limit_right: int, 
 	limit_bottom = new_limit_bottom
 
 func _on_viewport_size_changed():
-	viewport_size = get_viewport().size
+	viewport_size = get_window().content_scale_size
+	_recalculate_view_limits()
 	_fix_out_of_bounds_camera()
 
 # TODO:

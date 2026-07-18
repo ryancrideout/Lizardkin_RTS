@@ -10,9 +10,14 @@
 
 1. **Three-zone horizontal bar, mirroring StarCraft exactly:** minimap (left) → selection/unit info panel (middle) → command card (right), anchored to the bottom of the screen.
 2. **This commits to "Option B"** from `notes_ui_scaling_and_command_card.md` — permanent, reserved canvas space, not an overlay on top of the existing world view. That doc left this undecided on purpose; a command card with a real minimap, portraits, and a button grid needs dedicated space that isn't fighting the world view for visibility, which is exactly the case that doc said would eventually tip the decision toward Option B.
-3. **There are two independently-motivated reasons to resize the canvas already in flight — do them together, once.** `canvas_resize_blast_radius.md` already audits growing the base canvas (e.g. 480×270 → 640×360) purely to show more units on screen without more zoom-out. This doc's need for a reserved command-card strip is a *second*, separate reason to touch the same setting. Resizing twice means redoing UI math twice (and redoing `combo_score_relocation.md`'s slide-animation numbers twice). Pick one final target shape that satisfies both:
-   - World-view portion: adopt the blast-radius audit's `640×360` recommendation (a clean 1.3333× multiple of the original 480×270, so its "scaling shortcut" math applies to the other four UI files it audited).
-   - Plus a reserved strip below that for this panel — e.g. `640×460` total project canvas (360px world + 100px command-card strip), with the exact strip height driven by whatever the minimap/portrait/button-grid layout actually needs once you mock it up (100px is a starting guess, not a committed number — see "What to Build" below).
+3. **There are two independently-motivated reasons to resize the canvas already in flight — do them together, once.** `canvas_resize_blast_radius.md` already audits growing the base canvas purely to show more units on screen without more zoom-out. This doc's need for a reserved command-card strip is a *second*, separate reason to touch the same setting. Resizing twice means redoing UI math twice (and redoing `combo_score_relocation.md`'s slide-animation numbers twice).
+
+   **Decided and committed 2026-07-13: `960×540` total canvas.** This is already live in `project.godot` (`window/size/viewport_width=960`, `window/size/viewport_height=540`). It's a clean `2×` multiple of the original `480×270` in both axes — an even cleaner ratio than the `1.3333×` originally sketched here, so `canvas_resize_blast_radius.md`'s "scaling shortcut" for the other four UI files simplifies to **new value = old value × 2**. The final split, per the StarCraft-style bottom bar mocked up alongside this decision:
+   - **World-view portion: `960×414`** (960 wide, 540 − 126 tall).
+   - **Reserved command-card strip: `960×126`**, anchored to the bottom.
+   - Strip's internal three-zone widths (sum to 960): **Minimap `126×126`** (left) → **Selection panel `514×126`** (middle) → **Command card `320×126`** (right).
+
+   This also finalizes something left open above: the strip height is **not** a first-draft guess anymore (960×540's 126px remainder), and it isn't a coincidence — 126 doubles as a clean minimap width/height too, so the minimap panel is exactly square with no leftover margin to eyeball.
 4. **The camera needs a real, small change here — this is not a zero-cost decision.** `refactor_camera.md`'s own Option B section already flagged this precisely: *"the portion of the canvas actually available to the camera would need to become 'canvas height minus the reserved command-card strip,' not the full canvas height... it's just changing what `set_camera_parameters()` treats as the visible game area."* Budget for this as a small, explicit change to `Camera.gd`'s height/bounds calculation — not "the camera doesn't care about UI," which is only true for the plain window-resize case `resolution_and_display_settings.md` covers, not this one.
 5. **V1 command card content is intentionally small, because there's no ability/build/train backend yet.** A repo-wide check turned up no ability, training, or build-queue system anywhere — units currently only receive Move/Attack-Move/Patrol/Hold/Stop via direct keyboard input in `Player.gd`. So v1 scope is a static button grid that mirrors those five existing commands, not a StarCraft-style per-unit ability grid. A real ability/build system is a separate, future feature — don't scope-creep it into this doc.
 
@@ -73,24 +78,26 @@ The new `CommandCardUI` needs the identical gate — a remote player's command c
 
 ### 1. The combined canvas resize
 
-- `project.godot`: set `window/size/viewport_width=640`, `window/size/viewport_height=460` (360px world + 100px reserved strip — treat the 100 as a first draft, adjust once you've mocked up the actual panel contents).
-- Apply `canvas_resize_blast_radius.md`'s full fix list for the *other* four UI files it audited (`TitleScreen.tscn`, `MultiplayerSetup.tscn`, `PauseMenu.tscn`, `OptionsScreen.tscn`) using its ×1.3333 scaling-shortcut math — those are unaffected by this doc and don't need anything different.
-- **Do not** apply that audit's specific `ScoreHUD.tscn`/`ScoreHUD.gd` fix (rescaling the old top-left/top-right resting positions by ×1.3333). Those elements are moving to a brand new location as part of `combo_score_relocation.md`, not staying in their old corners at a bigger size — the mechanical rescale doesn't apply here. Don't do both.
+- `project.godot`: `window/size/viewport_width=960`, `window/size/viewport_height=540` — **already applied** (confirmed in the current project file). What's still outstanding is everything downstream of that setting, below.
+- Apply `canvas_resize_blast_radius.md`'s full fix list for the *other* four UI files it audited (`TitleScreen.tscn`, `MultiplayerSetup.tscn`, `PauseMenu.tscn`, `OptionsScreen.tscn`) — that doc now has the literal final offset values computed for each (updated 2026-07-16, since the ×2 committed here made the math concrete), so this is copy-paste work, not math to redo. Still not applied as of 2026-07-16 — confirmed by reading all four scene files, still at their original 480×270-era offsets. Those files are unaffected by anything in *this* doc and don't need anything different from what that doc already specifies.
+- **Do not** apply that audit's specific `ScoreHUD.tscn`/`ScoreHUD.gd` fix (a mechanical ×2 rescale of the old top-left/top-right resting positions in place). Per `combo_score_relocation.md`'s 2026-07-13 update, `ScoreHUD`'s elements are being repositioned within the *top* of the screen (Combo moves from top-right to top-left, joining Score) — a real reposition, not a rescale-in-place. Don't do both.
 
 ### 2. `Camera.gd`'s usable-height adjustment
 
-Per Core Decision 4 above: `set_camera_parameters()` (and the rest of `Camera.gd`'s height/bounds math) needs to treat the camera's usable viewport height as `viewport_size.y` minus the reserved strip height (100px in the example above), not the full `viewport_size.y`. Do this alongside — not instead of — the resize-signal handling `refactor_camera.md` already recommends adding, since both touch the same recalculation path.
+Per Core Decision 4 above: `set_camera_parameters()` (and the rest of `Camera.gd`'s height/bounds math) needs to treat the camera's usable viewport height as `viewport_size.y` minus the reserved strip height — **126px**, not the full `viewport_size.y` (960×540, giving a `960×414` usable world-view area). This fix is genuinely not done yet, not just undocumented — confirmed by reading the current code.
+
+**Updated 2026-07-17 — read `viewport_size`'s source carefully before subtracting from it, a real bug was just found and fixed here.** This doc previously cited `Camera.gd:25` as `viewport_size = get_viewport().size`; that line number and that exact call are both stale now. `Camera.gd`'s `_ready()`/`_on_viewport_size_changed()` now read `viewport_size = get_window().content_scale_size` instead, following a fix confirmed working 2026-07-17 (full writeup in `2026-07-03_resolution/camera_pan_regression_and_options_ux.md`). The distinction matters directly for *this* feature, not just as trivia: `get_viewport().size` turned out to silently track the real OS window size rather than the fixed design resolution — invisible the whole time canvas size and window size happened to always match, but a real, confirmed bug (broken panning, offset box selection) the instant a player picked a different window size via `resolution_and_display_settings.md`'s feature. Had the 126px strip subtraction been implemented against the old, buggy value, "usable height" would have silently ballooned or shrunk any time a player changed their window size or went fullscreen — a second, command-card-specific symptom of the same root bug, avoided only because the fix landed first. **Build this subtraction on top of `content_scale_size` (already fixed), not on `get_viewport().size`** — if you ever see `get_viewport().size` reappear in `Camera.gd`, that's a regression, not a style choice. Do this alongside — not instead of — the resize-signal handling `refactor_camera.md` already recommends adding, since both touch the same recalculation path.
 
 ### 3. `CommandCardUI.tscn` — the panel shell
 
-A `Control`, anchored to the bottom of the canvas (`anchor_top = 1.0`, `anchor_bottom = 1.0`, fixed pixel height matching the reserved strip — per `notes_ui_scaling_and_command_card.md`'s guidance to use real anchors here, not raw offsets like `ScoreHUD.tscn` originally did). Inside it, a single `HBoxContainer` splitting into three children:
+A `Control`, anchored to the bottom of the canvas (`anchor_top = 1.0`, `anchor_bottom = 1.0`, fixed pixel height matching the reserved strip — per `notes_ui_scaling_and_command_card.md`'s guidance to use real anchors here, not raw offsets like `ScoreHUD.tscn` originally did). Inside it, a single `HBoxContainer` splitting into three children, with the widths committed per Core Decision 3:
 
 ```
-CommandCardUI (Control, bottom-anchored, full width, fixed reserved height)
+CommandCardUI (Control, bottom-anchored, 960 wide, 126 tall)
 └── HBoxContainer
-    ├── MinimapPanel   (fixed width, roughly square — see minimap_groundwork.md)
-    ├── SelectionPanel (fills remaining middle space)
-    └── CommandCard    (fixed width, right-aligned)
+    ├── MinimapPanel   (126 x 126 — exactly square, see minimap_groundwork.md)
+    ├── SelectionPanel (514 x 126 — fills remaining middle space)
+    └── CommandCard    (320 x 126 — fixed width, right-aligned)
 ```
 
 Instanced as a new sibling under `Player.tscn`'s `CanvasLayer`, alongside `PauseMenu` and `ScoreHUD` (see Background above).
@@ -131,7 +138,7 @@ Same pattern as Background's `ScoreHUD` example — gate `CommandCardUI`'s visib
 
 ## Implementation Steps
 
-1. Finish `2026-07-03_resolution/refactor_camera.md`'s `make_current()` fix and manual test pass first — this doc's camera changes build on top of a known-good baseline, not a camera with an unresolved multiplayer bug.
+1. ~~Finish `2026-07-03_resolution/refactor_camera.md`'s `make_current()` fix~~ — **the code fix is confirmed in place** as of 2026-07-16 (`Player.gd:42`, gated on multiplayer authority, plus the related `get_screen_center_position()` coordinate fix at all seven call sites). What's still open is the **manual test pass**: a 2-client LAN session confirming it actually works hasn't been run yet as far as a code review can tell. Do that before building on top of this baseline — the code being in place isn't the same as it being verified.
 2. Decide the final combined canvas shape (world size + reserved strip height) per Core Decision 3.
 3. Update `project.godot`, then work through `canvas_resize_blast_radius.md`'s fix list for the four unrelated UI files.
 4. Add the reserved-strip height subtraction to `Camera.gd`'s `set_camera_parameters()`/bounds math.

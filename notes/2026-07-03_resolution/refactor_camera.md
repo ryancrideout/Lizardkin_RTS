@@ -1,6 +1,6 @@
 # Refactor: Camera (Resolution-Readiness + Multiplayer Correctness Audit)
 
-**Status:** Not started — design/analysis doc.
+**Status:** Almost entirely implemented — confirmed by reading the current `Camera.gd`/`Player.gd` on `screen_resolution_adjustments` (2026-07-16). `make_current()` is in `Player.gd`, all four coordinate-conversion call sites use `get_screen_center_position()`, the zoom constants are renamed (`MOST_ZOOMED_OUT`/`MOST_ZOOMED_IN`), the flag-based zoom_in/zoom_out/lerp mechanism from the original audit no longer exists (replaced with direct clamped zoom on wheel release — cleaner than what this doc asked for), and the duplicated bounds recalculation is unified into `_recalculate_view_limits()`. **One real gap remains**, found while verifying: see the callout right after "The Bug: No Explicit 'Which Camera Is Mine' Logic" section below — `_on_viewport_size_changed()` doesn't fully do what this doc's own Step 6 asked for. The two manual-test checklist items (2-client LAN verification, smoothing-disabled diagnostic) can't be confirmed from reading code — those are still yours to actually run.
 **Phase:** Do before or alongside `resolution_and_display_settings.md`. This doc is the prerequisite; the resolution work assumes the fixes below are in place.
 **Relates to:** `resolution_and_display_settings.md`, `notes_multiplayer.md`, `notes_ui_scaling_and_command_card.md`
 
@@ -147,18 +147,41 @@ In `Camera.gd`, replace the `@onready var viewport_size = get_viewport().size` l
 
 With `window/stretch/mode="viewport"`, this signal should never actually fire from a plain window resize (that's the whole point of that stretch mode) — but it's cheap insurance if you ever add a "UI scale" or "internal render resolution" option later, or if you change the stretch mode itself for any reason. Without it, that future change would silently reintroduce stale-bounds bugs that would be confusing to debug months from now, because the camera would *mostly* work and only misbehave at the edges of the map.
 
+### Confirmed gap in the current implementation (2026-07-16)
+
+The resize-signal connection described above **is wired up, but incompletely.** Reading the current `Camera.gd`:
+
+```gdscript
+func _on_viewport_size_changed():
+	viewport_size = get_viewport().size
+	_fix_out_of_bounds_camera()
+```
+
+This updates `viewport_size` and re-clamps the camera's *position*, but never calls `_recalculate_view_limits()` (the method this same refactor correctly extracted to de-duplicate the zoom-handler bounds math — see Implementation Step 5 below, which **is** done). Since `width`/`height` are derived from `viewport_size[0] / zoom[0]` and `viewport_size[1] / zoom[1]` inside `_recalculate_view_limits()`, skipping that call means `width`/`height` — and therefore every keyboard/edge-scroll clamp that reads them (`_handle_keyboard_movement()`, `_handle_mouse_movement()`, `_fix_out_of_bounds_camera()` itself) — silently keep using stale values computed against the *old* `viewport_size` after a resize.
+
+**Fix:** call `_recalculate_view_limits()` before `_fix_out_of_bounds_camera()` in `_on_viewport_size_changed()`:
+
+```gdscript
+func _on_viewport_size_changed():
+	viewport_size = get_viewport().size
+	_recalculate_view_limits()
+	_fix_out_of_bounds_camera()
+```
+
+**Practical severity right now: low, but worth closing anyway.** Under `window/stretch/mode="viewport"`, `get_viewport().size` reports the fixed design canvas (currently `960×540`), which doesn't change from OS window resizing or fullscreen toggling — so in the game's current architecture, this signal likely never actually fires during normal play, and the stale-`width`/`height` bug never surfaces. This is exactly the "cheap insurance" scenario the original doc described, not a live bug today. It would matter the moment anything changes the design canvas at runtime (there's no such feature planned currently) — until then, this is a one-line gap worth closing while the file is fresh in mind, not an urgent fix.
+
 ---
 
 ## Implementation Steps
 
-1. **Add the `make_current()` fix to `Player.gd` `_ready()`**, as described above. This is the highest-priority item — it's a correctness fix independent of everything else in this doc.
-2. **Run the manual test plan** (single-player + 2-client LAN, before and after the fix) to confirm the bug was real and the fix resolves it.
-3. **Confirm the smoothing/coordinate-drift bug**, per the section above: temporarily disable `position_smoothing_enabled` on the `Camera2D` and check whether box-selection/command-issuing misalignment (especially right after zooming) goes away.
-4. **Replace `camera.position` with `camera.get_screen_center_position()`** in all four `Player.gd` coordinate-conversion call sites (`_start_box_selection`, `_finalize_box_selection`, `_read_shift_command`, `_read_and_queue_command`), then re-enable smoothing and confirm the misalignment stays fixed with smoothing back on.
-5. **Extract the duplicated zoom-bounds recalculation** in `Camera.gd` into a single `_recalculate_bounds()` method, called from both `zoom_in` and `zoom_out` blocks.
-6. **Add the `get_viewport().size_changed` connection** in `_ready()`, wired to call `_recalculate_bounds()` followed by `_fix_out_of_bounds_camera()`.
-7. **(Optional, cleanup only)** Rename `ZOOM_MAX`/`ZOOM_MIN`/`zoom_in`/`zoom_out` to describe effect rather than raw numeric direction, per the naming note above. Low priority — purely a readability improvement, no functional change.
-8. **Do not start `resolution_and_display_settings.md` implementation steps until steps 1–4 above are confirmed working.** The resolution feature's own manual test plan explicitly re-tests multiplayer camera behavior, and you want a known-good baseline before adding a new variable.
+1. ✅ **Add the `make_current()` fix to `Player.gd` `_ready()`** — done, confirmed at `Player.gd:42`, correctly gated on multiplayer authority.
+2. ⏳ **Run the manual test plan** (single-player + 2-client LAN, before and after the fix) — can't be confirmed from reading code. If this hasn't actually been run with two connected clients yet, it's still the one thing standing between "the fix is in" and "the fix is verified."
+3. ⏳ **Confirm the smoothing/coordinate-drift bug's mechanism** via the temporarily-disabled-smoothing diagnostic — same caveat, this is a runtime observation, not something code-reading can confirm either way.
+4. ✅ **Replace `camera.position` with `camera.get_screen_center_position()`** in all four `Player.gd` coordinate-conversion call sites — done, confirmed at all four (plus three more call sites that also got the fix: 7 total occurrences of `get_screen_center_position()` in the current file, zero remaining uses of raw `camera.position` for coordinate math).
+5. ✅ **Extract the duplicated zoom-bounds recalculation** into a single method — done, as `_recalculate_view_limits()`, called from `set_camera_parameters()` and both zoom-in/zoom-out branches in `_physics_process()`.
+6. ⚠️ **Add the `get_viewport().size_changed` connection** — done, but incompletely: it re-clamps position without first recalculating `width`/`height` via `_recalculate_view_limits()`. See the confirmed-gap callout above for the one-line fix.
+7. ✅ **(Optional, cleanup only) Rename the zoom constants** — done: `MOST_ZOOMED_OUT`/`MOST_ZOOMED_IN`. The `zoom_in`/`zoom_out` flag variables this note also flagged as confusingly-named no longer exist at all — the whole one-shot-flag/lerp mechanism was replaced with a direct clamped zoom on wheel release, which is a cleaner fix than the rename this step originally asked for.
+8. **Do not start (or continue) `resolution_and_display_settings.md` implementation until steps 2–3 above are actually run**, not just code-complete. The code fixes for both bugs are in, but neither bug's *fix* has a confirmed test pass behind it yet per a from-code review — worth actually doing steps 2–3 before trusting multiplayer camera behavior while other work (the resolution feature, the command-card UI) builds on top of it.
 
 ---
 
@@ -178,12 +201,12 @@ With `window/stretch/mode="viewport"`, this signal should never actually fire fr
 
 ## Definition of Done
 
-- [ ] `Player.gd` explicitly calls `camera.make_current()` gated on multiplayer authority, in `_ready()`
-- [ ] Manual test confirms (pre-fix) whether the "every client sees Player 0's camera" bug is real
-- [ ] Manual test confirms (post-fix) each client's camera responds only to that client's own input in a 2+ client LAN session
-- [ ] Diagnostic test (smoothing temporarily disabled) confirms the command/selection coordinate-drift bug's mechanism
-- [ ] All four `Player.gd` coordinate-conversion call sites use `camera.get_screen_center_position()` instead of `camera.position`
-- [ ] Re-confirmed with smoothing re-enabled: box selection and command issuing land accurately immediately after zooming
-- [ ] Zoom-bounds recalculation logic is de-duplicated into a single method shared by `zoom_in`/`zoom_out`
-- [ ] `Camera.gd` connects to `get_viewport().size_changed` and recalculates bounds + re-clamps position on that signal
-- [ ] (Optional) Zoom constants and flags renamed for clarity
+- [x] `Player.gd` explicitly calls `camera.make_current()` gated on multiplayer authority, in `_ready()` — confirmed 2026-07-16
+- [ ] Manual test confirms (pre-fix) whether the "every client sees Player 0's camera" bug is real — moot now that the fix already shipped; if you never ran this, there's no way to retroactively confirm the bug existed, only that it's guarded against now
+- [ ] Manual test confirms (post-fix) each client's camera responds only to that client's own input in a 2+ client LAN session — **not yet confirmed from code; this is the one open item that actually matters**
+- [ ] Diagnostic test (smoothing temporarily disabled) confirms the command/selection coordinate-drift bug's mechanism — same caveat, unconfirmed from code
+- [x] All four `Player.gd` coordinate-conversion call sites use `camera.get_screen_center_position()` instead of `camera.position` — confirmed done (7 call sites total, not just the original 4)
+- [ ] Re-confirmed with smoothing re-enabled: box selection and command issuing land accurately immediately after zooming — playtest-only, unconfirmed
+- [x] Zoom-bounds recalculation logic is de-duplicated into a single method shared by zoom-in/zoom-out — confirmed as `_recalculate_view_limits()`
+- [~] `Camera.gd` connects to `get_viewport().size_changed` and recalculates bounds + re-clamps position on that signal — **partially done**: connects and re-clamps, but doesn't recalculate bounds first (see confirmed-gap callout above)
+- [x] (Optional) Zoom constants and flags renamed for clarity — confirmed done, and the flag mechanism itself was replaced outright

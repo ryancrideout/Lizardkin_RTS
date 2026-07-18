@@ -2,6 +2,8 @@
 
 General entry point for this batch of notes, dated 2026-07-03. This wasn't on the existing roadmap — it came out of a request to add player-configurable resolution, which turned into a camera correctness audit once it became clear the two are entangled.
 
+**Update 2026-07-16, on branch `screen_resolution_adjustments`:** most of "Recommended order of work" below is now done, not just planned — confirmed by reading the current code, not just git history. `refactor_camera.md`'s fixes are almost entirely implemented (one small gap remains, noted in that doc). The base canvas has grown twice since this doc was written — first to `960×540` on 2026-07-13 (a clean ×2 of the original `480×270`, decided partly for this doc's own reasons and partly to reserve space for a future command-card UI — see `2026-07-11_command-card-ui/`). `resolution_and_display_settings.md`'s feature is mid-implementation: `project.godot` and `OptionsManager.gd` are done, `OptionsScreen.tscn`/`.gd` wiring is the current in-progress piece. If you're orienting yourself in this folder now, treat the per-doc Status lines as the source of truth over this overview's original framing below — each doc has been individually re-verified against current code.
+
 ---
 
 ## What's in this folder

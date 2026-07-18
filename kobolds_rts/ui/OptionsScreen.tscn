@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://vjai2ldgdm1p"]
+[gd_scene format=3 uid="uid://vjai2ldgdm1p"]
 
 [ext_resource type="Script" uid="uid://bjji1bri4bx6u" path="res://ui/OptionsScreen.gd" id="1_j63dr"]
 
-[node name="OptionsScreen" type="Control"]
+[node name="OptionsScreen" type="Control" unique_id=2066813115]
 process_mode = 3
 top_level = true
 z_index = 21
@@ -15,7 +15,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_j63dr")
 
-[node name="ScrollRateLabel" type="Label" parent="."]
+[node name="ScrollRateLabel" type="Label" parent="." unique_id=672574462]
 z_index = 21
 z_as_relative = false
 layout_mode = 0
@@ -25,7 +25,7 @@ offset_right = 122.0
 offset_bottom = 31.0
 text = "Scroll Rate"
 
-[node name="ScrollRateSlider" type="HSlider" parent="."]
+[node name="ScrollRateSlider" type="HSlider" parent="." unique_id=1656382759]
 z_index = 21
 z_as_relative = false
 layout_mode = 0
@@ -38,7 +38,37 @@ max_value = 4.0
 step = 0.25
 value = 1.0
 
-[node name="DoneButton" type="Button" parent="."]
+[node name="ScreenResolutionLabel" type="Label" parent="." unique_id=384231996]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 50.0
+offset_right = 179.0
+offset_bottom = 73.0
+text = "Screen Resolution"
+
+[node name="ScreenResolutionOptionButton" type="OptionButton" parent="." unique_id=2053309784]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 72.0
+offset_right = 230.0
+offset_bottom = 92.0
+
+[node name="DisplayModeLabel" type="Label" parent="." unique_id=1877471160]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 98.0
+offset_right = 145.0
+offset_bottom = 121.0
+text = "Display Mode"
+
+[node name="DisplayModeOptionButton" type="OptionButton" parent="." unique_id=399981156]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 120.0
+offset_right = 230.0
+offset_bottom = 140.0
+
+[node name="DoneButton" type="Button" parent="." unique_id=559950514]
 z_index = 21
 z_as_relative = false
 layout_mode = 0
@@ -48,7 +78,7 @@ offset_right = 459.0
 offset_bottom = 251.0
 text = "Done"
 
-[node name="ColorRect" type="ColorRect" parent="."]
+[node name="ColorRect" type="ColorRect" parent="." unique_id=697548009]
 z_index = 20
 z_as_relative = false
 layout_mode = 0
@@ -58,4 +88,6 @@ mouse_filter = 2
 color = Color(0.412239, 0.217002, 0.34875, 1)
 
 [connection signal="drag_ended" from="ScrollRateSlider" to="." method="_on_ScrollRateSlider_drag_ended"]
+[connection signal="item_selected" from="ScreenResolutionOptionButton" to="." method="_on_screen_resolution_option_button_item_selected"]
+[connection signal="item_selected" from="DisplayModeOptionButton" to="." method="_on_display_mode_option_button_item_selected"]
 [connection signal="pressed" from="DoneButton" to="." method="_on_DoneButton_pressed"]

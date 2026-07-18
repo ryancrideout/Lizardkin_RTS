@@ -38,6 +38,8 @@ This is fully written up in `refactor_camera.md`, repeated here because it's spe
 
 **Fix:** `refactor_camera.md` recommends adding an explicit `camera.make_current()` call in `Player._ready()`, gated on `$MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id()` — the exact same authority check already used one function away for `score_hud.set_should_be_visible()`. Do this fix, and confirm it with the manual 2-client test in that doc, **before** running the multiplayer verification steps in `resolution_and_display_settings.md`.
 
+**Update 2026-07-16:** the code fix is confirmed in place — `Player.gd:42` calls `camera.make_current()` under exactly that authority gate. What's still outstanding is the verification half: the manual 2-client LAN test itself isn't something a code read can confirm one way or the other. Treat this row's "Yes" answer below as "the guard is in code," not "verified live," until that test has actually been run.
+
 ---
 
 ## Test plan for this batch of work
@@ -61,4 +63,4 @@ Run in this order:
 | Different players at different resolutions is fair | Yes, under option 1 (fixed design resolution) | Everyone sees the same amount of world; only pixel density differs |
 | Different players at different resolutions is fair | Not necessarily, under option 2 (variable design resolution) | Larger windows would show more map — a real competitive variable, flagged and not recommended |
 | Any `@rpc` method needs changes for this work | No | Confirmed no touch points in `Player.gd`, `MultiplayerSynchronizer`, or `SceneReplicationConfig` |
-| Camera "current" ownership is already correct today | Needs verification — likely not | No explicit `make_current()`/`current` designation exists anywhere in the project; fix and test before relying on any other multiplayer camera behavior |
+| Camera "current" ownership is already correct today | Fixed in code (2026-07-16), live-verification still open | `Player.gd:42` now calls `camera.make_current()` under the multiplayer-authority gate. The 2-client LAN test confirming it actually works hasn't been run yet as far as a code review can tell — do that before trusting any other multiplayer camera behavior. |
