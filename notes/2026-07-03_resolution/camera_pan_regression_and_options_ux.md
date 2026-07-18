@@ -1,6 +1,6 @@
 # Bug: Camera Pan Range Collapsed on `SingleplayerTestMap` (+ Options UX Follow-up)
 
-**Status:** Root cause confirmed, not yet fixed. Found via live playtesting on `screen_resolution_adjustments` (2026-07-17), after implementing `resolution_and_display_settings.md`'s `OptionsScreen` wiring.
+**Status:** Root cause corrected 2026-07-17 after live diagnostic logging disproved the original theory below. **The map-size framing this doc originally led with was wrong — do not resize `SingleplayerTestMap`.** The actual root cause and fix are in the "Actual Root Cause" section, inserted after the (retained, now-superseded) original analysis. Jump there directly if you're re-reading this.
 **Phase:** Blocking — this needs to be fixed before `resolution_and_display_settings.md`'s own manual test plan (windowed/fullscreen combinations, pause-menu round trip) or `refactor_camera.md`'s manual multiplayer test pass can be run meaningfully. Right now, testing on `SingleplayerTestMap` produces a camera that appears broken for reasons unrelated to whatever you're actually trying to test.
 **Relates to:** `canvas_resize_blast_radius.md` (same underlying theme — the canvas grew, something else didn't keep up), `refactor_camera.md` (the box-selection edge case this amplifies was already flagged there as a low-priority secondary risk), `resolution_and_display_settings.md` (the `OptionsScreen` UX fix in the second half of this doc), `maps/SingleplayerTestMap/`
 
@@ -12,7 +12,7 @@ While actually testing the in-progress resolution/display-settings feature with 
 
 ---
 
-## Root cause: the canvas grew, `SingleplayerTestMap` didn't
+## Original theory (superseded — kept for the record, see "Actual Root Cause" below): the canvas grew, `SingleplayerTestMap` didn't
 
 `SingleplayerTestMap`'s tilemap is **35×19 tiles = 1120×608 pixels** (confirmed by parsing `SingleplayerTestMapTileMap.tscn`'s raw `tile_map_data` — `GameManager.map_width`/`map_height` are derived directly from this via `BaseMap._set_map_dimensions()`).
 
@@ -46,7 +46,50 @@ With only 160×68px of pan room, the mouse cursor is almost always near a screen
 
 ---
 
-## Fix A (recommended): enlarge `SingleplayerTestMap`
+## Actual Root Cause (confirmed 2026-07-17 via diagnostic logging — supersedes everything above)
+
+The theory above was wrong, and the developer was right to push back on it — the strongest piece of counter-evidence was that `StressTestMap` (252×252 tiles = 8064×8064px, nowhere close to undersized) showed the same broken panning. That ruled out map size as the cause and pointed at something map-size-*independent* instead.
+
+Temporary diagnostic logging (`print()` of `event.position`, `get_viewport().size`, `get_window().size`, and `camera.midpoint`/`camera.zoom`/`camera.get_screen_center_position()` in `Player.gd`'s box-selection functions, plus range logging in `Camera.gd`'s bounds-fix function) surfaced the real bug directly:
+
+```
+win.size=(1920, 1080) ... vp.size=(1920, 1080)
+[START] event.pos=(520.0, 279.5) ... cam.midpoint=(960.0, 540.0) ...
+```
+
+**`get_viewport().size` inside `Camera.gd` was returning the actual OS window size (1920×1080, whatever resolution the player picked via the new `OptionsScreen` controls) instead of the fixed 960×540 design/content-scale resolution `window/stretch/mode="viewport"` is supposed to guarantee.** This contradicts what Godot's own documentation says `Viewport.size` should do under this stretch mode — but the live logs are unambiguous, so treat the documentation summary as wrong (or not applicable to this Godot version/configuration) and the empirical data as ground truth.
+
+Meanwhile, every logged `event.position` value stayed within roughly `0–960` (x) and `0–540` (y), even though the real window was 1920×1080 — confirming that Godot's mouse input **does** correctly stay in the fixed logical/design space. So the mismatch is entirely one-sided: `Camera.gd`'s `viewport_size` (and everything derived from it — `width`, `height`, `camera.midpoint`) was wrongly tracking the real, resizable window, while `event.position` correctly stayed pinned to the fixed 960×540 canvas.
+
+This one bug explains both symptoms:
+
+- **Pan-range degeneracy, independent of map size:** with `viewport_size` wrongly doubled to 1920×1080, the camera's computed visible span at zoom 1.0 became 1920×1080 instead of 960×540 — nearly twice as large as intended. Against `SingleplayerTestMap` (1120×608), that's genuinely degenerate (as the diagnostic `X range`/`Y range` logs confirmed) — but not because the map is too small; because the camera thought its own view was twice as big as it should be. The original "enlarge the map" framing was solving a problem that didn't actually exist at the intended 960×540 view size.
+- **Box-selection quadrant flip:** `camera.midpoint` was `(960.0, 540.0)` (wrongly derived from the real window size) while `event.position` correctly maxes out around `(960, 540)` (the real logical canvas). Since `event.position` can never exceed `camera.midpoint` in this state, `event.position - camera.midpoint` is always negative or zero on both axes, **regardless of where on screen you actually click** — every click computes as being up-and-to-the-left of the camera's center, just by a varying amount. That's precisely "a drag in the bottom-right quarter shows up in the top-left."
+
+### The fix
+
+In `Camera.gd`, replace `get_viewport().size` with `get_window().content_scale_size` — the Godot API that specifically returns the fixed base/design resolution from Project Settings, unaffected by the actual OS window size or fullscreen state. Two call sites:
+
+```gdscript
+func _ready() -> void:
+	viewport_size = get_window().content_scale_size
+	get_viewport().size_changed.connect(_on_viewport_size_changed)
+```
+
+```gdscript
+func _on_viewport_size_changed():
+	viewport_size = get_window().content_scale_size
+	_recalculate_view_limits()
+	_fix_out_of_bounds_camera()
+```
+
+No map needs to be resized. No other file needs to change. Once this lands, pull the temporary `print()` diagnostics added to `Camera.gd` and `Player.gd` during this investigation — they did their job.
+
+---
+
+## Fix A (retracted — do not do this): enlarge `SingleplayerTestMap`
+
+**This section is kept only so the reasoning trail is visible; do not act on it.** It was based on the wrong root cause above. `SingleplayerTestMap` (1120×608px) is already comfortably large enough for a correctly-computed 960×540 camera view — restoring the original ~640×338px pan range once `viewport_size` is fixed. No map resize is needed.
 
 Give the map enough margin around the *new* 960×540 canvas to restore a comfortable pan range at default zoom. To match the original feel exactly (640×338px of margin, the same amount `SingleplayerTestMap` was built with originally), the map needs to be at least:
 
@@ -87,39 +130,55 @@ func _fix_out_of_bounds_camera():
 			position.x = (limit_right - width / 2.0)
 		if position.x < (limit_left + width / 2.0):
 			position.x = (limit_left + width / 2.0)
-	# mirror the same pattern for the y-axis checks below
+
+	if (limit_bottom - height / 2.0) < (limit_top + height / 2.0):
+		position.y = (limit_top + limit_bottom) / 2.0
+	else:
+		if position.y < (limit_top + height / 2.0):
+			position.y = (limit_top + height / 2.0)
+		if position.y > (limit_bottom - height / 2.0):
+			position.y = (limit_bottom - height / 2.0)
 ```
 
-This wouldn't restore any actual pan room (there still isn't any, by definition, in this case) but it would present a centered, symmetric view instead of a pinned-to-one-corner one, and it removes a footgun for any future small map or extreme zoom-out level. Treat this as a nice-to-have hardening pass, not a substitute for Fix A — Fix A is what actually restores usable panning.
+This wouldn't restore any actual pan room on a genuinely too-small map (there still isn't any, by definition, in that case) but it presents a centered, symmetric view instead of a pinned-to-one-corner one, and it removes a footgun for any future small map or extreme zoom-out level. This is still worth keeping as defensive hardening even though it turned out not to be the fix for the main bug — the real fix is the `content_scale_size` change in the "Actual Root Cause" section above.
+
+### Confirmed regression when this was first implemented (2026-07-17) — get the Y-axis condition direction right
+
+This doc originally left the y-axis as "mirror the same pattern above" without spelling it out, and that mirroring is a genuine trap: for X, `left` is the small-value bound and `right` is the large-value bound, so the degenerate check reads `right-side < left-side`. For Y, `top` is the small-value bound and `bottom` is the large-value bound — same roles, different names — so the correct mirror is `bottom-side < top-side`, **not** a literal text-swap of `right→top, left→bottom`.
+
+When this was first applied, the y-axis condition was written as `(limit_top + height/2.0) < (limit_bottom - height/2.0)` — which is true precisely when a valid vertical range *exists* (the normal, common case, true on virtually every real map including a large one). That means the "center the camera" branch fired on *every* map with a normal vertical extent, and the real clamp logic only ran in the (rare) degenerate case — exactly backwards. Confirmed effect: `position.y` got force-reset to the map's exact vertical center every physics frame, on every map, everywhere — including maps with plenty of room, like `StressTestMap` (252×252 tiles = 8064×8064px). This is a much bigger, map-size-*independent* bug than anything Fix A addresses, and it's what actually explained "can't scroll to reach units" on a map that's nowhere close to undersized. The code block above has the corrected condition — double check your own copy matches `bottom-side < top-side`, not the inverted form.
 
 ---
 
 ## Fix C (optional): make box selection immune to mid-drag camera movement, regardless of map size
 
-Even after Fix A restores comfortable pan room on this map, a player *can* still hover near a screen edge deliberately (to select units near the edge of the visible area) and trigger the same desync on any map, any time. If you want this class of bug fully closed rather than just made rare again:
+Even after the `content_scale_size` fix restores correct pan room, a player *can* still hover near a screen edge deliberately (to select units near the edge of the visible area) and trigger the same desync on any map, any time. If you want this class of bug fully closed rather than just made rare again:
 
 - **Snapshot the camera transform once at drag-start and reuse it for both corners**, instead of re-deriving `camera.midpoint`/`camera.zoom`/`camera.get_screen_center_position()` independently in `_start_box_selection()` and `_finalize_box_selection()`. Store the values (or a small helper struct) when the drag begins, and use those same cached values when it ends, so both corners are always computed against one consistent camera state.
 - **Or, simpler:** temporarily suppress edge-scroll while `is_selecting` is true (a one-line guard at the top of `_handle_mouse_movement()`), so the camera simply can't move mid-drag at all. This is a smaller change and matches how some RTS games behave (box-selecting locks the camera briefly) — worth trying by eye to see if it feels right before committing to the more involved snapshot approach.
 
-Not required to unblock testing — Fix A already does that for the reported case — but worth doing at some point since it's a real gap that isn't map-size-dependent.
+Not required to unblock testing — the `content_scale_size` fix already does that for the reported case — but worth doing at some point since it's a real gap that isn't map-size-dependent.
 
 ---
 
 ## Implementation Steps
 
-1. Resize `SingleplayerTestMap`'s terrain to at least 55×30 tiles (1760×960px), giving healthy margin over the 50×28-tile minimum computed above.
-2. Manually verify: load a custom single-player game on the resized map, confirm the camera doesn't snap on load and WASD/edge-scroll/middle-mouse-drag panning all work across a comfortable range.
-3. Manually verify: box-select units near what used to be a problem area (near any screen edge) and confirm the selection rectangle matches what's rendered.
-4. *(Optional)* Apply Fix B's degenerate-bounds handling to `Camera.gd` for future robustness.
-5. *(Optional)* Apply Fix C to make box selection immune to mid-drag camera movement regardless of map size.
-6. Re-run `resolution_and_display_settings.md`'s manual test plan (Step 7 onward) now that the camera itself isn't a confounding variable.
+1. In `Camera.gd`, change `viewport_size = get_viewport().size` to `viewport_size = get_window().content_scale_size` in both `_ready()` and `_on_viewport_size_changed()` — this is the actual fix, per "Actual Root Cause" above.
+2. Remove the temporary diagnostic `print()` statements added to `Camera.gd` (`_fix_out_of_bounds_camera()`'s range logging) and `Player.gd` (`_start_box_selection()`/`_finalize_box_selection()`'s logging) once the fix is confirmed working.
+3. Manually verify on `SingleplayerTestMap` (no resize needed): camera doesn't snap on load, WASD/edge-scroll/middle-mouse-drag panning all work across a comfortable range, matching the original ~640×338px feel.
+4. Manually verify on `StressTestMap`: panning reaches the Lizardkin units correctly on both axes.
+5. Manually verify: box-select units anywhere on screen, including near corners, and confirm the selection rectangle matches what's rendered and what was actually dragged.
+6. Keep Fix B's degenerate-bounds handling in `Camera.gd` (already applied, using `clamp()`) as defensive hardening for any future undersized map or extreme zoom-out — it's correct now and still worth having even though it wasn't the actual bug.
+7. *(Optional)* Apply Fix C to make box selection immune to mid-drag camera movement regardless of map size.
+8. Re-run `resolution_and_display_settings.md`'s manual test plan (Step 7 onward) now that the camera itself isn't a confounding variable.
 
 ## Definition of Done
 
-- [ ] `SingleplayerTestMap` resized with comfortable pan margin at default zoom (960×540 canvas + ~640×338px margin, per Fix A)
-- [ ] Manually verified: camera doesn't snap on load, pans smoothly across a real range on the resized map
-- [ ] Manually verified: box selection lands accurately, including near screen edges
-- [ ] *(Optional)* `Camera.gd` handles degenerate/narrow bounds by centering rather than pinning to one corner
+- [ ] `Camera.gd` uses `get_window().content_scale_size` instead of `get_viewport().size` for `viewport_size`, in both call sites
+- [ ] Temporary diagnostic `print()` statements removed from `Camera.gd` and `Player.gd`
+- [ ] Manually verified: camera doesn't snap on load, pans smoothly across the full expected range on both `SingleplayerTestMap` and `StressTestMap` — no map resize involved
+- [ ] Manually verified: box selection lands accurately anywhere on screen, including near corners
+- [x] `Camera.gd` handles degenerate/narrow bounds by centering rather than pinning to one corner (Fix B — already applied correctly)
 - [ ] *(Optional)* Box selection immune to mid-drag camera movement, independent of map size
 
 ---
