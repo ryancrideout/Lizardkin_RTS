@@ -36,7 +36,6 @@ var command_to_issue
 @onready var score_hud = $CanvasLayer/ScoreHUD
 
 func _ready():
-	print("win.size=", get_window().size, " content_scale_factor=", get_window().content_scale_factor, " OptionsManager.window_size=", OptionsManager.window_size, " display_mode=", OptionsManager.display_mode)
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
 		score_hud.set_should_be_visible(true)
@@ -138,9 +137,6 @@ func get_movement_group():
 
 # This might make more sense under the SelectDraw class
 func _start_box_selection(event):
-	print("[START] event.pos=", event.position, " vp.size=", get_viewport().size, " win.size=", get_window().size,
-	" scale_factor=", get_window().content_scale_factor, " cam.zoom=", camera.zoom, " cam.midpoint=", camera.midpoint,
-	" cam.screen_center=", camera.get_screen_center_position(), " cam.position=", camera.position)
 	is_selecting = true
 	# Starting point of the rectangle selection
 	selection_start = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
@@ -148,9 +144,6 @@ func _start_box_selection(event):
 # This might make more sense under the SelectDraw class
 # For multiplayer, we need to do the box selection cordinates and pass them along.
 func _finalize_box_selection(event):
-	print("[END] event.pos=", event.position, " vp.size=", get_viewport().size, " win.size=", get_window().size,
-	" scale_factor=", get_window().content_scale_factor, " cam.zoom=", camera.zoom, " cam.midpoint=", camera.midpoint,
-	" cam.screen_center=", camera.get_screen_center_position(), " cam.position=", camera.position)
 	is_selecting = false
 	# Ending point of the rectangle selection
 	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
