@@ -100,14 +100,21 @@ func _fix_out_of_bounds_camera():
 		return
 	
 	# A check for, whenever the camera goes out of bounds, put it back in bounds.
-	if position.x > (limit_right - width / 2.0):
-		position.x = (limit_right - width / 2.0)
-	if position.x < (limit_left + width / 2.0):
-		position.x = (limit_left + width / 2.0)
-	if position.y < (limit_top + height / 2.0):
-		position.y = (limit_top + height / 2.0)
-	if position.y > (limit_bottom - height / 2.0):
-		position.y = (limit_bottom - height / 2.0)
+	if (limit_right - width / 2.0) < (limit_left + width / 2.0):
+		position.x = (limit_left + limit_right) / 2.0
+	else:
+		if position.x > (limit_right - width / 2.0):
+			position.x = (limit_right - width / 2.0)
+		if position.x < (limit_left + width / 2.0):
+			position.x = (limit_left + width / 2.0)
+	
+	if (limit_top + height / 2.0) < (limit_bottom - height / 2.0):
+		position.y = (limit_top + limit_bottom) / 2.0
+	else:
+		if position.y < (limit_top + height / 2.0):
+			position.y = (limit_top + height / 2.0)
+		if position.y > (limit_bottom - height / 2.0):
+			position.y = (limit_bottom - height / 2.0)
 
 func _set_width(new_width: int):
 	width = new_width

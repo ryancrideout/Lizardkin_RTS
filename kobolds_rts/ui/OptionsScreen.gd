@@ -21,6 +21,10 @@ func _ready():
 	scroll_rate_slider.value = OptionsManager.scroll_rate
 	_populate_resolution_options()
 	_populate_display_mode_options()
+	_update_resolution_control_availability()
+
+func _update_resolution_control_availability() -> void:
+	screen_resolution_option_button.disabled = (OptionsManager.display_mode != Window.MODE_WINDOWED)
 
 func set_previous_scene(old_scene):
 	previous_scene = old_scene
@@ -76,3 +80,4 @@ func _on_screen_resolution_option_button_item_selected(index: int) -> void:
 func _on_display_mode_option_button_item_selected(index: int) -> void:
 	OptionsManager.display_mode = display_mode_option_button.get_item_metadata(index)
 	OptionsManager.apply_display_settings()
+	_update_resolution_control_availability()
