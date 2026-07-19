@@ -1,6 +1,6 @@
 # Bug: Movement Commands Issued by a Non-Host Peer Don't Move Units on the Host's Screen
 
-**Status:** Investigation notes only — the call chain is fully traced and one hardcoded line stands out as the clear suspect, but the exact mechanism isn't confirmed live yet. **Start with the diagnostic prints in "What to Run First" below before changing any code** — they'll tell you which of the three ranked hypotheses is actually correct in about five minutes, instead of guessing.
+**Status:** Diagnostic run 2026-07-18 — hypotheses 2 and 3 ruled out, hypothesis 1 walked back (see "2026-07-18 Update" below). The severe "units don't move at all" symptom from 2026-07-17 did not reliably reproduce the next day; what did show up was much milder (small position drift after combat). **Do not change `Unit.gd:49`'s hardcoded authority based on this doc's original reasoning** — that line turned out to likely be load-bearing for the 2026-07-05 death-authority fix, not an isolated bug. See the update section for the actual recommended next step.
 **Phase:** Explicitly scoped by the developer as its own follow-up PR, separate from the `2026-07-03_resolution/` camera/resolution work it was discovered during.
 **Relates to:** `src/units/Unit.gd`, `src/units/UnitStateMachine.gd`, `src/player/Player.gd`, `src/units/Unit.tscn`. Directly follows up on a never-actually-fixed finding from 2026-07-05 (see `known_bugs_and_debt` memory) about `Unit`'s `MultiplayerSynchronizer` defaulting to host authority.
 
@@ -86,18 +86,45 @@ Unrelated to this bug, but worth doing in the same sitting since you'll already 
 
 ---
 
+## 2026-07-18 Update: diagnostic run, hypotheses re-ranked
+
+Ran the diagnostic the next day. Every captured log line, across three separate test sessions, showed **both peers printing with matching, non-zero `selected.size()`** (e.g. `selected.size()=24` on peer `1` and the joiner's peer ID alike). This is conclusive:
+
+- **Hypothesis 3 (RPC never arrives) is ruled out** — it arrives every time.
+- **Hypothesis 2 (selection doesn't sync) is ruled out** — `selected` matches between peers every time.
+
+That leaves hypothesis 1 as the only one of the original three still standing — but it needs walking back, not confirming as-is.
+
+**Correction to hypothesis 1: don't change `Unit.gd:49` based on this reasoning.** Re-reading `known_bugs_and_debt` memory more carefully: the hardcoded `set_multiplayer_authority(1)` is almost certainly *load-bearing* for the 2026-07-05 fix, not an accidental leftover. `Unit.gd:241`'s `is_alive()` deliberately gates death declaration on `is_multiplayer_authority()` so that *only the host* ever declares any unit dead — the entire point of that earlier fix was making death authoritative-and-singular instead of "every peer decides independently." That only works if every unit's authority is hardcoded to the host. Changing it to owner-based authority (the original recommendation here) would directly undo that guarantee — units would become authoritative for their *own* death declarations instead, which might be fine in principle but is a real, deliberate re-architecture of a system that was carefully fixed and tested, not a drop-in one-line change. Don't make this change without also deliberately re-running the 2026-07-05 fix's own test plan (combo counting, the selection-pruning crash, stale-node errors) afterward.
+
+**Complication: the severe symptom didn't reliably reproduce.** Retesting the same scenario multiple times on 2026-07-18 (including with camera/resolution changes layered on top) mostly worked correctly. Once, there was a small position discrepancy after units battled — not a full "didn't move at all" failure, something milder.
+
+**New leading explanation for the original 2026-07-17 incident: a delayed (not dropped) network packet.** `issue_units_command` uses Godot's `"reliable"` RPC channel, which auto-retransmits until acknowledged — a true silent drop is unlikely. A **delayed** delivery (lost once, retransmitted, arrives late) is much more plausible, and fits the evidence better than a deterministic code bug: a real logic/authority bug should reproduce consistently, and this didn't. No diagnostic was running at the exact moment of the original 2026-07-17 incident, so there's no log to check retroactively either way.
+
+**The milder, reproducible symptom (small post-combat position drift) is likely just inherent to this architecture, not a bug**: every peer independently simulates movement/pathfinding/avoidance, so two different machines will drift from each other by small amounts due to timing and floating-point differences. Not worth chasing unless it turns out to grow unbounded over a long fight rather than staying small.
+
+### Revised next steps, if the severe symptom happens again
+
+Don't jump to changing `Unit.gd:49`. Instead:
+
+1. Add `Time.get_ticks_msec()` to the existing diagnostic print. If a future occurrence shows the host's `issue_units_command` print landing seconds later than the joiner's own execution of it, that confirms delayed delivery, not a logic bug — nothing to fix in `Unit.gd`/`UnitStateMachine.gd` at all.
+2. If timestamps look normal (no meaningful delay) but movement still doesn't happen, add logging one level deeper — inside `set_movement_target()` and the `State.MOVING` branch of `_state_logic()` — printing `state`, `movement_target`, and `navigation_agent.target_position` on both peers right after a command lands. That shows directly whether the host's local state machine ever entered `MOVING`, rather than inferring it from `selected.size()` one step upstream.
+3. Only consider touching the per-unit authority model if step 2 specifically implicates it — and if so, treat it as its own careful change, re-running the 2026-07-05 fix's test plan afterward, not a quick tweak.
+
+---
+
 ## Implementation Steps
 
-1. Add the diagnostic print above to `issue_units_command`, re-run the joiner-issues-a-command test, read the host's console output.
-2. Based on which of the three outcomes above you see, focus the actual fix in the right place (`Unit.gd`'s authority assignment, `_execute_box_selection`, or the ENet/multiplayer setup) rather than guessing.
-3. If hypothesis 1 is confirmed: change `Unit.gd:49` to derive authority from the unit's actual owning peer rather than hardcoding `1`, once `unit_owner`/`player_id` is known. Re-test the same scenario (joiner issues a command) to confirm units now move on both screens.
-4. Re-test the *reverse* direction too (host issues a command affecting the joiner's units) to make sure whatever fix you land on doesn't regress the case that's always worked.
-5. Pull tonight's leftover diagnostic `print()`s from `Player.gd`/`Camera.gd` while you're in there (see Housekeeping above) — separate from this bug, just convenient to do together.
+1. ✅ Add the diagnostic print above to `issue_units_command`, re-run the joiner-issues-a-command test, read the host's console output — done 2026-07-18, hypotheses 2 and 3 ruled out.
+2. ⏳ **Don't act on hypothesis 1 as originally written.** The severe symptom didn't reliably reproduce, and the hardcoded authority line is likely load-bearing for the 2026-07-05 death fix (see "2026-07-18 Update" above) — changing it isn't a safe drop-in fix.
+3. If the severe "doesn't move at all" symptom happens again: add `Time.get_ticks_msec()` to the existing print to check for delayed (vs. dropped) delivery, and/or add deeper logging inside `set_movement_target()`/`_state_logic()`'s `MOVING` branch per the revised next-steps above — don't jump straight to an authority-model change.
+4. If only the milder post-combat position drift persists (not full non-movement), treat it as expected architecture noise unless it grows unbounded over a longer fight — not urgent.
+5. Pull the leftover diagnostic `print()`s from `Player.gd`/`Camera.gd` (see Housekeeping above) — separate from this bug, just convenient to do together.
 
 ## Definition of Done
 
-- [ ] Diagnostic print run once, root cause narrowed to one of the three hypotheses
-- [ ] Fix applied in the correct location based on that result
-- [ ] Manually verified: joiner-issued movement command moves the correct units on *both* the joiner's and the host's screens
-- [ ] Manually verified: host-issued movement command still works correctly (no regression)
+- [x] Diagnostic print run, RPC delivery and selection sync confirmed working (2026-07-18)
+- [ ] Severe non-movement symptom either reproduced-and-diagnosed (via timestamp/deeper logging per the revised steps) or accepted as a one-off delayed-packet event
+- [ ] If an authority-model change is ever made, the 2026-07-05 fix's own test plan (combo counting, selection-pruning crash, stale-node errors) is re-run to confirm no regression
+- [ ] Manually verified: host-issued movement command still works correctly (already true in every test so far — just don't lose this)
 - [ ] Leftover diagnostic `print()`s from the 2026-07-17 camera-panning fix removed from `Player.gd`/`Camera.gd`

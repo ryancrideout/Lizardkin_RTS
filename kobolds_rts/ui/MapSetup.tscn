@@ -6,24 +6,35 @@
 [node name="MapSetup" type="Control" unique_id=256927218]
 layout_mode = 3
 anchors_preset = 0
-offset_right = 480.0
-offset_bottom = 270.0
+offset_right = 960.0
+offset_bottom = 540.0
 script = ExtResource("1_qkm35")
 
 [node name="MenuTitle" type="Label" parent="." unique_id=952067]
-layout_mode = 0
-offset_left = 160.0
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -64.0
 offset_top = 20.0
-offset_right = 288.0
+offset_right = 64.0
 offset_bottom = 43.0
+grow_horizontal = 2
 text = "THIS IS THE TEXT"
 
 [node name="StartMarginContainer" type="MarginContainer" parent="." unique_id=1953951494]
-layout_mode = 0
-offset_left = 364.0
-offset_top = 230.0
-offset_right = 460.0
-offset_bottom = 261.0
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -116.0
+offset_top = -51.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
 
 [node name="StartVBoxContainer" type="VBoxContainer" parent="StartMarginContainer" unique_id=2023734397]
 layout_mode = 2
@@ -33,11 +44,15 @@ layout_mode = 2
 text = "Start Game"
 
 [node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=1483112514]
-layout_mode = 0
-offset_left = 17.0
-offset_top = 230.0
-offset_right = 98.0
-offset_bottom = 261.0
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -51.0
+offset_right = 101.0
+offset_bottom = -20.0
+grow_vertical = 0
 
 [node name="BackVBoxContainer" type="VBoxContainer" parent="BackMarginContainer" unique_id=710804845]
 layout_mode = 2
