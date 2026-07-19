@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://bscf81ffj7qe3"]
+[gd_scene format=3 uid="uid://bscf81ffj7qe3"]
 
 [ext_resource type="Script" uid="uid://ddhypvcd7d788" path="res://ui/TitleScreen.gd" id="1_lhvfh"]
 
-[node name="TitleScreen" type="Control"]
+[node name="TitleScreen" type="Control" unique_id=1036392202]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,29 +11,36 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_lhvfh")
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
-layout_mode = 0
-offset_left = 186.0
-offset_top = 67.0
-offset_right = 293.0
-offset_bottom = 203.0
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=834953030]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -53.5
+offset_top = -68.0
+offset_right = 53.5
+offset_bottom = 68.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1409622501]
 layout_mode = 2
 
-[node name="SinglePlayer" type="Button" parent="MarginContainer/VBoxContainer"]
+[node name="SinglePlayer" type="Button" parent="MarginContainer/VBoxContainer" unique_id=957340975]
 layout_mode = 2
 text = "Single Player"
 
-[node name="MultiPlayer" type="Button" parent="MarginContainer/VBoxContainer"]
+[node name="MultiPlayer" type="Button" parent="MarginContainer/VBoxContainer" unique_id=622980599]
 layout_mode = 2
 text = "Multiplayer"
 
-[node name="Options" type="Button" parent="MarginContainer/VBoxContainer"]
+[node name="Options" type="Button" parent="MarginContainer/VBoxContainer" unique_id=664340298]
 layout_mode = 2
 text = "Options"
 
-[node name="Exit" type="Button" parent="MarginContainer/VBoxContainer"]
+[node name="Exit" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1020245711]
 layout_mode = 2
 text = "Exit"
 

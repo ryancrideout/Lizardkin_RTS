@@ -13,11 +13,18 @@ grow_vertical = 2
 script = ExtResource("1_j4fls")
 
 [node name="MainMarginContainer" type="MarginContainer" parent="." unique_id=1697420050]
-layout_mode = 0
-offset_left = 186.0
-offset_top = 67.0
-offset_right = 293.0
-offset_bottom = 203.0
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -53.5
+offset_top = -68.0
+offset_right = 53.5
+offset_bottom = 68.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="MainVBoxContainer" type="VBoxContainer" parent="MainMarginContainer" unique_id=776346578]
 layout_mode = 2
@@ -41,11 +48,15 @@ script = ExtResource("2_5mant")
 metadata/_custom_type_script = "uid://dfhbdal1rp222"
 
 [node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=721975105]
-layout_mode = 0
-offset_left = 17.0
-offset_top = 230.0
-offset_right = 98.0
-offset_bottom = 257.0
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -51.0
+offset_right = 101.0
+offset_bottom = -20.0
+grow_vertical = 0
 
 [node name="VBoxContainer" type="VBoxContainer" parent="BackMarginContainer" unique_id=1856738645]
 layout_mode = 2
