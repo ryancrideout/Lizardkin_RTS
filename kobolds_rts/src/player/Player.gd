@@ -303,7 +303,6 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 	Issues commands to the unit (via Unit State Machine), but adjusts the positions of the commands
 	if applicable. 
 	"""
-	print("issue_units_command on peer ", multiplayer.get_unique_id(), " for player_id=", player_id, " selected.size()=", selected.size())
 	var unit_index = 0
 	for unit in selected:
 		if unit_index >= position_modifier.size():
