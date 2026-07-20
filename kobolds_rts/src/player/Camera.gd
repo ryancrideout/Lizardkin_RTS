@@ -18,8 +18,8 @@ var is_paused = false
 const MOST_ZOOMED_OUT = Vector2(0.2,0.2)
 const MOST_ZOOMED_IN = Vector2(6,6)
 const ZOOM_SPEED = 1
-var zoom_in = false
-var zoom_out = false
+# This is the height of the command card, which "blocks" the viewport.
+const RESERVED_UI_STRIP_HEIGHT = 126.0
 
 
 func _ready() -> void:
@@ -90,7 +90,7 @@ func _handle_mouse_movement() -> void:
 	if local_mouse_position.y < threshold:
 		if position.y > (limit_top + height / 2.0):
 			position.y -= mouse_step * OptionsManager.scroll_rate
-	if local_mouse_position.y > viewport_size.y - threshold:
+	if local_mouse_position.y > (viewport_size.y - RESERVED_UI_STRIP_HEIGHT) - threshold:
 		if position.y < (limit_bottom - height / 2.0):
 			position.y += mouse_step * OptionsManager.scroll_rate
 
@@ -124,7 +124,7 @@ func _set_camera_midpoint():
 	
 func _recalculate_view_limits() -> void:
 	_set_width(viewport_size[0] / zoom[0])
-	_set_height(viewport_size[1] / zoom[1])
+	_set_height(viewport_size[1] - RESERVED_UI_STRIP_HEIGHT / zoom[1])
 	_set_limits(0, 0, GameManager.map_width, GameManager.map_height)
 
 # This sets the camera limits
