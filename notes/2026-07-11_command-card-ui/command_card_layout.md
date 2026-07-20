@@ -19,7 +19,9 @@
 
    This also finalizes something left open above: the strip height is **not** a first-draft guess anymore (960×540's 126px remainder), and it isn't a coincidence — 126 doubles as a clean minimap width/height too, so the minimap panel is exactly square with no leftover margin to eyeball.
 4. **The camera needs a real, small change here — this is not a zero-cost decision.** `refactor_camera.md`'s own Option B section already flagged this precisely: *"the portion of the canvas actually available to the camera would need to become 'canvas height minus the reserved command-card strip,' not the full canvas height... it's just changing what `set_camera_parameters()` treats as the visible game area."* Budget for this as a small, explicit change to `Camera.gd`'s height/bounds calculation — not "the camera doesn't care about UI," which is only true for the plain window-resize case `resolution_and_display_settings.md` covers, not this one.
-5. **V1 command card content is intentionally small, because there's no ability/build/train backend yet.** A repo-wide check turned up no ability, training, or build-queue system anywhere — units currently only receive Move/Attack-Move/Patrol/Hold/Stop via direct keyboard input in `Player.gd`. So v1 scope is a static button grid that mirrors those five existing commands, not a StarCraft-style per-unit ability grid. A real ability/build system is a separate, future feature — don't scope-creep it into this doc.
+5. **V1 command card content is intentionally small, because there's no ability/build/train backend yet.** A repo-wide check turned up no ability, training, or build-queue system anywhere — units currently only receive Move/Attack-Move/Patrol/Hold/Stop via direct input in `Player.gd` (Move today only via right-click's default-to-Move fallback, not its own hotkey — see Decision 6 below). So v1 scope is a static button grid that mirrors those five existing commands, not a StarCraft-style per-unit ability grid. A real ability/build system is a separate, future feature — don't scope-creep it into this doc.
+6. **Decided 2026-07-19: add a `Move` hotkey (`M`), arming Move the same way `A`/`P` arm Attack-Move/Patrol.** Right-click already issues Move as an implicit fallback (`pending_command_type == Command.Type.NONE` defaults to `Command.Type.MOVE`), but there's no explicit way to *arm* it the way Attack-Move/Patrol can be armed and then confirmed with a left-click — this closes that gap for StarCraft-convention consistency, and gives the command card a full basic-command set (Move/Attack-Move/Patrol/Hold/Stop) in one pass. This also satisfies `[[roadmap]]`'s Phase 6 line item "a 'Move' hotkey (`M`)," which was listed as a separate task before this session — don't re-do it separately once this doc's work lands. `Command.Type.MOVE` already exists in `Command.gd`'s enum and `KEY_M` isn't bound to anything else in the project (confirmed by grep) — mechanically the simplest of the five commands to add, since it's just a fifth `_arm_*()` function alongside the four in "What to Build" section 5.
+7. **Decided 2026-07-19: `CommandCard`'s five buttons live in a `GridContainer` with `columns = 5`** (3 rows × 5 columns = 15 slots total, matching the 320×126 zone), not a plain `HBoxContainer` of five buttons. The 5 v1 commands (Move, Attack-Move, Patrol, Hold, Stop) exactly fill row 1; the remaining 10 slots stay empty until Phase 10's base-building/production/per-unit-ability system needs them. Chosen over a 3×4 (12-slot) grid specifically because 5 commands fills a 5-wide row cleanly, where a 4-wide row would leave an awkward lone 5th button starting row 2. This is a cheap, reversible choice (`GridContainer.columns` is one property) — don't treat it as more locked-in than it is.
 
 ---
 
@@ -235,11 +237,14 @@ func update_from_selection(selected: Array) -> void:
 
 ### 5. `CommandCard` — v1 content
 
-A small grid of buttons — Attack-Move, Patrol, Hold, Stop — each of which, on press, does exactly what pressing that hotkey already does. **Reuse the existing command-issuing code paths — don't build a second way to issue these same four commands.**
+A `GridContainer` (`columns = 5`) of buttons — Move, Attack-Move, Patrol, Hold, Stop, filling row 1 of a 3×5 (15-slot) grid per Core Decision 7 — each of which, on press, does exactly what pressing that hotkey already does. **Reuse the existing command-issuing code paths — don't build a second way to issue these same five commands.**
 
-**The `Player.gd` refactor, in full.** Per the Status Check above, there are three duplicated inline sites today, not two: the keyboard `match` blocks inside `_read_and_queue_command()` and `_read_shift_command()`, plus a third inline block at the top of `_unhandled_input()` that fires an already-pending command immediately on left-click. Pull the four commands' construction logic out into named functions that don't care *how* they were triggered:
+**The `Player.gd` refactor, in full.** Per the Status Check above, there are three duplicated inline sites today, not two: the keyboard `match` blocks inside `_read_and_queue_command()` and `_read_shift_command()`, plus a third inline block at the top of `_unhandled_input()` that fires an already-pending command immediately on left-click. Pull all five commands' construction logic out into named functions that don't care *how* they were triggered:
 
 ```gdscript
+func _arm_move() -> void:
+	pending_command_type = Command.Type.MOVE
+
 func _arm_attack_move() -> void:
 	pending_command_type = Command.Type.ATTACK_MOVE
 
@@ -257,12 +262,16 @@ func _issue_stop() -> void:
 	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 ```
 
-Then update the three existing keyboard `match` branches to call these instead of inlining them (shown for `_read_and_queue_command()`; `_read_shift_command()`'s `KEY_A`/`KEY_P` branches change identically, its `KEY_H`/`KEY_S` branches push to `shift_command_queue` instead of `command_list` and are intentionally left as-is — a shift-queued Hold/Stop isn't something the v1 buttons need to support):
+`_arm_move()` slots in exactly like `_arm_attack_move()`/`_arm_patrol()` — arming it just sets `pending_command_type`, and the existing left-click/right-click handling in `_read_and_queue_command()`'s and `_read_shift_command()`'s `InputEventMouseButton` branches already issues whatever's pending without needing to know which of the three it is. No mouse-handling changes needed beyond what's already there — only the keyboard `match` blocks gain a case.
+
+Then update the three existing keyboard `match` branches to call these instead of inlining them (shown for `_read_and_queue_command()`; `_read_shift_command()`'s `KEY_M`/`KEY_A`/`KEY_P` branches change identically, its `KEY_H`/`KEY_S` branches push to `shift_command_queue` instead of `command_list` and are intentionally left as-is — a shift-queued Hold/Stop isn't something the v1 buttons need to support):
 
 ```gdscript
 func _read_and_queue_command(event):
 	if event is InputEventKey:
 		match event.keycode:
+			KEY_M:
+				_arm_move()
 			KEY_A:
 				_arm_attack_move()
 			KEY_P:
@@ -275,10 +284,11 @@ func _read_and_queue_command(event):
 		...
 ```
 
-`CommandCardUI.gd` (or a small `CommandCard.gd` on the right-zone node) wires its four buttons directly to these — no signal indirection needed here, since buttons live under the same `Player` node tree and a direct `@onready var player = get_node("../../..")`-style reference (or, cleaner, `Player.gd` connects the buttons' `pressed` signals itself in `_ready()`, the same way it'll connect the minimap's signals) works fine:
+`CommandCardUI.gd` (or a small `CommandCard.gd` on the right-zone node) wires its five buttons directly to these — no signal indirection needed here, since buttons live under the same `Player` node tree and a direct `@onready var player = get_node("../../..")`-style reference (or, cleaner, `Player.gd` connects the buttons' `pressed` signals itself in `_ready()`, the same way it'll connect the minimap's signals) works fine:
 
 ```gdscript
 # In Player.gd's _ready(), alongside the minimap signal connections minimap_groundwork.md adds:
+command_card_ui.command_card.move_pressed.connect(_arm_move)
 command_card_ui.command_card.attack_move_pressed.connect(_arm_attack_move)
 command_card_ui.command_card.patrol_pressed.connect(_arm_patrol)
 command_card_ui.command_card.hold_pressed.connect(_issue_hold)
@@ -286,21 +296,174 @@ command_card_ui.command_card.stop_pressed.connect(_issue_stop)
 ```
 
 ```gdscript
-# CommandCard.gd — the right-zone Control, one Button per command
+# CommandCard.gd — the right-zone Control, a GridContainer(columns=5) with one TextureButton per command
 extends Control
 
+signal move_pressed
 signal attack_move_pressed
 signal patrol_pressed
 signal hold_pressed
 signal stop_pressed
 
+@onready var move_button = $GridContainer/MoveButton
+@onready var attack_move_button = $GridContainer/AttackMoveButton
+@onready var patrol_button = $GridContainer/PatrolButton
+
+func _on_move_button_pressed(): move_pressed.emit()
 func _on_attack_move_button_pressed(): attack_move_pressed.emit()
 func _on_patrol_button_pressed(): patrol_pressed.emit()
 func _on_hold_button_pressed(): hold_pressed.emit()
 func _on_stop_button_pressed(): stop_pressed.emit()
+
+# Called by Player.gd whenever pending_command_type changes — see "Armed-command
+# visual feedback" below. Only the three toggle-mode buttons participate; Hold/Stop
+# never have an armed state, so they're not touched here.
+func set_armed_command(command_type: Command.Type) -> void:
+	move_button.set_pressed_no_signal(command_type == Command.Type.MOVE)
+	attack_move_button.set_pressed_no_signal(command_type == Command.Type.ATTACK_MOVE)
+	patrol_button.set_pressed_no_signal(command_type == Command.Type.PATROL)
 ```
 
+The scene shell for this zone (nested inside `CommandCardUI.tscn`'s `HBoxContainer/CommandCard` node from section 3 above):
+
+```
+[node name="GridContainer" type="GridContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 0
+columns = 5
+
+[node name="MoveButton" type="TextureButton" parent="GridContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 42)
+toggle_mode = true
+texture_normal = ExtResource("path/to/move_normal.png")
+texture_pressed = ExtResource("path/to/move_pressed.png")
+texture_hover = ExtResource("path/to/move_hover.png")
+
+[node name="MoveHotkeyLabel" type="Label" parent="GridContainer/MoveButton"]
+mouse_filter = 2
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 14.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 10
+theme_override_constants/outline_size = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+text = "M"
+
+[node name="AttackMoveButton" type="TextureButton" parent="GridContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 42)
+toggle_mode = true
+texture_normal = ExtResource("path/to/attack_move_normal.png")
+texture_pressed = ExtResource("path/to/attack_move_pressed.png")
+texture_hover = ExtResource("path/to/attack_move_hover.png")
+
+[node name="AttackMoveHotkeyLabel" type="Label" parent="GridContainer/AttackMoveButton"]
+mouse_filter = 2
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 14.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 10
+theme_override_constants/outline_size = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+text = "A"
+
+[node name="PatrolButton" type="TextureButton" parent="GridContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 42)
+toggle_mode = true
+texture_normal = ExtResource("path/to/patrol_normal.png")
+texture_pressed = ExtResource("path/to/patrol_pressed.png")
+texture_hover = ExtResource("path/to/patrol_hover.png")
+
+[node name="PatrolHotkeyLabel" type="Label" parent="GridContainer/PatrolButton"]
+mouse_filter = 2
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 14.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 10
+theme_override_constants/outline_size = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+text = "P"
+
+[node name="HoldButton" type="TextureButton" parent="GridContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 42)
+texture_normal = ExtResource("path/to/hold_normal.png")
+texture_pressed = ExtResource("path/to/hold_pressed.png")
+texture_hover = ExtResource("path/to/hold_hover.png")
+
+[node name="HoldHotkeyLabel" type="Label" parent="GridContainer/HoldButton"]
+mouse_filter = 2
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 14.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 10
+theme_override_constants/outline_size = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+text = "H"
+
+[node name="StopButton" type="TextureButton" parent="GridContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 42)
+texture_normal = ExtResource("path/to/stop_normal.png")
+texture_pressed = ExtResource("path/to/stop_pressed.png")
+texture_hover = ExtResource("path/to/stop_hover.png")
+
+[node name="StopHotkeyLabel" type="Label" parent="GridContainer/StopButton"]
+mouse_filter = 2
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 14.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 10
+theme_override_constants/outline_size = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+text = "S"
+```
+
+`MoveButton`/`AttackMoveButton`/`PatrolButton` get `toggle_mode = true` — these are the three "arm it, then click a position" commands, so they need to visually stay pressed while armed (see the armed-state highlighting section right below). `HoldButton`/`StopButton` stay plain momentary buttons — both fire immediately with no armed state to represent, so there's nothing to hold a highlight on. `set_pressed_no_signal()` (used by `CommandCard.gd`'s `set_armed_command()`) works identically on `TextureButton` as it did on `Button` — both extend `BaseButton`, so switching node types doesn't touch any of the signal-wiring code already written above.
+
+Only 5 `TextureButton` children exist today — the `GridContainer` doesn't need 15 placeholder buttons pre-created to reserve the other 10 slots; `columns = 5` alone guarantees today's 5 buttons occupy exactly row 1, and future buttons (Phase 10) just get added as new children whenever that system exists.
+
+**Revised 2026-07-19 — full custom button art, not an icon floating in stock chrome.** The original version of this doc recommended a 32×32 icon centered inside a themed `Button`'s default `StyleBox`, on the reasoning that it reused the project's existing 32px tile scale. Reconsidered after a direct concern that this leaves too much visible dead space around a 32×32 icon inside a 64×42 cell (16px/side horizontal, 5px vertical) — a fair read, especially at this small an on-screen size where empty chrome reads as wasted space rather than intentional padding. **Switched to `TextureButton` with full-cell `64×42px` art for `texture_normal`/`texture_hover`/`texture_pressed`** (one texture per state, per button) — the artwork *is* the whole button face, no theme `StyleBox` in the way, no dead space. Since these are placeholders you said take a few minutes each in Aseprite, redoing them at the corrected size costs nothing. `texture_disabled` is optional for v1 (nothing currently disables these buttons).
+
+**Hotkey-letter overlay, added 2026-07-19 per a direct ask — a small `Label` in each button's top-left corner showing the key that also triggers it** (`M`/`A`/`P`/`H`/`S`), so someone who never touches hotkeys can still see at a glance what each button does *and* that a faster keyboard path exists — this is the accessibility angle: the game's default control scheme assumes an experienced RTS player, and this is a low-cost way to surface the keyboard shortcuts to someone who isn't one, without forcing them to use it. Implementation notes, since a couple of details here are easy to get wrong:
+- The `Label` is a **child of the button itself** (`GridContainer/MoveButton/MoveHotkeyLabel`), not a sibling positioned on top via manual math — this way it moves and resizes with the button for free if the grid layout ever changes, instead of needing separately-maintained coordinates.
+- **`mouse_filter = 2` (`MOUSE_FILTER_IGNORE`) is not optional.** A `Label` defaults to `MOUSE_FILTER_STOP` in some Godot themes/contexts; if this label captures mouse input instead of passing it through, clicking near the top-left corner of the button would silently fail to register as a button press — a subtle, easy-to-miss regression that would only show up as "the button doesn't work if I click too close to the corner."
+- Small font (10px) with a 2px black outline (`theme_override_constants/outline_size` + `theme_override_colors/font_outline_color`), not just a plain small label — a flat-colored 10px letter would be illegible over whatever color the underlying button art happens to be at that corner; the outline guarantees contrast regardless of the art underneath.
+- The five letters are hardcoded per-button in the scene file (`"M"`, `"A"`, `"P"`, `"H"`, `"S"`), not generated from any keybinding data — there's no rebindable-keys system in this project, so there's nothing to keep these in sync with beyond `_read_and_queue_command()`'s own hardcoded `KEY_M`/`KEY_A`/`KEY_P`/`KEY_H`/`KEY_S` match cases. If rebindable keys ever get built, these labels are one of the places that would need to start reading from that system instead.
+
+**One thing that was already true and doesn't need new work: clicking a command card button already has the exact same effect as pressing its hotkey, by construction.** `AttackMoveButton`'s `pressed` signal is wired to `attack_move_pressed`, which `Player.gd` connects to `_arm_attack_move()` — the *same* function `KEY_A` calls in `_read_and_queue_command()`'s `match` block. There's only one code path per command, triggered from two inputs; this was the entire point of extracting `_arm_move()`/`_arm_attack_move()`/`_arm_patrol()`/`_issue_hold()`/`_issue_stop()` in the first place; rather than something to add, it's confirmation that the refactor already gives you full mouse/keyboard parity for free.
+
 This mirrors `minimap_groundwork.md`'s "widget emits, `Player.gd` interprets" wiring pattern exactly, for the same reason: `CommandCard.gd` shouldn't need to know what a `Command.Type` is any more than `Minimap.gd` should need to know what a camera is.
+
+**Armed-command visual feedback — pressing Attack-Move should stay highlighted while it's waiting for a position.** Decided 2026-07-19, in response to a direct ask: clicking `AttackMoveButton` should visibly stay "pressed" for the whole window between arming the command and confirming it with a click, not just flash on the initial press — mirroring what pressing `A` on the keyboard does today, just made visible. This is exactly what `toggle_mode = true` (set on the three arm-then-click buttons above) gives you for free visually; the only remaining work is keeping that toggled state in sync with `Player.gd`'s actual `pending_command_type`, since the button shouldn't just reflect "was I clicked" — it needs to un-highlight the instant the command resolves (a world-position click issues it) *or* the instant something else cancels it (pressing a different command, deselecting all units), and it needs to react the same way whether the trigger was the button itself, the `A`/`P`/`M` hotkeys, or (once built) the minimap.
+
+The cleanest way to do this without polling `Player.gd` from the UI every frame (which would break the "widget emits, Player interprets" decoupling this doc and `minimap_groundwork.md` both rely on) is to route every write to `pending_command_type` through one small setter, instead of assigning the variable directly in a dozen places:
+
+```gdscript
+func _set_pending_command_type(new_type: Command.Type) -> void:
+	pending_command_type = new_type
+	command_card_ui.command_card.set_armed_command(new_type)
+```
+
+`_arm_move()`/`_arm_attack_move()`/`_arm_patrol()`/`_issue_hold()`/`_issue_stop()` (above) all call this instead of assigning `pending_command_type` directly — trivial, since they already isolate every write to one line each. The less obvious part: **every other place `Player.gd` currently resets `pending_command_type = Command.Type.NONE` needs to switch to `_set_pending_command_type(Command.Type.NONE)` too**, or the highlight will silently go stale (button still shown pressed after the command actually fired or got cancelled). Confirmed by reading the current file, that's:
+- `_deselect_all()`'s reset (so deselecting everything mid-arm correctly clears the highlight)
+- the reset at the end of `_unhandled_input()`'s inline immediate-fire block
+- both `MOUSE_BUTTON_LEFT` and `MOUSE_BUTTON_RIGHT` branches' resets in `_read_and_queue_command()` and `_read_shift_command()` (including the "if `pending_command_type == NONE`, default it to `MOVE`" line right before right-click always fires — routing that through the setter too is harmless even though it's immediately reset again in the same statement block, it just keeps every write going through one path instead of some through the setter and some not)
+
+This is a mechanical find-and-replace once you're already in `Player.gd` for the `minimap_groundwork.md`/command-card refactor — not new logic, just making sure the one new setter is the *only* place `pending_command_type` gets written, the same discipline as extracting `_arm_*()` in the first place. `set_pressed_no_signal()` (used in `CommandCard.gd`'s `set_armed_command()` above) is the deliberate Godot API choice here over just setting `button_pressed` directly — it updates the toggle visual without re-emitting the button's own `pressed` signal, which matters because that signal is exactly what's wired to `_arm_attack_move()` etc.; using plain assignment would risk a feedback loop the moment code (not a user click) changes the button's state.
 
 **The world-position half of the refactor** (the part `_queue_command_at_world_position()` covers) is `minimap_groundwork.md`'s job, not this doc's — that helper handles the mouse-button `MOUSE_BUTTON_LEFT`/`MOUSE_BUTTON_RIGHT` branches (all three duplicated sites' *other* half, the part that needs a world position rather than just arming/firing a zero-position command). Do both extractions in one pass through `Player.gd` — they touch the same three functions.
 
@@ -340,12 +503,14 @@ Remaining work, in a sensible order (1 and 2 are small and independent, safe to 
 5. Add `display_name`/`icon` fields to `UnitData`, populate them for Lizardkin and Deathknight's `.tres` resources — see the fully-worked diff above. Also small and self-contained.
 6. (Independent of everything else here — do whenever) Implement `combo_score_relocation.md`'s ScoreHUD repositioning, fill_mode flip, and slide-direction fix. Confirmed not yet done, and per `canvas_resize_blast_radius.md` the current slide-in is an active visual bug at the live canvas size, not just a stale-but-harmless leftover.
 7. Build `CommandCardUI.tscn`'s three-zone shell (concrete anchor values above), instanced as a new sibling under `Player.tscn`'s `CanvasLayer`.
-8. Do the `Player.gd` refactor as one pass: extract `_arm_attack_move()`/`_arm_patrol()`/`_issue_hold()`/`_issue_stop()` (this doc, above) *and* `_queue_command_at_world_position()` (`minimap_groundwork.md`) together, since both touch the same three duplicated call sites (`_read_and_queue_command()`, `_read_shift_command()`, and the inline block in `_unhandled_input()`).
+8. Do the `Player.gd` refactor as one pass: extract `_arm_move()`/`_arm_attack_move()`/`_arm_patrol()`/`_issue_hold()`/`_issue_stop()` (this doc, above) *and* `_queue_command_at_world_position()` (`minimap_groundwork.md`) together, since both touch the same three duplicated call sites (`_read_and_queue_command()`, `_read_shift_command()`, and the inline block in `_unhandled_input()`).
 9. Build `minimap_groundwork.md`'s minimap widget into `MinimapPanel`.
 10. Build `SelectionPanel.gd` (middle zone) reading `Player.selected` — code above. Wire `Player.gd` to call `update_from_selection()` from `_execute_box_selection()`, `_deselect_all()`, and `_on_unit_died()`.
-11. Build `CommandCard.gd` (right zone) emitting the four button signals; connect them in `Player.gd._ready()` to the four functions from step 8.
-12. Add the multiplayer authority gate to `CommandCardUI`, mirroring `ScoreHUD`'s pattern (`Player.gd:_ready()`).
-13. Manually verify on `stress_test_map.md`'s 400-unit map: panel renders correctly, doesn't overlap the world view, selection/command buttons work, and (with the profiler open) the new UI isn't a measurable frame-time cost.
+11. Build `CommandCard.gd` (right zone) as a `GridContainer(columns=5)` with the five buttons (Move/Attack-Move/Patrol/Hold/Stop), emitting the five button signals; connect them in `Player.gd._ready()` to the five functions from step 8.
+12. Route every `pending_command_type` write in `Player.gd` through the `_set_pending_command_type()` setter (see "Armed-command visual feedback" above), and implement `CommandCard.gd`'s `set_armed_command()` — this is what makes Attack-Move/Patrol/Move visibly stay pressed while armed.
+13. Make placeholder button art in Aseprite: 3 states (`normal`/`hover`/`pressed`) × 5 commands, each **64×42px full-button art** (not a smaller icon on themed chrome — see "full custom button art" above), and add the 5 hardcoded hotkey `Label` overlays (`M`/`A`/`P`/`H`/`S`, `mouse_filter = 2`, top-left corner of each button).
+14. Add the multiplayer authority gate to `CommandCardUI`, mirroring `ScoreHUD`'s pattern (`Player.gd:_ready()`).
+15. Manually verify on `stress_test_map.md`'s 400-unit map: panel renders correctly, doesn't overlap the world view, selection/command buttons work, and (with the profiler open) the new UI isn't a measurable frame-time cost.
 
 ---
 
@@ -358,6 +523,11 @@ Remaining work, in a sensible order (1 and 2 are small and independent, safe to 
 - [ ] `CommandCardUI.tscn` three-zone shell built and instanced per-player, anchored (not raw-offset) to the bottom strip
 - [ ] `Player.gd`'s command-issuing logic refactored into shared named functions at all three duplicated call sites (`_read_and_queue_command()`, `_read_shift_command()`, `_unhandled_input()`'s inline block) — no duplicated logic left
 - [ ] `SelectionPanel` shows single- and multi-unit selection correctly
-- [ ] `CommandCard` buttons issue the same four commands as their hotkeys, via the shared functions above (no duplicated logic)
+- [ ] `CommandCard` buttons issue the same five commands as their hotkeys (Move/Attack-Move/Patrol/Hold/Stop), via the shared functions above (no duplicated logic)
+- [ ] `Move` hotkey (`M`) arms `Command.Type.MOVE` the same way `A`/`P` arm Attack-Move/Patrol — closes `[[roadmap]]`'s standalone Phase 6 "Move hotkey" line item
+- [ ] Attack-Move/Patrol/Move buttons visibly stay pressed while armed, and un-press exactly when the command resolves or gets cancelled (deselect, a different command armed) — via `_set_pending_command_type()` + `CommandCard.gd`'s `set_armed_command()`, not a polling loop
+- [ ] Placeholder button art made in Aseprite — 5 commands × 3 states (`normal`/`hover`/`pressed`), 64×42px full-button art, no leftover dead space from a smaller centered icon
+- [ ] Hotkey-letter overlay (`M`/`A`/`P`/`H`/`S`) visible in each button's top-left corner, `mouse_filter = 2` confirmed set (clicks near the corner still register as button presses)
+- [ ] Confirmed: clicking a command card button issues the exact same command as its hotkey (same underlying `_arm_*()`/`_issue_*()` function, not a parallel implementation)
 - [ ] Multiplayer authority gate in place — verified with a 2-client LAN session, same test methodology as `refactor_camera.md`
 - [ ] Manually verified on the 400-unit stress test map with the profiler running
