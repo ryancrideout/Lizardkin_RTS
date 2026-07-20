@@ -88,6 +88,8 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 - The main-view mouse handlers compute `event_position` from screen coordinates (unchanged), then call this shared helper with it.
 - The minimap's click handler computes `world_position` via the inverse-scale formula above, then calls the exact same helper — skipping the screen-to-world conversion entirely, which is the whole point.
 
+**Correction, 2026-07-19 — there's a third duplicated call site, not two.** Re-reading `Player.gd` directly (not just this doc's prior description of it): besides `_read_and_queue_command()` and `_read_shift_command()`, `_unhandled_input()` has its own inline copy of this exact pattern at the top — the block that fires an already-pending command immediately on left-click and `return`s before box-selection logic runs. `command_card_layout.md`'s Status Check (2026-07-19) has the full detail; when doing this extraction, update all three, not just the two named functions.
+
 This is the same principle `command_card_layout.md` already applies to the `CommandCard` buttons (issue commands through shared functions, not duplicated logic) — extend that one refactor to cover *all three* new command-input sources (buttons, minimap-right-click, minimap-left-click-with-pending-command) at once, rather than doing it three separate times.
 
 ### Wiring: Minimap emits, Player interprets
