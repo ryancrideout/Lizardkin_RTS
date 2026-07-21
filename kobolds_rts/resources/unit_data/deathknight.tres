@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://c6qypsqcm7fo7"]
 
+[ext_resource type="Texture2D" uid="uid://d13yiyw66n8rk" path="res://assets/dummy.png" id="1_85v8i"]
 [ext_resource type="Script" uid="uid://cpfjr5e4h06k8" path="res://resources/UnitData.gd" id="1_s5jpv"]
 
 [resource]
@@ -9,4 +10,6 @@ attack_range = 30.0
 damage = 75.0
 max_health = 425.0
 score_bounty = 5000.0
+display_name = "Deathknight"
+icon = ExtResource("1_85v8i")
 metadata/_custom_type_script = "uid://cpfjr5e4h06k8"

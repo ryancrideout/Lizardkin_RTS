@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://byqng00rscups"]
+
+[ext_resource type="Script" uid="uid://mnaiftmgwtdi" path="res://ui/SelectionPanel.gd" id="1_ku302"]
+
+[node name="CommandCardUI" type="Control" unique_id=675917095]
+layout_mode = 3
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -126.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=272323720]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -126.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="MinimapPanel" type="HBoxContainer" parent="HBoxContainer" unique_id=890816927]
+custom_minimum_size = Vector2(126, 126)
+layout_mode = 2
+
+[node name="SelectionPanel" type="HBoxContainer" parent="HBoxContainer" unique_id=217373907]
+custom_minimum_size = Vector2(514, 126)
+layout_mode = 2
+script = ExtResource("1_ku302")
+
+[node name="CommandCard" type="HBoxContainer" parent="HBoxContainer" unique_id=1829239298]
+custom_minimum_size = Vector2(320, 126)
+layout_mode = 2
