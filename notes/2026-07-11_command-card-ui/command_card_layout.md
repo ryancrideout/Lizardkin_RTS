@@ -179,6 +179,18 @@ custom_minimum_size = Vector2(320, 126)
 
 `MinimapPanel` is where `minimap_groundwork.md`'s `Minimap.tscn` gets instanced as a child (that doc's own `Control`/`Timer`/`_draw()` setup lives one level down — this shell just reserves the space). `SelectionPanel` and `CommandCard` get their own scripts, below.
 
+**The root `CommandCardUI` node also needs its own small script** — without one, it's a bare `Control` with no way to expose `HBoxContainer/SelectionPanel` (and, once built, `HBoxContainer/CommandCard`) as properties, and `Player.gd`'s wiring calls below (`command_card_ui.selection_panel...`) have nothing to resolve against. This is the one piece easy to skip since nothing earlier in this doc calls it out as its own file:
+
+```gdscript
+# CommandCardUI.gd — attached to the CommandCardUI.tscn root Control
+extends Control
+
+@onready var selection_panel = $HBoxContainer/SelectionPanel
+@onready var command_card = $HBoxContainer/CommandCard
+```
+
+(`command_card` isn't used until section 5's button wiring, but there's no reason to add this script twice — declare both `@onready var`s now.)
+
 Instanced as a new sibling under `Player.tscn`'s `CanvasLayer`, alongside `PauseMenu` and `ScoreHUD` (see Background above):
 
 ```
@@ -196,6 +208,29 @@ First, the `UnitData` prerequisite from Background — confirmed still missing, 
 ```
 
 Then populate `display_name`/`icon` on both existing resource instances, `resources/unit_data/lizardkin.tres` and `resources/unit_data/deathknight.tres` (open each in the Inspector, fill in the two new fields — `icon` needs a portrait texture to exist first; a placeholder rect/color is fine for v1 if real portrait art isn't ready).
+
+**The scene-node structure `SelectionPanel.gd`'s `@onready var`s depend on — not built by anything above, and easy to miss** since section 3's shell only reserves `SelectionPanel`'s outer rect and doesn't populate it. Four direct children, flat (matching the flat `$PortraitRect`/`$NameLabel`/`$HealthLabel`/`$MoreLabel` paths below, not nested under a sub-container):
+
+```
+[node name="PortraitRect" type="TextureRect" parent="HBoxContainer/SelectionPanel"]
+layout_mode = 2
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(126, 126)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameLabel" type="Label" parent="HBoxContainer/SelectionPanel"]
+layout_mode = 2
+
+[node name="HealthLabel" type="Label" parent="HBoxContainer/SelectionPanel"]
+layout_mode = 2
+
+[node name="MoreLabel" type="Label" parent="HBoxContainer/SelectionPanel"]
+layout_mode = 2
+visible = false
+```
+
+`PortraitRect`'s `size_flags_horizontal = 0` keeps it pinned at its `126×126` minimum instead of being stretched by the parent `HBoxContainer` (same reasoning as `MinimapPanel`'s own sizing in section 3) — square, same height as the strip, portrait art can just be a 126×126 texture with no separate frame. `NameLabel`/`HealthLabel`/`MoreLabel` sit to its right in a row inside the remaining ~388px; a nicer stacked (name over health over "+N more") layout is a fine polish pass later, but isn't required to get `update_from_selection()` working. `MoreLabel` starts `visible = false` to match its default hidden state before any selection sets it explicitly.
 
 `SelectionPanel.gd` reads `Player.selected` directly (no new selection-tracking, per Background) and rebuilds its display whenever selection changes:
 
