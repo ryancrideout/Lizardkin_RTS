@@ -90,7 +90,8 @@ func _handle_mouse_movement() -> void:
 	if local_mouse_position.y < threshold:
 		if position.y > (limit_top + height / 2.0):
 			position.y -= mouse_step * OptionsManager.scroll_rate
-	if local_mouse_position.y > (viewport_size.y - RESERVED_UI_STRIP_HEIGHT) - threshold:
+	# if local_mouse_position.y > (viewport_size.y - RESERVED_UI_STRIP_HEIGHT) - threshold:
+	if local_mouse_position.y > viewport_size.y - threshold:
 		if position.y < (limit_bottom - height / 2.0):
 			position.y += mouse_step * OptionsManager.scroll_rate
 
@@ -124,7 +125,8 @@ func _set_camera_midpoint():
 	
 func _recalculate_view_limits() -> void:
 	_set_width(viewport_size[0] / zoom[0])
-	_set_height(viewport_size[1] - RESERVED_UI_STRIP_HEIGHT / zoom[1])
+	# _set_height(viewport_size[1] - RESERVED_UI_STRIP_HEIGHT / zoom[1])
+	_set_height(viewport_size[1] / zoom[1])
 	_set_limits(0, 0, GameManager.map_width, GameManager.map_height)
 
 # This sets the camera limits

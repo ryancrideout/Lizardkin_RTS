@@ -1,6 +1,6 @@
 extends Control
 
-@onready var portrait_rect = $PortraitRect
+@onready var portrait_rect = $PortraitRectangle
 @onready var name_label = $NameLabel
 @onready var health_label = $HealthLabel
 @onready var more_label = $MoreLabel

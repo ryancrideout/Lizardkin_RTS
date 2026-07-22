@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://byqng00rscups"]
 
+[ext_resource type="Script" uid="uid://d4ddnru3nacer" path="res://ui/CommandCardUI.gd" id="1_fe2tb"]
 [ext_resource type="Script" uid="uid://mnaiftmgwtdi" path="res://ui/SelectionPanel.gd" id="1_ku302"]
 
 [node name="CommandCardUI" type="Control" unique_id=675917095]
@@ -11,6 +12,7 @@ anchor_bottom = 1.0
 offset_top = -126.0
 grow_horizontal = 2
 grow_vertical = 0
+script = ExtResource("1_fe2tb")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=272323720]
 layout_mode = 1
@@ -30,6 +32,21 @@ layout_mode = 2
 custom_minimum_size = Vector2(514, 126)
 layout_mode = 2
 script = ExtResource("1_ku302")
+
+[node name="PortraitRectangle" type="TextureRect" parent="HBoxContainer/SelectionPanel" unique_id=1760229453]
+custom_minimum_size = Vector2(126, 126)
+layout_mode = 2
+stretch_mode = 4
+
+[node name="NameLabel" type="Label" parent="HBoxContainer/SelectionPanel" unique_id=907868701]
+layout_mode = 2
+
+[node name="HealthLabel" type="Label" parent="HBoxContainer/SelectionPanel" unique_id=234703480]
+layout_mode = 2
+
+[node name="MoreLabel" type="Label" parent="HBoxContainer/SelectionPanel" unique_id=1603498735]
+visible = false
+layout_mode = 2
 
 [node name="CommandCard" type="HBoxContainer" parent="HBoxContainer" unique_id=1829239298]
 custom_minimum_size = Vector2(320, 126)

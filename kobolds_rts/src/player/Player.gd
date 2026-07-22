@@ -133,7 +133,7 @@ func _deselect_all():
 	# Reset pending command type for future commands
 	pending_command_type = Command.Type.NONE
 	
-	command_card_ui.h_box_container.selection_panel.update_from_selection(selected)
+	command_card_ui.selection_panel.update_from_selection(selected)
 
 func get_movement_group():
 	return weakref_selected
@@ -196,11 +196,11 @@ func _execute_box_selection(unit_paths: Array[NodePath]):
 		if unit != null:
 			unit.select()
 			unit.active_commander = self
-	command_card_ui.h_box_container.selection_panel.update_from_selection(selected)
+	command_card_ui.selection_panel.update_from_selection(selected)
 
 func _on_unit_died(unit_instance):
 	selected.erase(unit_instance)
-	command_card_ui.h_box_container.selection_panel.update_from_selection(selected)
+	command_card_ui.selection_panel.update_from_selection(selected)
 	for weak_unit in weakref_selected:
 		if weak_unit.get_ref() == unit_instance:
 			weakref_selected.erase(weak_unit)
