@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://d4ddnru3nacer" path="res://ui/CommandCardUI.gd" id="1_fe2tb"]
 [ext_resource type="Script" uid="uid://mnaiftmgwtdi" path="res://ui/SelectionPanel.gd" id="1_ku302"]
+[ext_resource type="Script" uid="uid://cm7v2cehl6gcs" path="res://ui/CommandCard.gd" id="3_m1fp4"]
 
 [node name="CommandCardUI" type="Control" unique_id=675917095]
 layout_mode = 3
@@ -50,4 +51,25 @@ layout_mode = 2
 
 [node name="CommandCard" type="HBoxContainer" parent="HBoxContainer" unique_id=1829239298]
 custom_minimum_size = Vector2(320, 126)
+layout_mode = 2
+script = ExtResource("3_m1fp4")
+
+[node name="ButtonGridContainer" type="GridContainer" parent="HBoxContainer/CommandCard" unique_id=1729894756]
+custom_minimum_size = Vector2(320, 126)
+layout_mode = 2
+columns = 5
+
+[node name="MoveButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=2054575551]
+layout_mode = 2
+
+[node name="AttackMoveButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=120270359]
+layout_mode = 2
+
+[node name="PatrolButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=1626321085]
+layout_mode = 2
+
+[node name="HoldButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=591028380]
+layout_mode = 2
+
+[node name="StopButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=832943138]
 layout_mode = 2
