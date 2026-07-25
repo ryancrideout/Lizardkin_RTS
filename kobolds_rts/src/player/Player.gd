@@ -88,7 +88,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 					# Reset pending command type for future commands
-					pending_command_type = Command.Type.NONE
+					# pending_command_type = Command.Type.NONE
+					_set_pending_command_type(Command.Type.NONE)
 					return
 				_deselect_all.rpc()
 				_start_box_selection(event)
@@ -137,7 +138,8 @@ func _deselect_all():
 		weakref_selected.erase(unit)
 
 	# Reset pending command type for future commands
-	pending_command_type = Command.Type.NONE
+	# pending_command_type = Command.Type.NONE
+	_set_pending_command_type(Command.Type.NONE)
 	
 	command_card_ui.selection_panel.update_from_selection(selected)
 
@@ -213,23 +215,28 @@ func _on_unit_died(unit_instance):
 			break
 
 func _issue_move_command() -> void:
-	pending_command_type = Command.Type.MOVE
+	#pending_command_type = Command.Type.MOVE
+	_set_pending_command_type(Command.Type.MOVE)
 
 func _issue_attack_move_command() -> void:
-	pending_command_type = Command.Type.ATTACK_MOVE
+	# pending_command_type = Command.Type.ATTACK_MOVE
+	_set_pending_command_type(Command.Type.ATTACK_MOVE)
 
 func _issue_patrol_command() -> void:
-	pending_command_type = Command.Type.PATROL
+	# pending_command_type = Command.Type.PATROL
+	_set_pending_command_type(Command.Type.PATROL)
 
 func _issue_hold_command() -> void:
 	# Reset pending command type as "hold" applies immediately.
-	pending_command_type = Command.Type.NONE
+	# pending_command_type = Command.Type.NONE
+	_set_pending_command_type(Command.Type.NONE)
 	command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
 	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 
 func _issue_stop_command() -> void:
 	# Reset pending command type as "stop" applies immediately.
-	pending_command_type = Command.Type.NONE
+	# pending_command_type = Command.Type.NONE
+	_set_pending_command_type(Command.Type.NONE)
 	command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 
@@ -243,11 +250,13 @@ func _read_shift_command(event):
 			KEY_P:
 				_issue_patrol_command()
 			KEY_H:
-				pending_command_type = Command.Type.NONE
+				# pending_command_type = Command.Type.NONE
+				_set_pending_command_type(Command.Type.NONE)
 				command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
 				shift_command_queue.append(command_issued.to_dict())
 			KEY_S:
-				pending_command_type = Command.Type.NONE
+				# pending_command_type = Command.Type.NONE
+				_set_pending_command_type(Command.Type.NONE)
 				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 				shift_command_queue.append(command_issued.to_dict())
 	elif event is InputEventMouseButton:
@@ -276,13 +285,16 @@ func _read_shift_command(event):
 				# reset the pending_command_type for ease of queuing more shift
 				# commands, but then that's inconsistent behavior so I'm not sure
 				# about that.
-				pending_command_type = Command.Type.NONE
+				# pending_command_type = Command.Type.NONE
+				_set_pending_command_type(Command.Type.NONE)
 			MOUSE_BUTTON_RIGHT:
 				if pending_command_type == Command.Type.NONE:
-					pending_command_type = Command.Type.MOVE
+					# pending_command_type = Command.Type.MOVE
+					_set_pending_command_type(Command.Type.MOVE)
 				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 				# Reset pending command type for future commands
-				pending_command_type = Command.Type.NONE
+				# pending_command_type = Command.Type.NONE
+				_set_pending_command_type(Command.Type.NONE)
 				shift_command_queue.append(command_issued.to_dict())
 				previous_mouse_location = event_position
 
@@ -293,7 +305,8 @@ func _queue_shift_command():
 	# Make a deep copy of the shift_command_queue, issue it, and then clear the shift_command_queue.
 	command_list.append({"command": shift_command_queue.duplicate(true), "is_shift": true})
 	shift_command_queue.clear()
-	pending_command_type = Command.Type.NONE
+	# pending_command_type = Command.Type.NONE
+	_set_pending_command_type(Command.Type.NONE)
 
 func _read_and_queue_command(event):
 	if event is InputEventKey:
@@ -317,14 +330,17 @@ func _read_and_queue_command(event):
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 					# Reset pending command type for future commands
-					pending_command_type = Command.Type.NONE
+					# pending_command_type = Command.Type.NONE
+					_set_pending_command_type(Command.Type.NONE)
 			MOUSE_BUTTON_RIGHT:
 				# If we don't have a pending_command_type, make it a move command.
 				if pending_command_type == Command.Type.NONE:
-					pending_command_type = Command.Type.MOVE
+					# pending_command_type = Command.Type.MOVE
+					_set_pending_command_type(Command.Type.MOVE)
 				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 				# Reset pending command type for future commands
-				pending_command_type = Command.Type.NONE
+				# pending_command_type = Command.Type.NONE
+				_set_pending_command_type(Command.Type.NONE)
 				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 
 func _set_pending_command_type(new_type: Command.Type) -> void:

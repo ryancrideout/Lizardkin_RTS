@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://d4ddnru3nacer" path="res://ui/CommandCardUI.gd" id="1_fe2tb"]
 [ext_resource type="Script" uid="uid://mnaiftmgwtdi" path="res://ui/SelectionPanel.gd" id="1_ku302"]
 [ext_resource type="Script" uid="uid://cm7v2cehl6gcs" path="res://ui/CommandCard.gd" id="3_m1fp4"]
+[ext_resource type="Texture2D" uid="uid://bx13n5l3fag1i" path="res://assets/boulder.png" id="4_ua4qg"]
+[ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="5_qn0sc"]
 
 [node name="CommandCardUI" type="Control" unique_id=675917095]
 layout_mode = 3
@@ -59,17 +61,82 @@ custom_minimum_size = Vector2(320, 126)
 layout_mode = 2
 columns = 5
 
-[node name="MoveButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=2054575551]
+[node name="MoveButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=473390872]
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
+toggle_mode = true
+texture_normal = ExtResource("4_ua4qg")
+texture_pressed = ExtResource("5_qn0sc")
+texture_hover = ExtResource("4_ua4qg")
 
-[node name="AttackMoveButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=120270359]
-layout_mode = 2
+[node name="MoveHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/MoveButton" unique_id=1784274855]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 10
+text = "M"
 
-[node name="PatrolButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=1626321085]
+[node name="AttackMoveButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=727604318]
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
+toggle_mode = true
+texture_normal = ExtResource("4_ua4qg")
+texture_pressed = ExtResource("5_qn0sc")
+texture_hover = ExtResource("4_ua4qg")
 
-[node name="HoldButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=591028380]
-layout_mode = 2
+[node name="AttackMoveHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/AttackMoveButton" unique_id=347959045]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 10
+text = "A"
 
-[node name="StopButton" type="Button" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=832943138]
+[node name="PatrolButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=1018815618]
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
+toggle_mode = true
+texture_normal = ExtResource("4_ua4qg")
+texture_pressed = ExtResource("5_qn0sc")
+texture_hover = ExtResource("4_ua4qg")
+
+[node name="PatrolHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/PatrolButton" unique_id=359348746]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 10
+text = "P"
+
+[node name="HoldButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=393558519]
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+toggle_mode = true
+texture_normal = ExtResource("4_ua4qg")
+texture_pressed = ExtResource("5_qn0sc")
+texture_hover = ExtResource("4_ua4qg")
+
+[node name="HoldHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/HoldButton" unique_id=1381533540]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 10
+text = "H"
+
+[node name="StopButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=541431102]
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+toggle_mode = true
+texture_normal = ExtResource("4_ua4qg")
+texture_pressed = ExtResource("5_qn0sc")
+texture_hover = ExtResource("4_ua4qg")
+
+[node name="StopHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/StopButton" unique_id=230636861]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 10
+text = "S"
