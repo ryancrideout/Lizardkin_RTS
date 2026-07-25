@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://c6qypsqcm7fo7"]
 
-[ext_resource type="Texture2D" uid="uid://d13yiyw66n8rk" path="res://assets/dummy.png" id="1_85v8i"]
+[ext_resource type="Texture2D" uid="uid://bpfiwtghe7lgl" path="res://assets/Deathknight_Icon.png" id="1_85v8i"]
 [ext_resource type="Script" uid="uid://cpfjr5e4h06k8" path="res://resources/UnitData.gd" id="1_s5jpv"]
 
 [resource]
