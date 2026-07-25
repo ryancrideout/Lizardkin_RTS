@@ -394,3 +394,107 @@ Triggered together because opaque backgrounds are what actually make Note 2's "b
 - Note 5's actual rebind-UI screen + persisted bindings via `OptionsManager`.
 - Note 6's paginated multi-unit selection grid + tab-cycling.
 - `minimap_groundwork.md` — the next major feature after this one, already reviewed and updated (2026-07-25) separately.
+
+---
+
+## Part 4 — Follow-up Implementation Answers (2026-07-25, second pass)
+
+Milestone A (button wiring, rebindable-key-ready hotkeys, multiplayer authority gate) landed as implemented and verified in code — `CommandCard.gd` now has the generic `command_pressed(command_type)` signal from Note 3's recommendation, and `Player.gd:_ready()` correctly gates `command_card_ui.set_should_be_visible()`/`_hide_all_elements()` on multiplayer authority. The developer raised five follow-up items while implementing Milestone B; answers below, verified against the current code.
+
+### F1 — Detailed wiring for Note 1 (live health update)
+
+Confirmed: `HealthComponent extends ProgressBar` (`kobolds_rts/src/components/HealthComponent.gd:1`), so `value_changed(value: float)` fires automatically from the built-in `Range` any time `receive_damage()` does `value -= damage_value`. `Unit.gd:40` exposes it as `@onready var health_component = $HealthComponent`, so `first_unit.health_component` is the correct handle — no new signal needed.
+
+The part that isn't obvious from a one-line "just connect it" description: connect/disconnect bookkeeping. Every time `update_from_selection()` runs, the panel needs to stop listening to whichever unit's health it was previously tracking and start listening to the new one — otherwise a connection leaks on every selection change. This is also the reusable connect/disconnect shape Note 6 will need multiplied across N units for the future multi-unit grid.
+
+Full rewrite of `kobolds_rts/ui/SelectionPanel.gd` (this also folds in F3 below — see `_clear_display()` and the removed `visible = false` lines):
+
+```gdscript
+extends Control
+
+@onready var portrait_rect = $SelectionPanelContent/PortraitRectangle
+@onready var name_label = $SelectionPanelContent/NameLabel
+@onready var health_label = $SelectionPanelContent/HealthLabel
+@onready var more_label = $SelectionPanelContent/MoreLabel
+
+var _tracked_health_component: HealthComponent = null
+
+func update_from_selection(selected: Array) -> void:
+	var first_unit = selected[0] if not selected.is_empty() else null
+	if first_unit != null and not is_instance_valid(first_unit):
+		first_unit = null
+
+	if first_unit == null:
+		_untrack_health_component()
+		_clear_display()
+		return
+
+	portrait_rect.texture = first_unit.stats.icon
+	name_label.text = first_unit.stats.display_name
+	_track_health_component(first_unit.health_component)
+	_update_health_label()
+
+	if selected.size() > 1:
+		more_label.visible = true
+		more_label.text = "+%d more" % (selected.size() - 1)
+	else:
+		more_label.visible = false
+
+func _clear_display() -> void:
+	portrait_rect.texture = null
+	name_label.text = ""
+	health_label.text = ""
+	more_label.visible = false
+
+func _track_health_component(new_health_component: HealthComponent) -> void:
+	if new_health_component == _tracked_health_component:
+		return
+	_untrack_health_component()
+	_tracked_health_component = new_health_component
+	_tracked_health_component.value_changed.connect(_on_tracked_health_changed)
+
+func _untrack_health_component() -> void:
+	if _tracked_health_component != null and is_instance_valid(_tracked_health_component):
+		_tracked_health_component.value_changed.disconnect(_on_tracked_health_changed)
+	_tracked_health_component = null
+
+func _on_tracked_health_changed(_new_value: float) -> void:
+	_update_health_label()
+
+func _update_health_label() -> void:
+	health_label.text = "%d / %d" % [_tracked_health_component.value, _tracked_health_component.max_value]
+```
+
+No changes needed at the three call sites (`_deselect_all()`, `_execute_box_selection()`, `_on_unit_died()` in `Player.gd`) — confirmed they already call `update_from_selection(selected)` with the post-mutation array, which is exactly what this needs.
+
+### F2 — StarCraft-style full mouse block, not AoE-style partial block
+
+Developer's own research/reasoning, confirmed against the current layout: this project's command card is StarCraft-style (a full-width bottom bar, not AoE's ~60%-width bar with more game-world visible), so it should get StarCraft's full-block mouse behavior, not AoE's click-through behavior — the two reference games differ here specifically *because* their command cards occupy different fractions of the screen.
+
+Root cause of the current click-through, confirmed: in `CommandCardUI.tscn`, the root `HBoxContainer` (parent="." unique_id=272323720 — spans the full 960px width, holds `MinimapPanel`/`SelectionPanel`/`CommandCard`) has `mouse_filter = 2` (Ignore). Ignore makes that whole container invisible to mouse hit-testing, so drags fall straight through to `Player.gd`'s `_unhandled_input` — this is the same mechanism Note 2 already diagnosed for box selection specifically, just confirmed here to apply to the *whole* bar, not just the transparent-panel case Note 2 called out.
+
+**Fix — one value, one node:**
+```
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=272323720]
+...
+mouse_filter = 0
+```
+Change `mouse_filter` from `2` to `0` (Stop) on just that root `HBoxContainer`. Since it's the topmost container spanning the whole strip, Stop absorbs any click/drag anywhere in that rect before it reaches `_unhandled_input`, regardless of what `MinimapPanel`/`SelectionPanel`/`CommandCard`/`ButtonGridContainer` have set (they can stay at `2`, it doesn't matter — Stop on the ancestor is sufficient). The buttons (`mouse_filter = 1`, Pass) still get their own click detection first — Pass only affects whether the event keeps propagating *after* the button handles it, and now that propagation stops at the root instead of leaking through.
+
+**Incidental bug fix, worth knowing about:** today, because every ancestor between a button and the root is `Ignore`/`Pass` and none of them is `Stop`, a button click is never marked "handled" — meaning clicking a command-card button currently *also* reaches `Player.gd`'s `_unhandled_input` as an unhandled click, which could register as a world click or box-selection start underneath the button at the same time. Setting the root to `Stop` closes this gap as a side effect, not just the box-selection-through-the-bar issue that prompted the question.
+
+### F3 — Selection Panel always visible with default grey box when nothing selected
+
+Covered by the `SelectionPanel.gd` rewrite in F1 above: both `visible = false` lines from the original `update_from_selection()` are removed, so the `PanelContainer`'s own grey `StyleBoxFlat` background (`StyleBoxFlat_30ego`, `bg_color = (0.42, 0.42, 0.42, 1)`, already assigned in `CommandCardUI.tscn`) stays on-screen at all times. When nothing's selected, `_clear_display()` just blanks the portrait/name/health text and hides "+more" — no scene changes needed, script-only.
+
+### F4 — `CommandCard` sliding left when Selection Panel goes invisible
+
+Root cause, confirmed: Godot containers (`HBoxContainer`) skip invisible children entirely when packing children left-to-right — a hidden child reserves zero width, so trailing siblings shift over to fill the gap. That's exactly why `CommandCard` slid left whenever `SelectionPanel.visible` flipped to `false`.
+
+**Resolved by F3, no separate fix needed.** Since F3 removes the `visible = false` toggle entirely (`SelectionPanel` is now always visible, just with cleared content), it always reserves its full `624×126` in the `HBoxContainer` layout, so `CommandCard` never moves. The developer's own instinct in Note 4 ("this might not be a problem if the Selection Panel is always visible") was correct — no additional anchoring/positioning change needed on `CommandCard` itself.
+
+One related, unaffected case: `CommandCardUI.gd`'s `_hide_all_elements()` (used for the non-authoritative multiplayer view, per Milestone A's authority gate) still sets `selection_panel.visible = false` along with the other two panels. That's intentional and out of scope here — it hides the *entire* bar for a player who isn't the authority, not just the selection panel, so there's no partial-layout-shift concern there.
+
+### F5 — 38×38 buttons
+
+Confirmed against current `CommandCardUI.tscn`: all five `TextureButton`s (`MoveButton`, `AttackMoveButton`, `PatrolButton`, `HoldButton`, `StopButton`) already show `custom_minimum_size = Vector2(38, 38)`, consistent with Note 4's "square buttons, resize the zone to fit exactly" recommendation (5 × 38 + inter-column spacing ≈ fits the 210px `ButtonGridContainer` cleanly). **Confirmed no action needed** — bookkeeping only, not a live gap.
