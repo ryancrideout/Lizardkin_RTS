@@ -21,6 +21,7 @@ anchor_bottom = 1.0
 offset_top = -126.0
 grow_horizontal = 2
 grow_vertical = 0
+mouse_filter = 2
 script = ExtResource("1_fe2tb")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=272323720]
@@ -33,26 +34,31 @@ offset_top = -126.0
 offset_right = 24.0
 grow_horizontal = 2
 grow_vertical = 0
+mouse_filter = 2
 theme_override_constants/separation = 0
 
 [node name="MinimapPanel" type="HBoxContainer" parent="HBoxContainer" unique_id=890816927]
 custom_minimum_size = Vector2(126, 126)
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 0
 
 [node name="SelectionPanel" type="PanelContainer" parent="HBoxContainer" unique_id=903340132]
 custom_minimum_size = Vector2(624, 126)
 layout_mode = 2
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_30ego")
 script = ExtResource("1_ku302")
 
 [node name="SelectionPanelContent" type="HBoxContainer" parent="HBoxContainer/SelectionPanel" unique_id=156783036]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 0
 
 [node name="PortraitRectangle" type="TextureRect" parent="HBoxContainer/SelectionPanel/SelectionPanelContent" unique_id=1760229453]
 custom_minimum_size = Vector2(126, 126)
 layout_mode = 2
+mouse_filter = 2
 stretch_mode = 4
 
 [node name="NameLabel" type="Label" parent="HBoxContainer/SelectionPanel/SelectionPanelContent" unique_id=907868701]
@@ -68,17 +74,20 @@ layout_mode = 2
 [node name="CommandCard" type="PanelContainer" parent="HBoxContainer" unique_id=3802170]
 custom_minimum_size = Vector2(210, 126)
 layout_mode = 2
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_qn0sc")
 script = ExtResource("3_m1fp4")
 
 [node name="ButtonGridContainer" type="GridContainer" parent="HBoxContainer/CommandCard" unique_id=1729894756]
 custom_minimum_size = Vector2(210, 126)
 layout_mode = 2
+mouse_filter = 2
 columns = 5
 
 [node name="MoveButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=473390872]
 custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
+mouse_filter = 1
 toggle_mode = true
 texture_normal = ExtResource("4_ua4qg")
 texture_pressed = ExtResource("5_qn0sc")
@@ -95,6 +104,7 @@ text = "M"
 [node name="AttackMoveButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=727604318]
 custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
+mouse_filter = 1
 toggle_mode = true
 texture_normal = ExtResource("4_ua4qg")
 texture_pressed = ExtResource("5_qn0sc")
@@ -111,6 +121,7 @@ text = "A"
 [node name="PatrolButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=1018815618]
 custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
+mouse_filter = 1
 toggle_mode = true
 texture_normal = ExtResource("4_ua4qg")
 texture_pressed = ExtResource("5_qn0sc")
@@ -127,6 +138,7 @@ text = "P"
 [node name="HoldButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=393558519]
 custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
+mouse_filter = 1
 toggle_mode = true
 texture_normal = ExtResource("4_ua4qg")
 texture_pressed = ExtResource("5_qn0sc")
@@ -143,6 +155,7 @@ text = "H"
 [node name="StopButton" type="TextureButton" parent="HBoxContainer/CommandCard/ButtonGridContainer" unique_id=541431102]
 custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
+mouse_filter = 1
 toggle_mode = true
 texture_normal = ExtResource("4_ua4qg")
 texture_pressed = ExtResource("5_qn0sc")
