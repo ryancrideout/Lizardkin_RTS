@@ -40,15 +40,18 @@ func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
 		score_hud.set_should_be_visible(true)
+		command_card_ui.set_should_be_visible(true)
+		command_card_ui.command_card.command_pressed.connect(_on_command_card_pressed)
 		camera.make_current()
 	else:
 		score_hud.set_should_be_visible(false)
+		command_card_ui.set_should_be_visible(false)
 		
-	command_card_ui.command_card.move_pressed.connect(_issue_move_command)
-	command_card_ui.command_card.attack_move_pressed.connect(_issue_attack_move_command)
-	command_card_ui.command_card.patrol_pressed.connect(_issue_patrol_command)
-	command_card_ui.command_card.hold_pressed.connect(_issue_hold_command)
-	command_card_ui.command_card.stop_pressed.connect(_issue_stop_command)
+	#command_card_ui.command_card.move_pressed.connect(_issue_move_command)
+	#command_card_ui.command_card.attack_move_pressed.connect(_issue_attack_move_command)
+	#command_card_ui.command_card.patrol_pressed.connect(_issue_patrol_command)
+	#command_card_ui.command_card.hold_pressed.connect(_issue_hold_command)
+	#command_card_ui.command_card.stop_pressed.connect(_issue_stop_command)
 
 func load_data(save_data: Dictionary):
 	player_id = save_data.player_id
@@ -240,25 +243,54 @@ func _issue_stop_command() -> void:
 	command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 
+func _on_command_card_pressed(command_type: Command.Type) -> void:
+	match command_type:
+		Command.Type.MOVE:
+			_issue_move_command()
+		Command.Type.ATTACK_MOVE:
+			_issue_attack_move_command()
+		Command.Type.PATROL:
+			_issue_patrol_command()
+		Command.Type.HOLD:
+			_issue_hold_command()
+		Command.Type.STOP:
+			_issue_stop_command()
+
 func _read_shift_command(event):
 	if event is InputEventKey:
-		match event.keycode:
-			KEY_M:
-				_issue_move_command()
-			KEY_A:
-				_issue_attack_move_command()
-			KEY_P:
-				_issue_patrol_command()
-			KEY_H:
-				# pending_command_type = Command.Type.NONE
-				_set_pending_command_type(Command.Type.NONE)
-				command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
-				shift_command_queue.append(command_issued.to_dict())
-			KEY_S:
-				# pending_command_type = Command.Type.NONE
-				_set_pending_command_type(Command.Type.NONE)
-				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
-				shift_command_queue.append(command_issued.to_dict())
+		if event.is_action_pressed("move"):
+			_issue_move_command()
+		elif event.is_action_pressed("attack_move"):
+			_issue_attack_move_command()
+		elif event.is_action_pressed("patrol"):
+			_issue_patrol_command()
+		elif event.is_action_pressed("hold"):
+			# pending_command_type = Command.Type.NONE
+			_set_pending_command_type(Command.Type.NONE)
+			command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+			shift_command_queue.append(command_issued.to_dict())
+		elif event.is_action_pressed("stop"):
+			# pending_command_type = Command.Type.NONE
+			_set_pending_command_type(Command.Type.NONE)
+			command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+			shift_command_queue.append(command_issued.to_dict())
+		#match event.keycode:
+			#KEY_M:
+				#_issue_move_command()
+			#KEY_A:
+				#_issue_attack_move_command()
+			#KEY_P:
+				#_issue_patrol_command()
+			#KEY_H:
+				## pending_command_type = Command.Type.NONE
+				#_set_pending_command_type(Command.Type.NONE)
+				#command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+				#shift_command_queue.append(command_issued.to_dict())
+			#KEY_S:
+				## pending_command_type = Command.Type.NONE
+				#_set_pending_command_type(Command.Type.NONE)
+				#command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+				#shift_command_queue.append(command_issued.to_dict())
 	elif event is InputEventMouseButton:
 		# If we're working with shift commands, we draw lines from the units to where the commands
 		# are going. TODO: Put this in a separate function at some point.
@@ -310,17 +342,27 @@ func _queue_shift_command():
 
 func _read_and_queue_command(event):
 	if event is InputEventKey:
-		match event.keycode:
-			KEY_M:
-				_issue_move_command()
-			KEY_A:
-				_issue_attack_move_command()
-			KEY_P:
-				_issue_patrol_command()
-			KEY_H:
-				_issue_hold_command()
-			KEY_S:
-				_issue_stop_command()
+		if event.is_action_pressed("move"):
+			_issue_move_command()
+		elif event.is_action_pressed("attack_move"):
+			_issue_attack_move_command()
+		elif event.is_action_pressed("patrol"):
+			_issue_patrol_command()
+		elif event.is_action_pressed("hold"):
+			_issue_hold_command()
+		elif event.is_action_pressed("stop"):
+			_issue_stop_command()
+		#match event.keycode:
+			#KEY_M:
+				#_issue_move_command()
+			#KEY_A:
+				#_issue_attack_move_command()
+			#KEY_P:
+				#_issue_patrol_command()
+			#KEY_H:
+				#_issue_hold_command()
+			#KEY_S:
+				#_issue_stop_command()
 	elif event is InputEventMouseButton:
 		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 		match event.button_index:

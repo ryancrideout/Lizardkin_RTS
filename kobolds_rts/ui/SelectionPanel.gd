@@ -1,9 +1,9 @@
 extends Control
 
-@onready var portrait_rect = $PortraitRectangle
-@onready var name_label = $NameLabel
-@onready var health_label = $HealthLabel
-@onready var more_label = $MoreLabel
+@onready var portrait_rect = $SelectionPanelContent/PortraitRectangle
+@onready var name_label = $SelectionPanelContent/NameLabel
+@onready var health_label = $SelectionPanelContent/HealthLabel
+@onready var more_label = $SelectionPanelContent/MoreLabel
 
 func update_from_selection(selected: Array) -> void:
 	if selected.is_empty():

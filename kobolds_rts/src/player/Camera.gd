@@ -125,7 +125,7 @@ func _set_camera_midpoint():
 	
 func _recalculate_view_limits() -> void:
 	_set_width(viewport_size[0] / zoom[0])
-	# _set_height(viewport_size[1] - RESERVED_UI_STRIP_HEIGHT / zoom[1])
+	# _set_height((viewport_size[1] - RESERVED_UI_STRIP_HEIGHT) / zoom[1])
 	_set_height(viewport_size[1] / zoom[1])
 	_set_limits(0, 0, GameManager.map_width, GameManager.map_height)
 
