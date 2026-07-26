@@ -1,6 +1,15 @@
 # Feature: Minimap Widget (Groundwork)
 
-**Status:** Not started — design/implementation guide. Nothing exists today: a repo-wide search turned up no `Minimap` script, scene, or reference anywhere in the project. **Updated 2026-07-11: click-to-navigate and click-to-issue-command are now core v1 requirements, not deferred follow-ups** — see the dedicated section below. This is the single biggest scope increase in this doc; budget for it as a real sub-feature, not a small addition to the display widget.
+**Status (2026-07-25): implementation started.** See `minimap_implementation_2026-07-25.md` for the actual build plan — it corrects two things this doc got wrong (the minimap is a script attached directly to the existing `MinimapPanel` node, not a separately instanced `.tscn`; and `GameManager.map_width`/`map_height` aren't set yet when a naive `_ready()` would want them, requiring the same explicit-call pattern `Camera.gd` already uses) and gives complete, session-by-session code for every file touched. Keep this doc for the design rationale (Option A vs B, the input model, the aspect-ratio math) — the implementation doc doesn't repeat it.
+
+**Status (superseded framing below):** Not started — design/implementation guide. Nothing exists today: a repo-wide search turned up no `Minimap` script, scene, or reference anywhere in the project. **Updated 2026-07-11: click-to-navigate and click-to-issue-command are now core v1 requirements, not deferred follow-ups** — see the dedicated section below. This is the single biggest scope increase in this doc; budget for it as a real sub-feature, not a small addition to the display widget.
+
+**Reviewed against external (Gemini) feedback, 2026-07-25 — verdict: Option B stands, three real refinements adopted, one suggestion rejected.** The developer ran this doc's Option A/B decision past Gemini for a second opinion; Gemini independently agreed Option B is the industry-standard approach and offered five implementation nuggets. Checked each against the current code, not just accepted at face value:
+- **Adopted:** aspect-ratio-correct letterboxing (map dimensions are NOT guaranteed square — see the new section below; the original "low priority caveat" framing undersold this).
+- **Adopted:** left-click-drag camera panning (see the updated input model below) — and it turns out `Camera.gd` already has an almost-identical pattern for middle-mouse-button panning (`Camera.gd:51-60`, a `panning` bool + `mouse_start_position`/`screen_start_position`), so this isn't a new pattern for the codebase, just a second input path reusing the same idea.
+- **Confirmed already covered, no change needed:** `mouse_filter = MOUSE_FILTER_STOP` (already in Implementation Steps #1) and a throttled ~0.1–0.2s timer (already spec'd at 0.15s).
+- **Rejected: a `MinimapRegistry` autoload with manual `register_unit()`/`unregister_unit()` calls.** Gemini's reasoning (avoid scene-tree traversal, don't loop 400+ units) is sound for engines/scales where group membership isn't already indexed — but Godot's `get_tree().get_nodes_in_group("Unit")` already *is* a maintained registry (the engine tracks group membership on add/remove internally; this is not a scene-tree walk). Building a second, hand-rolled registry on top would add a new manual bookkeeping surface — every unit spawn/death path now must remember to call `register_unit()`/`unregister_unit()`, and forgetting the unregister call on death is a new, easy-to-introduce bug (dangling reference held forever) — for a performance win that's very unlikely to be measurable at this doc's own 400-unit ceiling on a 0.15s throttle (roughly 6-7 group scans per second, each O(n) over already-indexed nodes). Keeping `get_nodes_in_group()` per the original plan; this doc's own Definition of Done already requires profiling on the stress-test map before any further optimization, which is the right gate for revisiting this, not a second opinion in the abstract.
+- **Noted but deliberately not built yet:** a fog-of-war visibility hook. No `FogManager` or fog-of-war system exists anywhere in the codebase today (confirmed by repo-wide search) — Gemini's suggestion to structure the draw loop so a visibility check *could* slot in later is good hygiene, but writing a stub interface for a system that doesn't exist yet is speculative. The draw loop below is already a simple `for unit in units: draw_circle(...)` — trivial to add an `if FogManager.is_position_visible(...)` guard whenever fog of war actually gets built. Not tracked as a separate to-do.
 **Phase:** Sub-component of `command_card_layout.md`. Also closes the loop `notes/2026-07-08_large-scale-stress-test/stress_test_map.md` deliberately left open: *"Minimap groundwork (goal 3): nothing to build now — a map this size is simply a much more honest test subject for a future minimap than the small existing test map would be."*
 **Relates to:** `command_card_layout.md` (parent — this widget fills the left zone, and now also needs its command-issuing refactor extended per below), `notes/2026-07-08_large-scale-stress-test/scaling_architecture_notes.md` (the performance ceiling this widget must not make worse), `src/globals/GameManager.gd` (`map_width`/`map_height`), `src/globals/PlayerColorRegistry.gd` (per-player color, for unit blips), `src/player/Player.gd` (selection state, camera, and the command-issuing pipeline this doc now hooks into directly), `src/player/Camera.gd` (`_fix_out_of_bounds_camera()`, reused for click-to-navigate)
 
@@ -27,6 +36,13 @@ A `Control` that:
    ```
    (`GameManager.map_width`/`map_height` are already computed correctly at map load, in `BaseMap._set_map_dimensions()` — nothing new needed here.)
 3. Draws one small dot per unit in `_draw()` (`draw_circle()` or a small `draw_rect()`), colored via `PlayerColorRegistry.get_option(unit.unit_owner.player_color)` — the exact same color source `Unit._apply_color_from_owner()` already uses for the unit's own sprite material, so minimap blips automatically match each player's unit tint with no new color logic.
+
+   **Correction 2026-07-25 — "no new color logic" isn't quite right.** `get_option()` returns a `PlayerColorOption` whose `.material` field is a `ShaderMaterial` (confirmed: `Unit._apply_color_from_owner()` at `Unit.gd:95-98` assigns `material = color_option.material` straight onto the sprite). `draw_circle()` needs an actual `Color`, not a `ShaderMaterial`, so the real call is one level deeper:
+   ```gdscript
+   var color_option = PlayerColorRegistry.get_option(unit.unit_owner.player_color)
+   var blip_color = color_option.material.get_shader_parameter("base_color")
+   ```
+   Confirmed every `materials/player_colors/*.tres` resource has this parameter (e.g. `gold.tres`: `shader_parameter/base_color = Color(0.843, 0.647, 0.157, 1)`). Still cheap — one extra method call, no new fields, no new registry — just not literally zero new code as originally written here.
 4. Calls `queue_redraw()` after each throttled update, not continuously.
 
 **Why this is cheap regardless of unit count:** cost scales with (number of units) × (how often you redraw) — and this approach lets you control both directly. The per-unit cost is one cheap draw call, not a full sprite/animation/physics render. This is the same category of fix `scaling_architecture_notes.md` Hurdle 1 recommends for the units themselves (do less work per unit, especially work that doesn't need to happen every frame) — the minimap should be built the cheap way from day one, not need its own later optimization pass once the stress test reveals a problem.
@@ -61,6 +77,35 @@ Classic RTS minimap convention (StarCraft, Age of Empires) splits this by mouse 
 
 This reuses `pending_command_type` as the single source of truth for "what should a click do right now" — no new state needed, and it keeps minimap input semantically identical to main-view input rather than inventing a separate rulebook.
 
+### Left-click-drag panning (added 2026-07-25, per external review)
+
+A single left-click already recenters the camera (above). Modern RTS convention extends this: holding the left mouse button down and dragging across the minimap should continuously scroll the camera to follow the cursor, not just jump once on release. This is a genuine UX improvement over click-only — it makes scanning the map by dragging feel fluid instead of a series of discrete jumps — and it's cheap to add since `Camera.gd` already has the identical pattern for its own middle-mouse-button pan (`Camera.gd:51-60`: an `is_pressed()`/`is_released()` pair toggling a bool, plus an `InputEventMouseMotion` branch gated on that bool). `Minimap.gd`'s version is the same shape, just emitting a signal instead of moving the camera directly:
+
+```gdscript
+# Minimap.gd
+var is_dragging_camera: bool = false
+
+func _gui_input(event: InputEvent) -> void:
+    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if not draw_rect.has_point(event.position):
+            return
+        if event.is_pressed():
+            if pending_command_type_is_armed():  # see note below
+                minimap_left_clicked.emit(_local_to_world(event.position))
+            else:
+                is_dragging_camera = true
+                minimap_left_clicked.emit(_local_to_world(event.position))
+        else:
+            is_dragging_camera = false
+    elif event is InputEventMouseMotion and is_dragging_camera:
+        if draw_rect.has_point(event.position):
+            minimap_left_clicked.emit(_local_to_world(event.position))
+```
+
+Two things to get right:
+- **Only drag when no command is armed.** If a command is armed (`pending_command_type != Command.Type.NONE`), a left-click-drag should not also drag the camera — that would fight with "issue the pending command at the clicked position" semantics from a single decisive click. `pending_command_type_is_armed()` above is a placeholder name for whatever check `Minimap.gd` uses to know this — since `Minimap.gd` is deliberately decoupled from `Command.Type` (per the "Wiring" section below), the cleanest way to keep that decoupling is to have `Player.gd` tell the minimap once, via a simple setter, whenever `pending_command_type` changes (the same `_set_pending_command_type()` setter `command_card_layout.md` already introduces for the command-card button highlighting — one more call site, `command_card_ui.minimap.set_command_armed(new_type != Command.Type.NONE)`, not a second mechanism).
+- **Reuse `minimap_left_clicked`, don't add a third signal.** `Player.gd`'s existing `_on_minimap_left_clicked(world_position)` handler already does the right thing per the input model above (recenter if nothing's armed, issue the command if something is) — emitting the same signal on every drag-motion event, not just on initial press, means drag-panning is just "the existing recenter handler firing repeatedly," not new `Player.gd` logic.
+
 ### Coordinate math — invert the blip-placement formula
 
 The unit-blip formula (see above) is `minimap_pos = (unit.global_position / Vector2(map_width, map_height)) * minimap_size`. A minimap click needs the inverse:
@@ -69,7 +114,50 @@ The unit-blip formula (see above) is `minimap_pos = (unit.global_position / Vect
 var world_position = (click_local_position / minimap_size) * Vector2(GameManager.map_width, GameManager.map_height)
 ```
 
-Build the minimap as a proper `Control` (not a raw `_unhandled_input` listener) and read clicks via its `gui_input(event)` signal — `event.position` there already arrives in the Control's own local coordinate space, so `click_local_position` is just `event.position`, with no manual "is this click even inside the minimap's rect" math needed. Use the Control's own `size` property for `minimap_size` rather than a hardcoded constant, so this stays correct even if `command_card_layout.md`'s exact panel width changes later. (One minor, low-priority caveat: if the minimap widget's aspect ratio doesn't exactly match `map_width : map_height`, this per-axis scale will very slightly distort click accuracy near the edges — negligible for a schematic minimap at this scale, not worth solving unless it's actually noticeable in practice.)
+Build the minimap as a proper `Control` (not a raw `_unhandled_input` listener) and read clicks via its `gui_input(event)` signal — `event.position` there already arrives in the Control's own local coordinate space, so `click_local_position` is just `event.position`, with no manual "is this click even inside the minimap's rect" math needed. Use the Control's own `size` property for `minimap_size` rather than a hardcoded constant, so this stays correct even if `command_card_layout.md`'s exact panel width changes later.
+
+### Aspect ratio correction (upgraded from "low priority caveat", 2026-07-25)
+
+The original version of this doc dismissed aspect-ratio distortion as a negligible edge case, on an unstated assumption that maps are roughly square. Checked against the actual data, that assumption is wrong for 2 of the 3 existing maps: `BaseMap._set_map_dimensions()` (`maps/templates/BaseMap.gd:119-131`) computes `GameManager.map_width`/`map_height` dynamically per map from each `TileMapLayer.get_used_rect().size * 32`, and decoding the real tile data gives:
+
+| Map | `map_width × map_height` | Square? |
+|---|---|---|
+| `SingleplayerTestMap` | 1120 × 608 | No — 1.84:1 |
+| `StressTestMap` | 8096 × 8096 | Yes |
+| `MultiplayerTestMap` | 1376 × 768 | No — 1.79:1 |
+
+Only the stress-test map happens to be square; both actual gameplay-sized test maps are meaningfully rectangular (~1.8:1). `command_card_layout.md`'s `MinimapPanel` is a fixed `126×126` square, so a straight per-axis scale (`unit.position / Vector2(map_width, map_height) * minimap_size`) would stretch blips and click coordinates by nearly 2x more on one axis than the other on both of the maps players actually spend time on today — not a rare edge case, the common case.
+
+The fix is a standard letterbox/pillarbox calculation, done once (cache it, don't recompute per blip) whenever the map loads or the panel resizes:
+
+```gdscript
+# Minimap.gd
+var draw_rect: Rect2  # the largest map-aspect-ratio box that fits inside `size`, centered
+
+func _recalculate_draw_rect() -> void:
+    var map_size = Vector2(GameManager.map_width, GameManager.map_height)
+    var scale = min(size.x / map_size.x, size.y / map_size.y)
+    var box_size = map_size * scale
+    var box_origin = (size - box_size) / 2.0
+    draw_rect = Rect2(box_origin, box_size)
+```
+
+Every blip-placement and click-inversion calculation below uses `draw_rect.position` and `draw_rect.size` instead of the Control's raw `size` and `Vector2.ZERO`:
+
+```gdscript
+# Placing a blip:
+var minimap_pos = draw_rect.position + (unit.global_position / Vector2(GameManager.map_width, GameManager.map_height)) * draw_rect.size
+
+# Inverting a click:
+var local = event.position - draw_rect.position
+var world_position = (local / draw_rect.size) * Vector2(GameManager.map_width, GameManager.map_height)
+```
+
+Two details that matter in practice:
+- **Clicks outside `draw_rect` (in the letterbox margin) should be ignored**, not clamped to a map edge — check `draw_rect.has_point(event.position)` before doing anything else in `_gui_input()`, otherwise clicking the empty margin area silently issues a command/recenter at whatever edge the math happens to clamp to.
+- **Call `_recalculate_draw_rect()` on map load and keep it cached** — recomputing it every throttled tick (or worse, every blip) is pointless work; `GameManager.map_width`/`map_height` don't change after a map loads.
+
+This is a few extra lines, not a redesign — worth doing correctly from the start rather than retrofitting once a genuinely non-square map exists and someone notices minimap clicks landing off-target near the edges.
 
 ### Why this needs a `Player.gd` refactor, not just a new signal handler
 
@@ -87,6 +175,8 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 
 - The main-view mouse handlers compute `event_position` from screen coordinates (unchanged), then call this shared helper with it.
 - The minimap's click handler computes `world_position` via the inverse-scale formula above, then calls the exact same helper — skipping the screen-to-world conversion entirely, which is the whole point.
+
+**Correction, 2026-07-19 — there's a third duplicated call site, not two.** Re-reading `Player.gd` directly (not just this doc's prior description of it): besides `_read_and_queue_command()` and `_read_shift_command()`, `_unhandled_input()` has its own inline copy of this exact pattern at the top — the block that fires an already-pending command immediately on left-click and `return`s before box-selection logic runs. `command_card_layout.md`'s Status Check (2026-07-19) has the full detail; when doing this extraction, update all three, not just the two named functions.
 
 This is the same principle `command_card_layout.md` already applies to the `CommandCard` buttons (issue commands through shared functions, not duplicated logic) — extend that one refactor to cover *all three* new command-input sources (buttons, minimap-right-click, minimap-left-click-with-pending-command) at once, rather than doing it three separate times.
 
@@ -146,17 +236,20 @@ A new `Minimap.tscn`/`.gd`, instanced as the left child of `command_card_layout.
 ## Implementation Steps
 
 1. Build `Minimap.gd`/`.tscn` as a `Control` (`mouse_filter` set to stop, so it actually receives `gui_input`) with a throttled `Timer` child (start around 0.15s, adjust by feel) for the blip redraw.
-2. On the timer's `timeout`, iterate `get_tree().get_nodes_in_group("Unit")`, compute each unit's minimap-local position via the linear-scale formula above, then call `queue_redraw()`.
-3. In `_draw()`, draw one dot per live unit, colored via `PlayerColorRegistry.get_option(unit.unit_owner.player_color)`.
-4. Add `minimap_left_clicked`/`minimap_right_clicked` signals, emitted from `_gui_input(event)` using the inverse-scale formula on `event.position`.
-5. In `CommandCardUI.gd`, forward both signals upward.
-6. In `Player.gd`: extract `_queue_command_at_world_position()` from the existing duplicated logic in `_read_and_queue_command()`/`_read_shift_command()`; update those two functions to call it instead of inlining the logic; connect `CommandCardUI`'s forwarded signals to the two new handlers described in "Wiring" above.
-7. Wire the left-click-with-no-pending-command path to `camera.position = world_position` followed by `camera._fix_out_of_bounds_camera()`.
-8. Playtest specifically on `stress_test_map.md`'s 400-unit map with the profiler open (the same profiler pass that map's own Definition of Done already requires) — confirm the minimap's own draw calls don't show up as a meaningful frame-time cost. This is the concrete verification that Option B's cheapness argument actually held, not just a theoretical claim.
-9. Playtest the full input model deliberately: right-click issues a command at the correct location without moving the camera; left-click with a command armed issues it without moving the camera; left-click with nothing armed recenters the camera; a click near the map's edge doesn't put the camera out of bounds.
-10. *(Follow-up, not v1)* Static terrain thumbnail background.
-11. *(Follow-up, not v1)* Camera viewport-rect overlay.
-12. *(Follow-up, not v1)* Shift-queued commands from the minimap.
+2. Implement `_recalculate_draw_rect()` (aspect-ratio letterbox section above), called once on map load / panel resize and cached — not recomputed per blip or per tick.
+3. On the timer's `timeout`, iterate `get_tree().get_nodes_in_group("Unit")`, compute each unit's minimap-local position via `draw_rect`-relative linear-scale formula above, then call `queue_redraw()`.
+4. In `_draw()`, draw one dot per live unit, colored via `PlayerColorRegistry.get_option(unit.unit_owner.player_color).material.get_shader_parameter("base_color")` (corrected color-lookup call, above).
+5. Add `minimap_left_clicked`/`minimap_right_clicked` signals, emitted from `_gui_input(event)` using the `draw_rect`-relative inverse-scale formula on `event.position` — ignoring clicks outside `draw_rect` (letterbox margin).
+6. Add left-click-drag camera panning (section above): `is_dragging_camera` bool, gated off whenever a command is armed, re-emitting `minimap_left_clicked` on drag motion rather than adding a new signal.
+7. In `CommandCardUI.gd`, forward both click signals upward.
+8. In `Player.gd`: extract `_queue_command_at_world_position()` from the existing duplicated logic in `_read_and_queue_command()`/`_read_shift_command()`; update those two functions to call it instead of inlining the logic; connect `CommandCardUI`'s forwarded signals to the two new handlers described in "Wiring" above.
+9. Wire the left-click-with-no-pending-command path to `camera.position = world_position` followed by `camera._fix_out_of_bounds_camera()`.
+10. Wire `Player.gd`'s `_set_pending_command_type()` setter (from `command_card_layout.md`) to also call the minimap's `set_command_armed()`, so left-click-drag correctly disables itself while a command is armed.
+11. Playtest specifically on `stress_test_map.md`'s 400-unit map with the profiler open (the same profiler pass that map's own Definition of Done already requires) — confirm the minimap's own draw calls don't show up as a meaningful frame-time cost. This is the concrete verification that Option B's cheapness argument actually held, not just a theoretical claim.
+12. Playtest the full input model deliberately: right-click issues a command at the correct location without moving the camera; left-click with a command armed issues it without moving the camera; left-click with nothing armed recenters the camera and dragging pans it smoothly; a click near the map's edge doesn't put the camera out of bounds; a click in the letterbox margin (on `SingleplayerTestMap`/`MultiplayerTestMap`, both non-square) does nothing rather than clamping to an edge.
+13. *(Follow-up, not v1)* Static terrain thumbnail background.
+14. *(Follow-up, not v1)* Camera viewport-rect overlay.
+15. *(Follow-up, not v1)* Shift-queued commands from the minimap.
 
 ---
 
@@ -174,16 +267,21 @@ A new `Minimap.tscn`/`.gd`, instanced as the left child of `command_card_layout.
 
 **Letting a click-armed pending command also recenter the camera.** Per the input model above, a left-click that issues a pending command should *not* also move the camera — mixing the two would make command-issuing from the minimap feel inconsistent with issuing the same command from the main view (which never moves the camera either).
 
+**Scaling blips/clicks against the Control's raw `size` instead of the aspect-ratio-corrected `draw_rect`.** `SingleplayerTestMap` (1120×608) and `MultiplayerTestMap` (1376×768) are both meaningfully non-square — only `StressTestMap` happens to be square. Skipping the letterbox math because "the minimap looks fine" on a quick square-map test will silently break click accuracy the first time someone plays on a rectangular map.
+
 ---
 
 ## Definition of Done
 
 - [ ] `Minimap.gd`/`.tscn` built as a throttled `_draw()`-based blip renderer, not a second camera/viewport
-- [ ] Unit blips colored correctly per `PlayerColorRegistry`
+- [ ] `draw_rect` aspect-ratio letterbox calculated and cached; blips and click math both use it instead of raw Control `size`
+- [ ] Unit blips colored correctly per `PlayerColorRegistry`, via `color_option.material.get_shader_parameter("base_color")`
 - [ ] Manually verified on `stress_test_map.md`'s 400-unit map, profiler running, with no meaningful added frame cost from the minimap
 - [ ] `Player.gd`'s command-issuing logic refactored into a shared `_queue_command_at_world_position()` helper, used by both main-view input and minimap input (no duplicated logic)
 - [ ] Right-click on the minimap issues a command (respecting `pending_command_type`) at the exact world position corresponding to the click, without moving the camera
 - [ ] Left-click on the minimap with a pending command armed issues it at the correct location, without moving the camera
 - [ ] Left-click on the minimap with no pending command recenters the camera there, correctly clamped via `_fix_out_of_bounds_camera()` near map edges
+- [ ] Left-click-drag on the minimap (no command armed) pans the camera smoothly; correctly disabled while a command is armed
+- [ ] Verified on a non-square map (`SingleplayerTestMap` or `MultiplayerTestMap`, not just `StressTestMap`) that blips and clicks land in the correct place with no stretch distortion, and clicks in the letterbox margin are ignored rather than clamped
 - [ ] *(Follow-up, tracked but not blocking)* terrain thumbnail background
 - [ ] *(Follow-up, tracked but not blocking)* camera viewport-rect overlay + click-to-recenter

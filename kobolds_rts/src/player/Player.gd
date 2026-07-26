@@ -34,14 +34,18 @@ var command_to_issue
 @onready var camera = $Camera2D
 @onready var pause_menu = $CanvasLayer/PauseMenu
 @onready var score_hud = $CanvasLayer/ScoreHUD
+@onready var command_card_ui = $CanvasLayer/CommandCardUI
 
 func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
 		score_hud.set_should_be_visible(true)
+		command_card_ui.set_should_be_visible(true)
+		command_card_ui.command_card.command_pressed.connect(_on_command_card_pressed)
 		camera.make_current()
 	else:
 		score_hud.set_should_be_visible(false)
+		command_card_ui.set_should_be_visible(false)
 
 func load_data(save_data: Dictionary):
 	player_id = save_data.player_id
@@ -81,7 +85,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 					# Reset pending command type for future commands
-					pending_command_type = Command.Type.NONE
+					_set_pending_command_type(Command.Type.NONE)
 					return
 				_deselect_all.rpc()
 				_start_box_selection(event)
@@ -130,7 +134,9 @@ func _deselect_all():
 		weakref_selected.erase(unit)
 
 	# Reset pending command type for future commands
-	pending_command_type = Command.Type.NONE
+	_set_pending_command_type(Command.Type.NONE)
+	
+	command_card_ui.selection_panel.update_from_selection(selected)
 
 func get_movement_group():
 	return weakref_selected
@@ -193,29 +199,70 @@ func _execute_box_selection(unit_paths: Array[NodePath]):
 		if unit != null:
 			unit.select()
 			unit.active_commander = self
+	command_card_ui.selection_panel.update_from_selection(selected)
 
 func _on_unit_died(unit_instance):
 	selected.erase(unit_instance)
+	command_card_ui.selection_panel.update_from_selection(selected)
 	for weak_unit in weakref_selected:
 		if weak_unit.get_ref() == unit_instance:
 			weakref_selected.erase(weak_unit)
 			break
 
+func _issue_move_command() -> void:
+	_set_pending_command_type(Command.Type.MOVE)
+
+func _issue_attack_move_command() -> void:
+	_set_pending_command_type(Command.Type.ATTACK_MOVE)
+
+func _issue_patrol_command() -> void:
+	_set_pending_command_type(Command.Type.PATROL)
+
+func _issue_hold_command() -> void:
+	# Reset pending command type as "hold" applies immediately.
+	_set_pending_command_type(Command.Type.NONE)
+	command_card_ui.command_card.set_armed_command(Command.Type.HOLD)
+	command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+
+func _issue_stop_command() -> void:
+	# Reset pending command type as "stop" applies immediately.
+	_set_pending_command_type(Command.Type.NONE)
+	command_card_ui.command_card.set_armed_command(Command.Type.STOP)
+	command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+
+func _on_command_card_pressed(command_type: Command.Type) -> void:
+	match command_type:
+		Command.Type.MOVE:
+			_issue_move_command()
+		Command.Type.ATTACK_MOVE:
+			_issue_attack_move_command()
+		Command.Type.PATROL:
+			_issue_patrol_command()
+		Command.Type.HOLD:
+			_issue_hold_command()
+		Command.Type.STOP:
+			_issue_stop_command()
+
 func _read_shift_command(event):
 	if event is InputEventKey:
-		match event.keycode:
-			KEY_A:
-				pending_command_type = Command.Type.ATTACK_MOVE
-			KEY_P:
-				pending_command_type = Command.Type.PATROL
-			KEY_H:
-				pending_command_type = Command.Type.NONE
-				command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
-				shift_command_queue.append(command_issued.to_dict())
-			KEY_S:
-				pending_command_type = Command.Type.NONE
-				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
-				shift_command_queue.append(command_issued.to_dict())
+		if event.is_action_pressed("move"):
+			_issue_move_command()
+		elif event.is_action_pressed("attack_move"):
+			_issue_attack_move_command()
+		elif event.is_action_pressed("patrol"):
+			_issue_patrol_command()
+		elif event.is_action_pressed("hold"):
+			_set_pending_command_type(Command.Type.NONE)
+			command_card_ui.command_card.set_armed_command(Command.Type.HOLD)
+			command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+			shift_command_queue.append(command_issued.to_dict())
+		elif event.is_action_pressed("stop"):
+			_set_pending_command_type(Command.Type.NONE)
+			command_card_ui.command_card.set_armed_command(Command.Type.STOP)
+			command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+			shift_command_queue.append(command_issued.to_dict())
 	elif event is InputEventMouseButton:
 		# If we're working with shift commands, we draw lines from the units to where the commands
 		# are going. TODO: Put this in a separate function at some point.
@@ -242,13 +289,13 @@ func _read_shift_command(event):
 				# reset the pending_command_type for ease of queuing more shift
 				# commands, but then that's inconsistent behavior so I'm not sure
 				# about that.
-				pending_command_type = Command.Type.NONE
+				_set_pending_command_type(Command.Type.NONE)
 			MOUSE_BUTTON_RIGHT:
 				if pending_command_type == Command.Type.NONE:
-					pending_command_type = Command.Type.MOVE
+					_set_pending_command_type(Command.Type.MOVE)
 				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 				# Reset pending command type for future commands
-				pending_command_type = Command.Type.NONE
+				_set_pending_command_type(Command.Type.NONE)
 				shift_command_queue.append(command_issued.to_dict())
 				previous_mouse_location = event_position
 
@@ -259,25 +306,20 @@ func _queue_shift_command():
 	# Make a deep copy of the shift_command_queue, issue it, and then clear the shift_command_queue.
 	command_list.append({"command": shift_command_queue.duplicate(true), "is_shift": true})
 	shift_command_queue.clear()
-	pending_command_type = Command.Type.NONE
+	_set_pending_command_type(Command.Type.NONE)
 
 func _read_and_queue_command(event):
 	if event is InputEventKey:
-		match event.keycode:
-			KEY_A:
-				pending_command_type = Command.Type.ATTACK_MOVE
-			KEY_P:
-				pending_command_type = Command.Type.PATROL
-			KEY_H:
-				# Reset pending command type as "hold" applies immediately.
-				pending_command_type = Command.Type.NONE
-				command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
-				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
-			KEY_S:
-				# Reset pending command type as "stop" applies immediately.
-				pending_command_type = Command.Type.NONE
-				command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
-				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+		if event.is_action_pressed("move"):
+			_issue_move_command()
+		elif event.is_action_pressed("attack_move"):
+			_issue_attack_move_command()
+		elif event.is_action_pressed("patrol"):
+			_issue_patrol_command()
+		elif event.is_action_pressed("hold"):
+			_issue_hold_command()
+		elif event.is_action_pressed("stop"):
+			_issue_stop_command()
 	elif event is InputEventMouseButton:
 		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 		match event.button_index:
@@ -287,15 +329,19 @@ func _read_and_queue_command(event):
 					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 					# Reset pending command type for future commands
-					pending_command_type = Command.Type.NONE
+					_set_pending_command_type(Command.Type.NONE)
 			MOUSE_BUTTON_RIGHT:
 				# If we don't have a pending_command_type, make it a move command.
 				if pending_command_type == Command.Type.NONE:
-					pending_command_type = Command.Type.MOVE
+					_set_pending_command_type(Command.Type.MOVE)
 				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 				# Reset pending command type for future commands
-				pending_command_type = Command.Type.NONE
+				_set_pending_command_type(Command.Type.NONE)
 				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+
+func _set_pending_command_type(new_type: Command.Type) -> void:
+	pending_command_type = new_type
+	command_card_ui.command_card.set_armed_command(new_type)
 
 @rpc("any_peer", "call_local", "reliable")
 func issue_units_command(issued_command, position_modifier, is_shift_command: bool = false):

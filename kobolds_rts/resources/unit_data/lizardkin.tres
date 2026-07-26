@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3 uid="uid://c7rpt4ka57vxb"]
+[gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://c7rpt4ka57vxb"]
 
 [ext_resource type="Script" uid="uid://cpfjr5e4h06k8" path="res://resources/UnitData.gd" id="1_8bdcw"]
+[ext_resource type="Texture2D" uid="uid://bjtg5akvb2j5u" path="res://assets/Lizardkin_Icon.png" id="1_86ydh"]
 
 [resource]
 script = ExtResource("1_8bdcw")
@@ -9,4 +10,6 @@ attack_range = 20.0
 damage = 12.0
 max_health = 65.0
 score_bounty = 200.0
+display_name = "Lizardkin"
+icon = ExtResource("1_86ydh")
 metadata/_custom_type_script = "uid://cpfjr5e4h06k8"
