@@ -1,11 +1,14 @@
 extends Control
 
-# const BLIP_RADIUS: float = 2.0
-const BLIP_LENGTH: float = 2.0
+
+signal minimap_left_clicked(world_position: Vector2)
+signal minimap_right_clicked(world_position: Vector2)
 
 @onready var redraw_timer = $RedrawTimer
 
 var draw_rectangle: Rect2 = Rect2()
+# const BLIP_RADIUS: float = 2.0
+const BLIP_LENGTH: float = 2.0
 
 func _ready() -> void:
 	redraw_timer.timeout.connect(_on_redraw_timer_timeout)
@@ -47,3 +50,17 @@ func _draw() -> void:
 		var square_pos = minimap_pos - (square_size / 2)
 		# draw_circle(minimap_pos, BLIP_LENGTH, blip_color)
 		draw_rect(Rect2(square_pos, square_size), blip_color)
+
+func _local_to_world(local_position: Vector2) -> Vector2:
+	var local = local_position - draw_rectangle.position
+	return (local / draw_rectangle.size) * Vector2(GameManager.map_width, GameManager.map_height)
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.is_pressed():
+		if not draw_rectangle.has_point(event.position):
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			minimap_left_clicked.emit(_local_to_world(event.position))
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			minimap_right_clicked.emit(_local_to_world(event.position))
+	

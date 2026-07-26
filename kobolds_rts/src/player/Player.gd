@@ -42,6 +42,8 @@ func _ready():
 		score_hud.set_should_be_visible(true)
 		command_card_ui.set_should_be_visible(true)
 		command_card_ui.command_card.command_pressed.connect(_on_command_card_pressed)
+		command_card_ui.minimap_left_clicked.connect(_on_minimap_left_clicked)
+		command_card_ui.minimap_right_clicked.connect(_on_minimap_right_clicked)
 		camera.make_current()
 	else:
 		score_hud.set_should_be_visible(false)
@@ -56,12 +58,6 @@ func load_data(save_data: Dictionary):
 	starting_camera_position = save_data.camera_position
 
 func _physics_process(_delta) -> void:
-	# Do we have to call these as .rpc() functions? 32:07 in the FPS video.
-	# @rpc("call_local")
-	# 35:14 - has @rpc("any_peer") for taking damage. Hrrm...
-	# NOTE: .rpc() versus rpc_id(network_id)
-	# Maybe just need to RPC the issue command command.
-
 	# Issue our commands if we have them.
 	if command_list != []:
 		# Command to issue structure looks like this:
@@ -82,10 +78,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				# Deselect everything before we issue a new move order.
 				if pending_command_type != Command.Type.NONE:
 					var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
-					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
-					# Reset pending command type for future commands
-					_set_pending_command_type(Command.Type.NONE)
+					#command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+					#command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+					## Reset pending command type for future commands
+					#_set_pending_command_type(Command.Type.NONE)
+					_queue_command_at_world_position(event_position, MOUSE_BUTTON_LEFT)
 					return
 				_deselect_all.rpc()
 				_start_box_selection(event)
@@ -245,6 +242,16 @@ func _on_command_card_pressed(command_type: Command.Type) -> void:
 		Command.Type.STOP:
 			_issue_stop_command()
 
+func _on_minimap_left_clicked(world_position: Vector2) -> void:
+	if pending_command_type != Command.Type.NONE:
+		_queue_command_at_world_position(world_position, MOUSE_BUTTON_LEFT)
+	else:
+		camera.position = world_position
+		camera._fix_out_of_bounds_camera()
+
+func _on_minimap_right_clicked(world_position: Vector2) -> void:
+	_queue_command_at_world_position(world_position, MOUSE_BUTTON_RIGHT)
+
 func _read_shift_command(event):
 	if event is InputEventKey:
 		if event.is_action_pressed("move"):
@@ -278,26 +285,27 @@ func _read_shift_command(event):
 		else:
 			select_draw.queue_shift_line(previous_mouse_location, event_position)
 			select_draw.draw_shift_lines()
-		match event.button_index:
-			MOUSE_BUTTON_LEFT:
-				if pending_command_type != Command.Type.NONE:
-					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-					shift_command_queue.append(command_issued.to_dict())
-				previous_mouse_location = event_position
-				# Reset pending command type for future commands
-				# For shift commands specifically it MIGHT be worth it to not
-				# reset the pending_command_type for ease of queuing more shift
-				# commands, but then that's inconsistent behavior so I'm not sure
-				# about that.
-				_set_pending_command_type(Command.Type.NONE)
-			MOUSE_BUTTON_RIGHT:
-				if pending_command_type == Command.Type.NONE:
-					_set_pending_command_type(Command.Type.MOVE)
-				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-				# Reset pending command type for future commands
-				_set_pending_command_type(Command.Type.NONE)
-				shift_command_queue.append(command_issued.to_dict())
-				previous_mouse_location = event_position
+		_queue_command_at_world_position(event_position, event.button_index, true)
+		#match event.button_index:
+			#MOUSE_BUTTON_LEFT:
+				#if pending_command_type != Command.Type.NONE:
+					#command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+					#shift_command_queue.append(command_issued.to_dict())
+				#previous_mouse_location = event_position
+				## Reset pending command type for future commands
+				## For shift commands specifically it MIGHT be worth it to not
+				## reset the pending_command_type for ease of queuing more shift
+				## commands, but then that's inconsistent behavior so I'm not sure
+				## about that.
+				#_set_pending_command_type(Command.Type.NONE)
+			#MOUSE_BUTTON_RIGHT:
+				#if pending_command_type == Command.Type.NONE:
+					#_set_pending_command_type(Command.Type.MOVE)
+				#command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+				## Reset pending command type for future commands
+				#_set_pending_command_type(Command.Type.NONE)
+				#shift_command_queue.append(command_issued.to_dict())
+				#previous_mouse_location = event_position
 
 func _queue_shift_command():
 	# Clear the canvas of the shift lines, and clean up previous variables.
@@ -322,26 +330,52 @@ func _read_and_queue_command(event):
 			_issue_stop_command()
 	elif event is InputEventMouseButton:
 		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
-		match event.button_index:
-			MOUSE_BUTTON_LEFT:
-				# If the pending command is NONE, then no action is needed.
-				if pending_command_type != Command.Type.NONE:
-					command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
-					# Reset pending command type for future commands
-					_set_pending_command_type(Command.Type.NONE)
-			MOUSE_BUTTON_RIGHT:
-				# If we don't have a pending_command_type, make it a move command.
-				if pending_command_type == Command.Type.NONE:
-					_set_pending_command_type(Command.Type.MOVE)
-				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
-				# Reset pending command type for future commands
-				_set_pending_command_type(Command.Type.NONE)
-				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+		_queue_command_at_world_position(event_position, event.button_index)
+		#match event.button_index:
+			#MOUSE_BUTTON_LEFT:
+				## If the pending command is NONE, then no action is needed.
+				#if pending_command_type != Command.Type.NONE:
+					#command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+					#command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+					## Reset pending command type for future commands
+					#_set_pending_command_type(Command.Type.NONE)
+			#MOUSE_BUTTON_RIGHT:
+				## If we don't have a pending_command_type, make it a move command.
+				#if pending_command_type == Command.Type.NONE:
+					#_set_pending_command_type(Command.Type.MOVE)
+				#command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
+				## Reset pending command type for future commands
+				#_set_pending_command_type(Command.Type.NONE)
+				#command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 
 func _set_pending_command_type(new_type: Command.Type) -> void:
 	pending_command_type = new_type
 	command_card_ui.command_card.set_armed_command(new_type)
+
+func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false) -> void:
+	match button_index:
+		MOUSE_BUTTON_LEFT:
+			if pending_command_type != Command.Type.NONE:
+				command_issued = Command.new(pending_command_type, world_position, Time.get_ticks_msec())
+				if is_shift_command:
+					shift_command_queue.append(command_issued.to_dict())
+				else:
+					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+				# Reset pending command type for future commands
+				_set_pending_command_type(Command.Type.NONE)
+			if is_shift_command:
+				previous_mouse_location = world_position
+		MOUSE_BUTTON_RIGHT:
+			if pending_command_type == Command.Type.NONE:
+				_set_pending_command_type(Command.Type.MOVE)
+			command_issued = Command.new(pending_command_type, world_position, Time.get_ticks_msec())
+			if is_shift_command:
+				shift_command_queue.append(command_issued.to_dict())
+				previous_mouse_location = world_position
+			else:
+				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+			# Reset pending command type for future commands
+			_set_pending_command_type(Command.Type.NONE)
 
 @rpc("any_peer", "call_local", "reliable")
 func issue_units_command(issued_command, position_modifier, is_shift_command: bool = false):
