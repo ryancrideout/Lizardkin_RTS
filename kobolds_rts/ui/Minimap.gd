@@ -1,0 +1,49 @@
+extends Control
+
+# const BLIP_RADIUS: float = 2.0
+const BLIP_LENGTH: float = 2.0
+
+@onready var redraw_timer = $RedrawTimer
+
+var draw_rectangle: Rect2 = Rect2()
+
+func _ready() -> void:
+	redraw_timer.timeout.connect(_on_redraw_timer_timeout)
+
+# Called externally by BaseMap._initialize_player_cameras(), after
+# GameManager.map_width/map_height are set — see minimap_implementation_2026-07-25.md
+# Correction 2 for why this can't run from _ready() instead.
+func recalculate_draw_rect() -> void:
+	if GameManager.map_width == null or GameManager.map_height == null:
+		return
+	var map_size = Vector2(GameManager.map_width, GameManager.map_height)
+	var draw_scale = min(size.x / map_size.x, size.y / map_size.y)
+	var box_size = map_size * draw_scale
+	var box_origin = (size - box_size) / 2.0
+	draw_rectangle = Rect2(box_origin, box_size)
+	queue_redraw()
+
+func _on_redraw_timer_timeout() -> void:
+	queue_redraw()
+
+func _draw() -> void:
+	if GameManager.map_width == null or GameManager.map_height == null:
+		return
+	var map_size = Vector2(GameManager.map_width, GameManager.map_height)
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		if not is_instance_valid(unit):
+			continue
+		var minimap_pos = draw_rectangle.position + (unit.global_position / map_size) * draw_rectangle.size
+		var blip_color: Color
+		if unit.unit_owner == null:
+			blip_color = Color.DIM_GRAY
+		else:
+			var color_option = PlayerColorRegistry.get_option(unit.unit_owner.player_color)
+			if color_option == null:
+				continue
+			blip_color = color_option.material.get_shader_parameter("base_color")
+		var square_size = Vector2(BLIP_LENGTH * 2, BLIP_LENGTH * 2)
+		# Offset the position so the square is centered on the unit coordinates
+		var square_pos = minimap_pos - (square_size / 2)
+		# draw_circle(minimap_pos, BLIP_LENGTH, blip_color)
+		draw_rect(Rect2(square_pos, square_size), blip_color)
