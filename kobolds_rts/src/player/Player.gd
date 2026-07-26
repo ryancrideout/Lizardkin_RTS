@@ -233,6 +233,7 @@ func _issue_hold_command() -> void:
 	# Reset pending command type as "hold" applies immediately.
 	# pending_command_type = Command.Type.NONE
 	_set_pending_command_type(Command.Type.NONE)
+	command_card_ui.command_card.set_armed_command(Command.Type.HOLD)
 	command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
 	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 
@@ -240,6 +241,7 @@ func _issue_stop_command() -> void:
 	# Reset pending command type as "stop" applies immediately.
 	# pending_command_type = Command.Type.NONE
 	_set_pending_command_type(Command.Type.NONE)
+	command_card_ui.command_card.set_armed_command(Command.Type.STOP)
 	command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 
@@ -267,11 +269,13 @@ func _read_shift_command(event):
 		elif event.is_action_pressed("hold"):
 			# pending_command_type = Command.Type.NONE
 			_set_pending_command_type(Command.Type.NONE)
+			command_card_ui.command_card.set_armed_command(Command.Type.HOLD)
 			command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
 			shift_command_queue.append(command_issued.to_dict())
 		elif event.is_action_pressed("stop"):
 			# pending_command_type = Command.Type.NONE
 			_set_pending_command_type(Command.Type.NONE)
+			command_card_ui.command_card.set_armed_command(Command.Type.STOP)
 			command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 			shift_command_queue.append(command_issued.to_dict())
 		#match event.keycode:

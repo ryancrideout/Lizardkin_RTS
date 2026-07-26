@@ -34,3 +34,5 @@ func set_armed_command(command_type: Command.Type) -> void:
 	move_button.set_pressed_no_signal(command_type == Command.Type.MOVE)
 	attack_move_button.set_pressed_no_signal(command_type == Command.Type.ATTACK_MOVE)
 	patrol_button.set_pressed_no_signal(command_type == Command.Type.PATROL)
+	hold_button.set_pressed_no_signal(command_type == Command.Type.HOLD)
+	stop_button.set_pressed_no_signal(command_type == Command.Type.STOP)
