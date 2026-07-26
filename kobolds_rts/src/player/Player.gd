@@ -210,15 +210,12 @@ func _on_unit_died(unit_instance):
 			break
 
 func _issue_move_command() -> void:
-	#pending_command_type = Command.Type.MOVE
 	_set_pending_command_type(Command.Type.MOVE)
 
 func _issue_attack_move_command() -> void:
-	# pending_command_type = Command.Type.ATTACK_MOVE
 	_set_pending_command_type(Command.Type.ATTACK_MOVE)
 
 func _issue_patrol_command() -> void:
-	# pending_command_type = Command.Type.PATROL
 	_set_pending_command_type(Command.Type.PATROL)
 
 func _issue_hold_command() -> void:
@@ -295,7 +292,6 @@ func _read_shift_command(event):
 				_set_pending_command_type(Command.Type.NONE)
 			MOUSE_BUTTON_RIGHT:
 				if pending_command_type == Command.Type.NONE:
-					# pending_command_type = Command.Type.MOVE
 					_set_pending_command_type(Command.Type.MOVE)
 				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 				# Reset pending command type for future commands
@@ -337,7 +333,6 @@ func _read_and_queue_command(event):
 			MOUSE_BUTTON_RIGHT:
 				# If we don't have a pending_command_type, make it a move command.
 				if pending_command_type == Command.Type.NONE:
-					# pending_command_type = Command.Type.MOVE
 					_set_pending_command_type(Command.Type.MOVE)
 				command_issued = Command.new(pending_command_type, event_position, Time.get_ticks_msec())
 				# Reset pending command type for future commands
