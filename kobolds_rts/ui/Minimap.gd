@@ -7,6 +7,8 @@ signal minimap_right_clicked(world_position: Vector2)
 @onready var redraw_timer = $RedrawTimer
 
 var draw_rectangle: Rect2 = Rect2()
+var is_dragging_camera: bool = false
+var is_command_armed: bool = false
 # const BLIP_RADIUS: float = 2.0
 const BLIP_LENGTH: float = 2.0
 
@@ -55,12 +57,32 @@ func _local_to_world(local_position: Vector2) -> Vector2:
 	var local = local_position - draw_rectangle.position
 	return (local / draw_rectangle.size) * Vector2(GameManager.map_width, GameManager.map_height)
 
+func set_command_armed(armed: bool) -> void:
+	is_command_armed = armed
+
+#func _gui_input(event: InputEvent) -> void:
+	#if event is InputEventMouseButton and event.is_pressed():
+		#if not draw_rectangle.has_point(event.position):
+			#return
+		#if event.button_index == MOUSE_BUTTON_LEFT:
+			#minimap_left_clicked.emit(_local_to_world(event.position))
+		#elif event.button_index == MOUSE_BUTTON_RIGHT:
+			#minimap_right_clicked.emit(_local_to_world(event.position))
+
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.is_pressed():
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if not draw_rectangle.has_point(event.position):
 			return
-		if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.is_pressed():
+			if not is_command_armed:
+				is_dragging_camera = true
 			minimap_left_clicked.emit(_local_to_world(event.position))
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
+		else:
+			is_dragging_camera = false
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_pressed():
+		if draw_rectangle.has_point(event.position):
 			minimap_right_clicked.emit(_local_to_world(event.position))
-	
+	elif event is InputEventMouseMotion and is_dragging_camera:
+		if draw_rectangle.has_point(event.position):
+			minimap_left_clicked.emit(_local_to_world(event.position))
+			# minimap_right_clicked.emit(_local_to_world(event.position))

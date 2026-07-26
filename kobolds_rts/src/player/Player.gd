@@ -351,6 +351,7 @@ func _read_and_queue_command(event):
 func _set_pending_command_type(new_type: Command.Type) -> void:
 	pending_command_type = new_type
 	command_card_ui.command_card.set_armed_command(new_type)
+	command_card_ui.minimap_panel.set_command_armed(new_type != Command.Type.NONE)
 
 func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false) -> void:
 	match button_index:
