@@ -498,3 +498,90 @@ One related, unaffected case: `CommandCardUI.gd`'s `_hide_all_elements()` (used 
 ### F5 — 38×38 buttons
 
 Confirmed against current `CommandCardUI.tscn`: all five `TextureButton`s (`MoveButton`, `AttackMoveButton`, `PatrolButton`, `HoldButton`, `StopButton`) already show `custom_minimum_size = Vector2(38, 38)`, consistent with Note 4's "square buttons, resize the zone to fit exactly" recommendation (5 × 38 + inter-column spacing ≈ fits the 210px `ButtonGridContainer` cleanly). **Confirmed no action needed** — bookkeeping only, not a live gap.
+
+---
+
+## Part 5 — Follow-up (third pass, 2026-07-25): Hold/Stop highlight isn't mutually exclusive with the other commands
+
+> "I notice that when I click on the command card, that if I click on the HOLD and STOP commands, both of them will stay highlighted - Ideally if you click on a different command card command, the new command will overwrite the old command, and the old command will stop being highlighted."
+
+### F6 — Root cause
+
+`CommandCard.gd`'s `set_armed_command()` only ever managed `move_button`/`attack_move_button`/`patrol_button` (a leftover from before the button-wiring fix, when Hold/Stop were assumed to have no "armed" state worth tracking):
+
+```gdscript
+# CommandCard.gd, current
+func set_armed_command(command_type: Command.Type) -> void:
+	move_button.set_pressed_no_signal(command_type == Command.Type.MOVE)
+	attack_move_button.set_pressed_no_signal(command_type == Command.Type.ATTACK_MOVE)
+	patrol_button.set_pressed_no_signal(command_type == Command.Type.PATROL)
+```
+
+`hold_button`/`stop_button` are `toggle_mode = true` `TextureButton`s with no `ButtonGroup` assigned, so Godot's built-in toggle behavior sets `button_pressed = true` the instant one is clicked — but nothing ever sets it back to `false`. Not even each other: click HOLD, then STOP, and Godot only touches STOP's own pressed state, so HOLD stays visually stuck highlighted. Clicking MOVE afterward wouldn't clear it either, since `set_armed_command` never touched Hold/Stop in either direction.
+
+### F7 — Fix: make `set_armed_command` the single source of truth for all five buttons
+
+`CommandCard.gd` — expand the method to cover Hold/Stop too:
+
+```gdscript
+func set_armed_command(command_type: Command.Type) -> void:
+	move_button.set_pressed_no_signal(command_type == Command.Type.MOVE)
+	attack_move_button.set_pressed_no_signal(command_type == Command.Type.ATTACK_MOVE)
+	patrol_button.set_pressed_no_signal(command_type == Command.Type.PATROL)
+	hold_button.set_pressed_no_signal(command_type == Command.Type.HOLD)
+	stop_button.set_pressed_no_signal(command_type == Command.Type.STOP)
+```
+
+`Player.gd`'s `_issue_hold_command()`/`_issue_stop_command()` must keep resetting `pending_command_type` to `NONE` directly (not via `_set_pending_command_type()`, which would call `set_armed_command(NONE)` and immediately un-highlight the button just clicked) — but must separately call `set_armed_command()` with the real type so the UI highlights it:
+
+```gdscript
+func _issue_hold_command() -> void:
+	pending_command_type = Command.Type.NONE
+	command_card_ui.command_card.set_armed_command(Command.Type.HOLD)
+	command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+
+func _issue_stop_command() -> void:
+	pending_command_type = Command.Type.NONE
+	command_card_ui.command_card.set_armed_command(Command.Type.STOP)
+	command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+```
+
+This keeps `pending_command_type` at `NONE` so the next map click doesn't accidentally re-issue Hold/Stop at a target location (the existing gating logic in `_unhandled_input`/`_read_and_queue_command`/`_read_shift_command` is untouched), while the highlight itself is now driven entirely by one function that always un-presses the other four buttons whenever any type is set — including `NONE`, which correctly clears all five when a move/attack-move/patrol command actually fires at a target.
+
+### F8 — Sanity check: `_read_shift_command`'s keyboard hold/stop branches need the identical manual fix; `_read_and_queue_command` does not
+
+Traced every call site that can trigger Hold/Stop (button click, and both keyboard-shortcut input functions):
+
+- **`_read_and_queue_command()`** (lines 351–354) calls `_issue_hold_command()`/`_issue_stop_command()` directly — already covered by the F7 fix above, no separate change needed here.
+- **`_read_shift_command()`** (the shift-queue input path) does **not** call those helpers for Hold/Stop — it duplicates the logic inline, because it needs to append to `shift_command_queue` instead of `command_list`:
+
+```gdscript
+# _read_shift_command, current — duplicates _issue_hold_command/_issue_stop_command's body
+elif event.is_action_pressed("hold"):
+	_set_pending_command_type(Command.Type.NONE)
+	command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+	shift_command_queue.append(command_issued.to_dict())
+elif event.is_action_pressed("stop"):
+	_set_pending_command_type(Command.Type.NONE)
+	command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+	shift_command_queue.append(command_issued.to_dict())
+```
+
+Because this duplicates the body instead of calling the shared helper, it also duplicates the bug — it only ever resets to `NONE` and never calls `set_armed_command(HOLD)`/`set_armed_command(STOP)`. Shift-queuing a Hold or Stop via keyboard would still leave the command card unhighlighted (or stuck on whatever was last highlighted by a *different* path), inconsistent with the same shortcut going through `_read_and_queue_command()`. Needs the same manual `set_armed_command()` call added:
+
+```gdscript
+elif event.is_action_pressed("hold"):
+	pending_command_type = Command.Type.NONE
+	command_card_ui.command_card.set_armed_command(Command.Type.HOLD)
+	command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+	shift_command_queue.append(command_issued.to_dict())
+elif event.is_action_pressed("stop"):
+	pending_command_type = Command.Type.NONE
+	command_card_ui.command_card.set_armed_command(Command.Type.STOP)
+	command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+	shift_command_queue.append(command_issued.to_dict())
+```
+
+**Summary of files touched by this pass:** `CommandCard.gd` (`set_armed_command()`, one method), `Player.gd` (`_issue_hold_command()`, `_issue_stop_command()`, and `_read_shift_command()`'s hold/stop branches — three spots, same pattern each time).
