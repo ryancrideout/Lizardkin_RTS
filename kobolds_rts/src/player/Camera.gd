@@ -76,7 +76,8 @@ func _handle_keyboard_movement() -> void:
 			position.y -= keyboard_step * OptionsManager.scroll_rate
 	# if Input.is_action_pressed("ui_down") or Input.is_key_label_pressed(KEY_S):
 	if Input.is_action_pressed("ui_down"):
-		if position.y < (limit_bottom - height / 2.0 + reserved_strip_height_world):
+		# if position.y < (limit_bottom - height / 2.0 + reserved_strip_height_world):
+		if position.y < (limit_bottom - height / 2.0):
 			position.y += keyboard_step * OptionsManager.scroll_rate
 
 func _handle_mouse_movement() -> void:
@@ -91,9 +92,10 @@ func _handle_mouse_movement() -> void:
 	if local_mouse_position.y < threshold:
 		if position.y > (limit_top + height / 2.0):
 			position.y -= mouse_step * OptionsManager.scroll_rate
-	if local_mouse_position.y > (viewport_size.y - RESERVED_UI_STRIP_HEIGHT) - threshold:
-	# if local_mouse_position.y > viewport_size.y - threshold:
-		if position.y < (limit_bottom - height / 2.0 + reserved_strip_height_world):
+	# if local_mouse_position.y > (viewport_size.y - RESERVED_UI_STRIP_HEIGHT) - threshold:
+	if local_mouse_position.y > viewport_size.y - threshold:
+		# if position.y < (limit_bottom - height / 2.0 + reserved_strip_height_world):
+		if position.y < (limit_bottom - height / 2.0):
 			position.y += mouse_step * OptionsManager.scroll_rate
 
 func _fix_out_of_bounds_camera():
@@ -109,7 +111,8 @@ func _fix_out_of_bounds_camera():
 		position.x = clamp(position.x, min_x, max_x)
 		
 	var min_y = limit_top + height / 2.0
-	var max_y = limit_bottom - height / 2.0 + reserved_strip_height_world
+	# var max_y = limit_bottom - height / 2.0 + reserved_strip_height_world
+	var max_y = limit_bottom - height / 2.0
 	if min_y > max_y:
 		position.y = (limit_top + limit_bottom) / 2.0
 	else:
