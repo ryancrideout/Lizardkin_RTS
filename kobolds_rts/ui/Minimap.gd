@@ -11,9 +11,15 @@ var is_dragging_camera: bool = false
 var is_command_armed: bool = false
 # const BLIP_RADIUS: float = 2.0
 const BLIP_LENGTH: float = 2.0
+const BACKGROUND_COLOR: Color = Color(0.1, 0.1, 0.12, 1.0)
+const TERRAIN_LAYER_CUSTOM_DATA_NAME: String = "minimap_color"
+
+var terrain_texture: ImageTexture = null
+var _tile_map_layers: Array = []
 
 func _ready() -> void:
 	redraw_timer.timeout.connect(_on_redraw_timer_timeout)
+	_tile_map_layers = _find_tile_map_layers()
 
 # Called externally by BaseMap._initialize_player_cameras(), after
 # GameManager.map_width/map_height are set — see minimap_implementation_2026-07-25.md
@@ -26,6 +32,7 @@ func recalculate_draw_rect() -> void:
 	var box_size = map_size * draw_scale
 	var box_origin = (size - box_size) / 2.0
 	draw_rectangle = Rect2(box_origin, box_size)
+	_rebuild_terrain_snapshot()
 	queue_redraw()
 
 func _on_redraw_timer_timeout() -> void:
@@ -34,6 +41,9 @@ func _on_redraw_timer_timeout() -> void:
 func _draw() -> void:
 	if GameManager.map_width == null or GameManager.map_height == null:
 		return
+	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND_COLOR)
+	if terrain_texture != null:
+		draw_texture_rect(terrain_texture, draw_rectangle, false)
 	var map_size = Vector2(GameManager.map_width, GameManager.map_height)
 	for unit in get_tree().get_nodes_in_group("Unit"):
 		if not is_instance_valid(unit):
@@ -86,3 +96,50 @@ func _gui_input(event: InputEvent) -> void:
 		if draw_rectangle.has_point(event.position):
 			minimap_left_clicked.emit(_local_to_world(event.position))
 			# minimap_right_clicked.emit(_local_to_world(event.position))
+
+# Renders the map's terrain into a small cached Image once, instead of re-sampling
+# every tile on every redraw. Call again any time terrain actually changes at
+# runtime (e.g. a future rockslide/bridge-collapse mutates a TileMapLayer's cells)
+# to refresh the snapshot on demand.
+func _rebuild_terrain_snapshot() -> void:
+	if draw_rectangle.size.x < 1.0 or draw_rectangle.size.y < 1.0:
+		return
+	if _tile_map_layers.is_empty():
+		return
+	var map_size = Vector2(GameManager.map_width, GameManager.map_height)
+	var image_size = Vector2i(ceili(draw_rectangle.size.x), ceili(draw_rectangle.size.y))
+	var image = Image.create_empty(image_size.x, image_size.y, false, Image.FORMAT_RGBA8)
+	for y in image_size.y:
+		for x in image_size.x:
+			var fraction = Vector2(x, y) / Vector2(image_size)
+			var world_pos = fraction * map_size
+			image.set_pixel(x, y, _sample_terrain_color(world_pos))
+	terrain_texture = ImageTexture.create_from_image(image)
+	
+# Checks each layer at this world position and keeps the last (highest z_index,
+# visually "on top") one that actually has a tile there — so TerrainLayer's
+# boulders correctly paint over the grass base layer where both exist.
+func _sample_terrain_color(world_pos: Vector2) -> Color:
+	var color = BACKGROUND_COLOR
+	for layer in _tile_map_layers:
+		var cell = layer.local_to_map(world_pos)
+		var tile_data = layer.get_cell_tile_data(cell)
+		if tile_data == null:
+			continue
+		var layer_color = tile_data.get_custom_data(TERRAIN_LAYER_CUSTOM_DATA_NAME)
+		if layer_color is Color:
+			color = layer_color
+	return color
+	
+func _find_tile_map_layers() -> Array:
+	var tile_map_nodes = get_tree().get_nodes_in_group("TileMap")
+	if tile_map_nodes.is_empty():
+		return []
+	var layers = []
+	for child in tile_map_nodes[0].get_children():
+		if child is TileMapLayer:
+			layers.append(child)
+	# Sort so a higher z_index (visually on top, e.g. TerrainLayer) is sampled last
+	# and wins over a lower one (e.g. the grass base) at the same cell.
+	layers.sort_custom(func(a, b): return a.z_index < b.z_index)
+	return layers
