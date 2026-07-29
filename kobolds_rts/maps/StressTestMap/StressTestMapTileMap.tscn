@@ -8,9 +8,12 @@
 texture = ExtResource("1_1iasv")
 texture_region_size = Vector2i(32, 32)
 0:0/0 = 0
+0:0/0/custom_data_0 = Color(0.3019608, 0.3019608, 0.3019608, 1)
 
 [sub_resource type="TileSet" id="TileSet_xtrv8"]
 tile_size = Vector2i(32, 32)
+custom_data_layer_0/name = "minimap_color"
+custom_data_layer_0/type = 20
 sources/0 = SubResource("TileSetAtlasSource_40raq")
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_1iasv"]
@@ -24,10 +27,13 @@ texture = ExtResource("1_stxo3")
 texture_region_size = Vector2i(32, 32)
 0:0/0 = 0
 0:0/0/navigation_layer_0/polygon = SubResource("NavigationPolygon_1iasv")
+0:0/0/custom_data_0 = Color(0.6, 0.8980392, 0.3137255, 1)
 
 [sub_resource type="TileSet" id="TileSet_40raq"]
 tile_size = Vector2i(32, 32)
 navigation_layer_0/layers = 256
+custom_data_layer_0/name = "minimap_color"
+custom_data_layer_0/type = 20
 sources/0 = SubResource("TileSetAtlasSource_1iasv")
 
 [node name="StressTestMapTileMap" type="Node2D" unique_id=1413581980 groups=["TileMap"]]

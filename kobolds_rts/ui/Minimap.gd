@@ -129,6 +129,8 @@ func _sample_terrain_color(world_pos: Vector2) -> Color:
 		var layer_color = tile_data.get_custom_data(TERRAIN_LAYER_CUSTOM_DATA_NAME)
 		if layer_color is Color:
 			color = layer_color
+			#print(color)
+			#print("Do we get here?") # We do, actually.
 	return color
 	
 func _find_tile_map_layers() -> Array:
