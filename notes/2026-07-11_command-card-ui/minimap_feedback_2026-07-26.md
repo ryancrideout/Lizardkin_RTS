@@ -338,3 +338,144 @@ Not recommended as the primary approach given the stated goal (dynamic terrain c
 3. Resize the game window (triggers `_on_viewport_size_changed` → camera recalculates, and separately confirm `recalculate_draw_rect()`'s own resize path still rebuilds the terrain snapshot at the new size without stretching/distorting).
 4. Zoom/pan the main camera around and confirm unit blips still draw in the correct position relative to the terrain features under them (e.g. a unit standing next to a boulder should show its blip next to the boulder's minimap square, not offset from it).
 5. Confirm minimap click-to-navigate/click-to-command still works unchanged (this item didn't touch `_gui_input` or `_local_to_world`).
+
+---
+
+## Item 3 — Grey rectangle on the minimap showing the camera's current view
+
+> "There's one more quality of life adjustment I'd like to make - I'd like there to be a grey rectangle on the minimap that denotes where the camera is currently looking - this would help players know what area on the map they're currently looking at."
+
+### `Minimap.gd` has no reference to its own camera today — wire it the same way `recalculate_draw_rect()` already is
+
+Confirmed by reading `BaseMap.gd`'s `_initialize_player_cameras()`, the one place `Minimap.gd` is already handed things externally:
+
+```gdscript
+func _initialize_player_cameras():
+	for player_id in player_map:
+		player_map[player_id].camera.set_camera_parameters()
+		player_map[player_id].command_card_ui.minimap_panel.recalculate_draw_rect()
+```
+
+`player_map[player_id]` is a `Player`, and `.camera` (`Player.gd`: `@onready var camera = $Camera2D`) and `.command_card_ui.minimap_panel` are both reachable off that same `Player` node — each player has their own `Camera2D` and their own `Minimap` instance (confirmed: no shared/singleton camera, `Player.gd` distinguishes local vs. remote via `MultiplayerSynchronizer` authority and calls `camera.make_current()` only for the local one). So this is the same "BaseMap hands the minimap something it needs after the map is set up" pattern `recalculate_draw_rect()` already documents in `Minimap.gd`'s own comment — just add one more call in the same loop, no group/singleton lookup needed:
+
+```gdscript
+func _initialize_player_cameras():
+	for player_id in player_map:
+		player_map[player_id].camera.set_camera_parameters()
+		player_map[player_id].command_card_ui.minimap_panel.recalculate_draw_rect()
+		player_map[player_id].command_card_ui.minimap_panel.set_camera(player_map[player_id].camera)
+```
+
+No camera-moved signal exists anywhere in `Camera.gd` (confirmed by grep — position/zoom are mutated by direct field writes in `_physics_process`/`_input`, nothing emits). That's fine: the minimap already polls everything else (unit blips) on its existing 0.15s `RedrawTimer`, so the camera box just needs to read current camera state each time `_draw()` runs — no new timer or signal required.
+
+### Use `get_screen_center_position()`, not the camera's raw `position` — they genuinely diverge every frame while panning
+
+`Player.tscn`'s `Camera2D` node has `position_smoothing_enabled = true`. That means `camera.position` is the *smoothing target* — where the camera is easing toward — not what's actually rendered on screen at any given instant. `Player.gd` already works around exactly this: all seven of its screen-to-world conversions (box selection, move/attack-move/patrol commands) read `camera.get_screen_center_position()`, never raw `position`, for this reason. Using `position` here would make the grey rectangle visibly jump ahead of the real camera during a pan instead of tracking what's on screen — worth avoiding the same mistake in the minimap.
+
+### The view rect's world-space bounds — trim the bottom by the reserved UI strip, not just camera width/height
+
+`camera.width` / `camera.height` (set in `_recalculate_view_limits()`: `viewport_size / zoom`) describe the *full* rendered frame — but the bottom `RESERVED_UI_STRIP_HEIGHT` screen-pixels of that frame are visually covered by the Command Card (per Item 1, Godot still renders under it, the Command Card just draws on top). A box using the full, untrimmed height would tell the player "the camera is looking here" for an area they can't actually see. Since the goal is literally "denotes where the camera is currently looking," trim it — same asymmetry as Item 1 (top unaffected, bottom pulled in), using the same `reserved_strip_height_world` variable Item 1 already added to `Camera.gd` for exactly this kind of correction:
+
+```gdscript
+var center = camera_ref.get_screen_center_position()
+var visible_height = camera_ref.height - camera_ref.reserved_strip_height_world
+var world_view_rect = Rect2(
+	Vector2(center.x - camera_ref.width / 2.0, center.y - camera_ref.height / 2.0),
+	Vector2(camera_ref.width, visible_height)
+)
+```
+
+(If a plain full-viewport box is preferred instead — simpler, but will show a sliver of map the Command Card is actually covering — just drop `reserved_strip_height_world` from `visible_height` and use `camera_ref.height` directly. Everything else below is unaffected either way.)
+
+### Converting to minimap space — same formula the unit blips already use, applied to a corner and a size instead of a point
+
+The existing blip loop converts a world point with `draw_rectangle.position + (unit.global_position / map_size) * draw_rectangle.size`. A rect needs the same scale-and-offset applied to its position, and the scale (no offset) applied separately to its size:
+
+```gdscript
+var map_size = Vector2(GameManager.map_width, GameManager.map_height)
+var minimap_view_rect = Rect2(
+	draw_rectangle.position + (world_view_rect.position / map_size) * draw_rectangle.size,
+	(world_view_rect.size / map_size) * draw_rectangle.size
+)
+```
+
+### The clipping gotcha — Item 1's shipped fix lets the camera scroll past the map's real bottom edge on purpose
+
+Reading the `Camera.gd` that's actually in the repo now (not the draft `max_y` formula earlier in this same note — the version that shipped took a different, simpler route): `_recalculate_view_limits()` sets
+
+```gdscript
+_set_limits(0, 0, GameManager.map_width, GameManager.map_height + reserved_strip_height_world)
+```
+
+i.e. `limit_bottom` itself is padded by `reserved_strip_height_world`, and `_fix_out_of_bounds_camera()`/the keyboard/mouse edge checks were left reading the plain, unadjusted `height` (their `reserved_strip_height_world`-aware lines are commented back out). Net effect is the same goal as Item 1 (the map's true bottom edge can clear the Command Card at max scroll), but it means `camera.position.y` / `get_screen_center_position().y` can legitimately sit up to `reserved_strip_height_world` world-units *past* the map's actual bottom edge when scrolled all the way down.
+
+Translated through the conversion above, that pushes `minimap_view_rect`'s bottom edge past `draw_rectangle`'s bottom edge — outside the terrain thumbnail, and at some map/panel aspect ratios (wherever `draw_rectangle` is flush against the `MinimapPanel` `Control`'s own edge in that axis) potentially past the panel's edge entirely. One call fixes it — clamp to `draw_rectangle` before drawing:
+
+```gdscript
+minimap_view_rect = minimap_view_rect.intersection(draw_rectangle)
+```
+
+### Complete addition to `Minimap.gd`
+
+New constants/var, alongside the existing ones:
+
+```gdscript
+const CAMERA_VIEW_COLOR: Color = Color(0.85, 0.85, 0.85, 0.9)
+const CAMERA_VIEW_BORDER_WIDTH: float = 1.0
+
+var camera_ref: Camera2D = null
+```
+
+New setter, next to `set_command_armed()`:
+
+```gdscript
+func set_camera(camera: Camera2D) -> void:
+	camera_ref = camera
+```
+
+New function, and one new call site in `_draw()` (placed after the terrain texture draw, before the unit-blip loop, so the box sits between the terrain and the blips):
+
+```gdscript
+func _draw() -> void:
+	if GameManager.map_width == null or GameManager.map_height == null:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND_COLOR)
+	if terrain_texture != null:
+		draw_texture_rect(terrain_texture, draw_rectangle, false)
+	_draw_camera_view_rect()
+	var map_size = Vector2(GameManager.map_width, GameManager.map_height)
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		# ...unchanged...
+
+# Draws a grey outline over the portion of the map the local camera is
+# currently rendering (minus the strip the Command Card covers), so the
+# minimap can be read against the main view. Polled from _draw() on the
+# existing RedrawTimer cadence — Camera.gd emits no movement signal.
+func _draw_camera_view_rect() -> void:
+	if camera_ref == null or camera_ref.width == null or camera_ref.height == null:
+		return
+	var center = camera_ref.get_screen_center_position()
+	var visible_height = camera_ref.height - camera_ref.reserved_strip_height_world
+	var world_view_rect = Rect2(
+		Vector2(center.x - camera_ref.width / 2.0, center.y - camera_ref.height / 2.0),
+		Vector2(camera_ref.width, visible_height)
+	)
+	var map_size = Vector2(GameManager.map_width, GameManager.map_height)
+	var minimap_view_rect = Rect2(
+		draw_rectangle.position + (world_view_rect.position / map_size) * draw_rectangle.size,
+		(world_view_rect.size / map_size) * draw_rectangle.size
+	)
+	minimap_view_rect = minimap_view_rect.intersection(draw_rectangle)
+	draw_rect(minimap_view_rect, CAMERA_VIEW_COLOR, false, CAMERA_VIEW_BORDER_WIDTH)
+```
+
+And the one-line `BaseMap.gd` wiring change from above. Everything else in both files — terrain snapshot, unit blips, `_gui_input`, click/drag handling — is untouched.
+
+### Manual test plan
+
+1. Load a map, confirm a grey rectangle appears on the minimap roughly where the visible viewport sits relative to the terrain.
+2. Pan with keyboard, mouse-edge scroll, and middle-mouse drag — confirm the box tracks smoothly (no jump/lag mismatch against the actual camera pan, which would indicate `position` got used instead of `get_screen_center_position()`).
+3. Zoom in and out — confirm the box resizes (smaller box when zoomed in, larger when zoomed out) and stays aligned with the terrain under it.
+4. Scroll all the way to the bottom of the map — confirm the box's bottom edge stops flush with `draw_rectangle`'s bottom edge and never draws outside the terrain thumbnail or the panel itself.
+5. Scroll to all four extremes (top-left, top-right, bottom-left, bottom-right) — confirm the box stays fully within the terrain thumbnail at each.
+6. In multiplayer, confirm each client only ever sees their own camera's box on their own minimap (this falls out of each `Player` owning its own `Camera2D` + `Minimap` pair, but worth a sanity check since it's new behavior).
