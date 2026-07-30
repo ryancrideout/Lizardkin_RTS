@@ -13,9 +13,12 @@ var is_command_armed: bool = false
 const BLIP_LENGTH: float = 2.0
 const BACKGROUND_COLOR: Color = Color(0.1, 0.1, 0.12, 1.0)
 const TERRAIN_LAYER_CUSTOM_DATA_NAME: String = "minimap_color"
+const CAMERA_VIEW_COLOR: Color = Color(0.85, 0.85, 0.85, 0.9)
+const CAMERA_VIEW_BORDER_WIDTH: float = 1.0
 
 var terrain_texture: ImageTexture = null
 var _tile_map_layers: Array = []
+var camera_ref: Camera2D = null
 
 func _ready() -> void:
 	redraw_timer.timeout.connect(_on_redraw_timer_timeout)
@@ -44,6 +47,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND_COLOR)
 	if terrain_texture != null:
 		draw_texture_rect(terrain_texture, draw_rectangle, false)
+	_draw_camera_view_rect()
 	var map_size = Vector2(GameManager.map_width, GameManager.map_height)
 	for unit in get_tree().get_nodes_in_group("Unit"):
 		if not is_instance_valid(unit):
@@ -69,6 +73,9 @@ func _local_to_world(local_position: Vector2) -> Vector2:
 
 func set_command_armed(armed: bool) -> void:
 	is_command_armed = armed
+
+func set_camera(camera: Camera2D) -> void:
+	camera_ref = camera
 
 #func _gui_input(event: InputEvent) -> void:
 	#if event is InputEventMouseButton and event.is_pressed():
@@ -145,3 +152,24 @@ func _find_tile_map_layers() -> Array:
 	# and wins over a lower one (e.g. the grass base) at the same cell.
 	layers.sort_custom(func(a, b): return a.z_index < b.z_index)
 	return layers
+
+# Draws a grey outline over the portion of the map the local camera is
+# currently rendering (minus the strip the Command Card covers), so the
+# minimap can be read against the main view. Polled from _draw() on the
+# existing RedrawTimer cadence — Camera.gd emits no movement signal.
+func _draw_camera_view_rect() -> void:
+	if camera_ref == null or camera_ref.width == null or camera_ref.height == null:
+		return
+	var center = camera_ref.get_screen_center_position()
+	var visible_height = camera_ref.height - camera_ref.reserved_strip_height_world
+	var world_view_rect = Rect2(
+		Vector2(center.x - camera_ref.width / 2.0, center.y - camera_ref.height / 2.0),
+		Vector2(camera_ref.width, visible_height)
+	)
+	var map_size = Vector2(GameManager.map_width, GameManager.map_height)
+	var minimap_view_rect = Rect2(
+		draw_rectangle.position + (world_view_rect.position / map_size) * draw_rectangle.size,
+		(world_view_rect.size / map_size) * draw_rectangle.size
+	)
+	minimap_view_rect = minimap_view_rect.intersection(draw_rectangle)
+	draw_rect(minimap_view_rect, CAMERA_VIEW_COLOR, false, CAMERA_VIEW_BORDER_WIDTH)
