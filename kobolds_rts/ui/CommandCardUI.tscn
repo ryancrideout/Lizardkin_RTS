@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://d4ddnru3nacer" path="res://ui/CommandCardUI.gd" id="1_fe2tb"]
 [ext_resource type="Script" uid="uid://mnaiftmgwtdi" path="res://ui/SelectionPanel.gd" id="1_ku302"]
+[ext_resource type="Script" uid="uid://dn3qtjrcufrqj" path="res://ui/Minimap.gd" id="2_30ego"]
 [ext_resource type="Script" uid="uid://cm7v2cehl6gcs" path="res://ui/CommandCard.gd" id="3_m1fp4"]
 [ext_resource type="Texture2D" uid="uid://bx13n5l3fag1i" path="res://assets/boulder.png" id="4_ua4qg"]
 [ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="5_qn0sc"]
@@ -36,11 +37,14 @@ grow_vertical = 0
 mouse_filter = 0
 theme_override_constants/separation = 0
 
-[node name="MinimapPanel" type="HBoxContainer" parent="HBoxContainer" unique_id=890816927]
+[node name="MinimapPanel" type="Control" parent="HBoxContainer" unique_id=59797984]
 custom_minimum_size = Vector2(126, 126)
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 0
+script = ExtResource("2_30ego")
+
+[node name="RedrawTimer" type="Timer" parent="HBoxContainer/MinimapPanel" unique_id=311664663]
+wait_time = 0.15
+autostart = true
 
 [node name="SelectionPanel" type="PanelContainer" parent="HBoxContainer" unique_id=903340132]
 custom_minimum_size = Vector2(624, 126)

@@ -3,6 +3,7 @@ extends Camera2D
 var width
 var height
 var midpoint
+var reserved_strip_height_world
 
 var mouse_start_position
 var screen_start_position
@@ -61,19 +62,15 @@ func _input(event):
 
 func _handle_keyboard_movement() -> void:
 	# Move camera with WASD or Arrow Keys
-	# if Input.is_action_pressed("ui_right") or Input.is_key_label_pressed(KEY_D):
 	if Input.is_action_pressed("ui_right"):
 		if position.x < (limit_right - width / 2.0):
 			position.x += keyboard_step * OptionsManager.scroll_rate
-	# if Input.is_action_pressed("ui_left") or Input.is_key_label_pressed(KEY_A):
 	if Input.is_action_pressed("ui_left"):
 		if position.x > (limit_left + width / 2.0):
 			position.x -= keyboard_step * OptionsManager.scroll_rate
-	# if Input.is_action_pressed("ui_up") or Input.is_key_label_pressed(KEY_W):
 	if Input.is_action_pressed("ui_up"):
 		if position.y > (limit_top + height / 2.0):
 			position.y -= keyboard_step * OptionsManager.scroll_rate
-	# if Input.is_action_pressed("ui_down") or Input.is_key_label_pressed(KEY_S):
 	if Input.is_action_pressed("ui_down"):
 		if position.y < (limit_bottom - height / 2.0):
 			position.y += keyboard_step * OptionsManager.scroll_rate
@@ -90,7 +87,6 @@ func _handle_mouse_movement() -> void:
 	if local_mouse_position.y < threshold:
 		if position.y > (limit_top + height / 2.0):
 			position.y -= mouse_step * OptionsManager.scroll_rate
-	# if local_mouse_position.y > (viewport_size.y - RESERVED_UI_STRIP_HEIGHT) - threshold:
 	if local_mouse_position.y > viewport_size.y - threshold:
 		if position.y < (limit_bottom - height / 2.0):
 			position.y += mouse_step * OptionsManager.scroll_rate
@@ -125,9 +121,9 @@ func _set_camera_midpoint():
 	
 func _recalculate_view_limits() -> void:
 	_set_width(viewport_size[0] / zoom[0])
-	# _set_height((viewport_size[1] - RESERVED_UI_STRIP_HEIGHT) / zoom[1])
 	_set_height(viewport_size[1] / zoom[1])
-	_set_limits(0, 0, GameManager.map_width, GameManager.map_height)
+	reserved_strip_height_world = RESERVED_UI_STRIP_HEIGHT / zoom[1]
+	_set_limits(0, 0, GameManager.map_width, GameManager.map_height + reserved_strip_height_world)
 
 # This sets the camera limits
 func _set_limits(new_limit_left: int, new_limit_top: int, new_limit_right: int, new_limit_bottom: int):

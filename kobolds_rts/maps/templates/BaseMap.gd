@@ -92,6 +92,8 @@ func _instantiate_data_from_load():
 func _initialize_player_cameras():
 	for player_id in player_map:
 		player_map[player_id].camera.set_camera_parameters()
+		player_map[player_id].command_card_ui.minimap_panel.recalculate_draw_rect()
+		player_map[player_id].command_card_ui.minimap_panel.set_camera(player_map[player_id].camera)
 
 func set_unit_owner(unit: Unit):
 	if player_map.has(unit.player_id):
