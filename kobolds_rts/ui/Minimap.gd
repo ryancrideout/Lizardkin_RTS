@@ -9,7 +9,6 @@ signal minimap_right_clicked(world_position: Vector2)
 var draw_rectangle: Rect2 = Rect2()
 var is_dragging_camera: bool = false
 var is_command_armed: bool = false
-# const BLIP_RADIUS: float = 2.0
 const BLIP_LENGTH: float = 2.0
 const BACKGROUND_COLOR: Color = Color(0.1, 0.1, 0.12, 1.0)
 const TERRAIN_LAYER_CUSTOM_DATA_NAME: String = "minimap_color"
@@ -64,7 +63,6 @@ func _draw() -> void:
 		var square_size = Vector2(BLIP_LENGTH * 2, BLIP_LENGTH * 2)
 		# Offset the position so the square is centered on the unit coordinates
 		var square_pos = minimap_pos - (square_size / 2)
-		# draw_circle(minimap_pos, BLIP_LENGTH, blip_color)
 		draw_rect(Rect2(square_pos, square_size), blip_color)
 
 func _local_to_world(local_position: Vector2) -> Vector2:
@@ -76,15 +74,6 @@ func set_command_armed(armed: bool) -> void:
 
 func set_camera(camera: Camera2D) -> void:
 	camera_ref = camera
-
-#func _gui_input(event: InputEvent) -> void:
-	#if event is InputEventMouseButton and event.is_pressed():
-		#if not draw_rectangle.has_point(event.position):
-			#return
-		#if event.button_index == MOUSE_BUTTON_LEFT:
-			#minimap_left_clicked.emit(_local_to_world(event.position))
-		#elif event.button_index == MOUSE_BUTTON_RIGHT:
-			#minimap_right_clicked.emit(_local_to_world(event.position))
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -102,7 +91,6 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and is_dragging_camera:
 		if draw_rectangle.has_point(event.position):
 			minimap_left_clicked.emit(_local_to_world(event.position))
-			# minimap_right_clicked.emit(_local_to_world(event.position))
 
 # Renders the map's terrain into a small cached Image once, instead of re-sampling
 # every tile on every redraw. Call again any time terrain actually changes at
@@ -136,8 +124,6 @@ func _sample_terrain_color(world_pos: Vector2) -> Color:
 		var layer_color = tile_data.get_custom_data(TERRAIN_LAYER_CUSTOM_DATA_NAME)
 		if layer_color is Color:
 			color = layer_color
-			#print(color)
-			#print("Do we get here?") # We do, actually.
 	return color
 	
 func _find_tile_map_layers() -> Array:
