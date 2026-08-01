@@ -75,7 +75,11 @@ func _rebuild_fog_texture() -> void:
 			else:
 				color = UNEXPLORED_COLOR
 			image.set_pixel(x, y, color)
-	fog_texture = ImageTexture.create_from_image(image)
+	# Create the texture if it doesn't exist, otherwise, update it.
+	if fog_texture == null:
+		fog_texture = ImageTexture.create_from_image(image)
+	else:
+		fog_texture.update(image)
 	queue_redraw()
 
 func _stamp_vision(team_units: Array) -> void:

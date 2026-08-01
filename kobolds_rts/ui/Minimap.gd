@@ -47,15 +47,14 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND_COLOR)
 	if terrain_texture != null:
 		draw_texture_rect(terrain_texture, draw_rectangle, false)
+	if fog_of_war_ref != null and fog_of_war_ref.fog_texture != null:
+		draw_texture_rect(fog_of_war_ref.fog_texture, draw_rectangle, false)
 	_draw_camera_view_rect()
 	var map_size = Vector2(GameManager.map_width, GameManager.map_height)
 	for unit in get_tree().get_nodes_in_group("Unit"):
 		if not is_instance_valid(unit):
 			continue
 		var is_own_team: bool
-		#var is_own_team = fog_of_war_ref != null and unit.unit_owner.team == fog_of_war_ref.local_team
-		#if not is_own_team and (fog_of_war_ref == null or not fog_of_war_ref.visible_enemy_units.has(unit)):
-			#continue
 		var minimap_pos = draw_rectangle.position + (unit.global_position / map_size) * draw_rectangle.size
 		var blip_color: Color
 		if unit.unit_owner == null:
