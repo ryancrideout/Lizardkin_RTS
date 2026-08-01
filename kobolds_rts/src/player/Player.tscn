@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cychwnf1w5s7u" path="res://src/player/Camera.gd" id="1_87oi0"]
 [ext_resource type="Script" uid="uid://cymbqtee41bg5" path="res://src/player/Player.gd" id="1_kl6od"]
 [ext_resource type="Script" uid="uid://dlm8sjrynreri" path="res://src/player/SelectDraw.gd" id="3_knrbi"]
+[ext_resource type="Script" uid="uid://bbm75f7jdneem" path="res://src/player/FogOfWar.gd" id="4_v5qoq"]
 [ext_resource type="PackedScene" uid="uid://2xhguqk2sfe0" path="res://ui/PauseMenu.tscn" id="4_yid1c"]
 [ext_resource type="PackedScene" uid="uid://knibffok5n48" path="res://ui/ScoreHUD.tscn" id="5_565yv"]
 [ext_resource type="PackedScene" uid="uid://byqng00rscups" path="res://ui/CommandCardUI.tscn" id="6_v7rlw"]
@@ -24,6 +25,13 @@ script = ExtResource("1_87oi0")
 [node name="SelectDraw" type="Node2D" parent="." unique_id=27381200]
 z_index = 19
 script = ExtResource("3_knrbi")
+
+[node name="FogOfWar" type="Node2D" parent="." unique_id=1168149929]
+z_index = 20
+script = ExtResource("4_v5qoq")
+
+[node name="UpdateTimer" type="Timer" parent="FogOfWar" unique_id=485537350]
+wait_time = 0.2
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=431333102]
 

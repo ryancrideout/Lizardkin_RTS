@@ -24,7 +24,8 @@ var attack_range
 var damage
 var movement_speed
 var score_bounty
-var possible_targets = []
+var possible_targets: Array = []
+var units_in_vision_range: Array = []
 var last_attacker_team
 var bounty_claimed := false
 
@@ -42,6 +43,7 @@ var load_state
 @onready var navigation_agent = $NavigationAgent2D
 @onready var rays = $Rays
 @onready var ray_front = $Rays/RayFront
+@onready var vision_range_collision = $VisionRange/VisionCollision
 @onready var multiplayer_synchronizer = $MultiplayerSynchronizer
 var active_commander
 
@@ -62,6 +64,8 @@ func _initialize_stats():
 	damage = stats.damage
 	score_bounty = stats.score_bounty
 	health_component.initialize_healthbar(stats.max_health)
+	vision_range_collision.shape = vision_range_collision.shape.duplicate()
+	vision_range_collision.shape.radius = stats.vision_range
 
 func set_load_state(unit_state):
 	load_state = unit_state
@@ -190,12 +194,17 @@ func recalculate_path():
 
 func _on_VisionRange_body_entered(body: Node2D) -> void:
 	if body.is_in_group("Unit"):
+		# NOTE: This is checking for the Player node's identity, not
+		# team identity. This will have to change for Co-Op mode.
 		if body.unit_owner != unit_owner:
 			possible_targets.append(body)
+		units_in_vision_range.append(body)
 
 func _on_VisionRange_body_exited(body: Node2D) -> void:
 	if possible_targets.has(body):
 		possible_targets.erase(body)
+	if units_in_vision_range.has(body):
+		units_in_vision_range.erase(body)
 
 func _is_a_closer_than_b(target_a, target_b):
 	# Target a is dead, so target b is "closer".

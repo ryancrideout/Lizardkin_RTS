@@ -9,3 +9,4 @@ class_name UnitData
 @export var score_bounty: float
 @export var display_name: String
 @export var icon: Texture2D
+@export var vision_range: float

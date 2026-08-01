@@ -12,4 +12,5 @@ max_health = 65.0
 score_bounty = 200.0
 display_name = "Lizardkin"
 icon = ExtResource("1_86ydh")
+vision_range = 100.0
 metadata/_custom_type_script = "uid://cpfjr5e4h06k8"

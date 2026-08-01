@@ -32,6 +32,7 @@ var command_to_issue
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
+@onready var fog_of_war = $FogOfWar
 @onready var pause_menu = $CanvasLayer/PauseMenu
 @onready var score_hud = $CanvasLayer/ScoreHUD
 @onready var command_card_ui = $CanvasLayer/CommandCardUI
@@ -41,6 +42,7 @@ func _ready():
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
 		score_hud.set_should_be_visible(true)
 		command_card_ui.set_should_be_visible(true)
+		fog_of_war.set_should_be_visible(true)
 		command_card_ui.command_card.command_pressed.connect(_on_command_card_pressed)
 		command_card_ui.minimap_left_clicked.connect(_on_minimap_left_clicked)
 		command_card_ui.minimap_right_clicked.connect(_on_minimap_right_clicked)
@@ -48,6 +50,7 @@ func _ready():
 	else:
 		score_hud.set_should_be_visible(false)
 		command_card_ui.set_should_be_visible(false)
+		fog_of_war.set_should_be_visible(false)
 
 func load_data(save_data: Dictionary):
 	player_id = save_data.player_id

@@ -18,6 +18,7 @@ const CAMERA_VIEW_BORDER_WIDTH: float = 1.0
 var terrain_texture: ImageTexture = null
 var _tile_map_layers: Array = []
 var camera_ref: Camera2D = null
+var fog_of_war_ref: FogOfWar = null
 
 func _ready() -> void:
 	redraw_timer.timeout.connect(_on_redraw_timer_timeout)
@@ -51,15 +52,23 @@ func _draw() -> void:
 	for unit in get_tree().get_nodes_in_group("Unit"):
 		if not is_instance_valid(unit):
 			continue
+		var is_own_team: bool
+		#var is_own_team = fog_of_war_ref != null and unit.unit_owner.team == fog_of_war_ref.local_team
+		#if not is_own_team and (fog_of_war_ref == null or not fog_of_war_ref.visible_enemy_units.has(unit)):
+			#continue
 		var minimap_pos = draw_rectangle.position + (unit.global_position / map_size) * draw_rectangle.size
 		var blip_color: Color
 		if unit.unit_owner == null:
 			blip_color = Color.DIM_GRAY
+			is_own_team = false
 		else:
+			is_own_team = fog_of_war_ref != null and unit.unit_owner.team == fog_of_war_ref.local_team
 			var color_option = PlayerColorRegistry.get_option(unit.unit_owner.player_color)
 			if color_option == null:
 				continue
 			blip_color = color_option.material.get_shader_parameter("base_color")
+		if not is_own_team and (fog_of_war_ref == null or not fog_of_war_ref.visible_enemy_units.has(unit)):
+			continue
 		var square_size = Vector2(BLIP_LENGTH * 2, BLIP_LENGTH * 2)
 		# Offset the position so the square is centered on the unit coordinates
 		var square_pos = minimap_pos - (square_size / 2)
@@ -159,3 +168,6 @@ func _draw_camera_view_rect() -> void:
 	)
 	minimap_view_rect = minimap_view_rect.intersection(draw_rectangle)
 	draw_rect(minimap_view_rect, CAMERA_VIEW_COLOR, false, CAMERA_VIEW_BORDER_WIDTH)
+
+func set_fog_of_war(fog: FogOfWar) -> void:
+	fog_of_war_ref = fog
