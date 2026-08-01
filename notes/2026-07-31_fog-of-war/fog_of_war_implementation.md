@@ -1,12 +1,12 @@
 # Feature: Fog of War (Explored vs. Visible, Team-Shared, Visual-Only)
 
-**Status:** Not started — design/implementation guide. Follows `combo_score_relocation.md` and is next up after it per the roadmap.
+**Status:** Core fog system (steps 1-6) and minimap unit-blip filtering (step 7, partial — see note below) implemented and confirmed working. Remaining: minimap terrain/tile dimming (new section below, "Minimap terrain overlay — the last piece").
 **Phase:** 6, first item after the command-card/minimap/resolution work already shipped.
 **Two architecture decisions were made explicitly before writing this doc, both recorded here so they don't get silently re-litigated later:**
 1. **Visual-only fog, not true data-hiding.** Every peer keeps receiving full replicated state for every unit (as today); fog only controls what gets *drawn* locally. This is the same model StarCraft/Brood War and the original Age of Empires (Genie engine) actually used — both are lockstep-deterministic, so every client already has the entire map's true state in memory at all times, and fog of war in those games is purely a rendering layer on top of that. (It's also *why* "maphacks" were a decades-long problem in both games — a maphack just reads state that was already present locally. Neither game re-architected around this; it was an accepted tradeoff.) Given [[roadmap]]'s explicit stance — not chasing competitive/anti-cheat-grade netcode, campaign-first, 1v1 multiplayer "an afterthought" — this project is making the same call those games made, for the same reason: it's dramatically simpler and the tradeoff it accepts isn't one this project's goals are exposed to.
 2. **Team-shared vision, not per-player.** Visibility is the union of every unit's vision on a player's *team*, not just that player's own units. Right now every player is solo on their own team (`BaseMap._instantiate_players()` sets `team = index` per player), so this is currently indistinguishable from per-player — but it's the right foundation for Co-Op/Archon mode (Phase 7), where two players share a team and are expected to see what each other's units see.
 
-**Relates to:** `src/units/Unit.gd` (existing `VisionRange` groundwork, reused here), `resources/UnitData.gd` + `resources/unit_data/*.tres` (new `vision_range` stat), `src/player/Player.tscn`/`Player.gd` (new `FogOfWar` node, same local-only-visibility pattern already used for `ScoreHUD`/`CommandCardUI`), `maps/templates/BaseMap.gd` (`_initialize_player_cameras()` — same map-dimensions-ordering gotcha `minimap_groundwork.md` already flagged and fixed once), `ui/Minimap.gd` (must also respect fog — currently draws every unit unconditionally), `notes/2026-07-08_large-scale-stress-test/stress_test_map.md` (`8096×8096` map — the reason tile-fog computation must be bounded per-unit, not a full-map scan).
+**Relates to:** `src/units/Unit.gd` (existing `VisionRange` groundwork, reused here), `resources/UnitData.gd` + `resources/unit_data/*.tres` (new `vision_range` stat), `src/player/Player.tscn`/`Player.gd` (new `FogOfWar` node, same local-only-visibility pattern already used for `ScoreHUD`/`CommandCardUI`), `maps/templates/BaseMap.gd` (`_initialize_player_cameras()` — same map-dimensions-ordering gotcha `minimap_groundwork.md` already flagged and fixed once), `ui/Minimap.gd` (must also respect fog — unit-blip filtering done, terrain-dimming overlay still open, see below), `notes/2026-07-08_large-scale-stress-test/stress_test_map.md` (`8096×8096` map — the reason tile-fog computation must be bounded per-unit, not a full-map scan).
 
 ---
 
@@ -303,6 +303,44 @@ for unit in get_tree().get_nodes_in_group("Unit"):
 	# ...existing minimap_pos / blip_color / draw_rect code, unchanged
 ```
 
+**Current state (as implemented):** this part is done — `Minimap.gd` has `fog_of_war_ref`/`set_fog_of_war()`, and `_draw()`'s unit loop is filtered by `visible_enemy_units` substantially as designed above. One small piece of housekeeping worth doing next time this file is touched: the loop currently has a leftover `var is_own_team: bool` declaration followed by two commented-out lines duplicating the real `is_own_team`/`continue` check that now lives a few lines down (right before `blip_color = color_option...`). Harmless dead code, but worth deleting so a future read of this function doesn't have to reconcile two copies of the same check.
+
+---
+
+## Minimap terrain overlay — the last piece (tile dimming/hiding)
+
+Unit-blip filtering above only solves half of "the minimap leaks information despite fog" — it stops enemy blips from showing, but `_rebuild_terrain_snapshot()` still samples and draws **every** tile's terrain color unconditionally, regardless of whether the local team has ever seen it. Right now the minimap shows the entire map's terrain fully revealed from the start of the match, fog or no fog.
+
+**The good news: this is genuinely a small addition, not a new fog system.** `FogOfWar` already builds exactly the texture needed — `fog_texture` in `FogOfWar.gd` is a per-tile `ImageTexture` (`grid_size.x × grid_size.y` pixels, one pixel per tile) already encoding all three states via alpha: opaque black (`UNEXPLORED_COLOR`, unexplored), semi-transparent black (`EXPLORED_COLOR`, explored-not-visible), and fully transparent (`VISIBLE_COLOR`, currently visible). `FogOfWar._draw()` already draws this exact texture over the whole world:
+
+```gdscript
+# FogOfWar.gd — for reference, already exists
+func _draw() -> void:
+	if fog_texture == null:
+		return
+	draw_texture_rect(fog_texture, Rect2(Vector2.ZERO, Vector2(GameManager.map_width, GameManager.map_height)), false)
+```
+
+`Minimap.gd` already holds a `fog_of_war_ref` (wired via `set_fog_of_war()`, called from `BaseMap._initialize_player_cameras()` right after `fog_of_war.initialize(team)` — confirmed both calls are in place and in that order). All that's needed is one more `draw_texture_rect` call in `Minimap._draw()`, drawing that *same* texture object — no new sampling, no new per-tile loop, no separate rebuild/caching logic — stretched into `draw_rectangle` instead of the full world-size rect:
+
+```gdscript
+# Minimap.gd — in _draw(), right after the existing terrain_texture draw,
+# and before _draw_camera_view_rect() / the unit-blip loop:
+if terrain_texture != null:
+	draw_texture_rect(terrain_texture, draw_rectangle, false)
+if fog_of_war_ref != null and fog_of_war_ref.fog_texture != null:
+	draw_texture_rect(fog_of_war_ref.fog_texture, draw_rectangle, false)
+_draw_camera_view_rect()
+```
+
+**Why this works with zero unit-conversion math:** `draw_texture_rect`'s third argument (`tile`, here always `false`) makes Godot stretch the source texture to fill whatever destination `Rect2` you give it, regardless of the texture's own pixel dimensions — this is exactly the same trick `FogOfWar._draw()` already relies on (stretching a `grid_size`-pixel texture across the full world size) and the same trick `Minimap._draw()` already relies on for `terrain_texture`. Since `fog_texture` and `terrain_texture` both ultimately represent "the whole map," stretching both into the same `draw_rectangle` keeps them pixel-aligned with each other automatically — no separate tile-grid-to-minimap-pixel math to write or get wrong.
+
+**Ordering matters, and camera-view-rect/blips should stay on top of fog, not under it:** draw fog *after* terrain but *before* `_draw_camera_view_rect()` and the unit-blip loop. The camera-view outline is about the local player's own current view, not about hidden information, so it should stay crisp even over dimmed terrain; likewise the (already-filtered) unit blips should render on top of the fog dimming rather than getting dimmed themselves.
+
+**Nothing about `FogOfWar`'s own update cadence needs to change.** `fog_texture` is already rebuilt on `FogOfWar`'s own throttled `UpdateTimer` (~0.2s) independent of the minimap; `Minimap._draw()` just reads whatever the current `fog_of_war_ref.fog_texture` happens to be whenever its own `RedrawTimer` fires `queue_redraw()`. The two timers don't need to be synchronized — worst case is up to one redraw-cycle of staleness between the main view's fog and the minimap's, which won't be visible in practice at either timer's cadence.
+
+**One edge case, already safe by construction:** the minimap should be reading fog data for the *same* team as the main view it sits alongside — this is guaranteed because `set_fog_of_war()` is only ever called once per player with that player's own `fog_of_war` instance (`BaseMap._initialize_player_cameras()` loops per `player_id` and wires each player's own `minimap_panel` to their own `fog_of_war`), so there's no cross-player mixing risk here — just worth eyeballing once in the 2-player local multiplayer test already on the checklist below.
+
 ---
 
 ## Buildings, later — why this design needs zero changes when they arrive
@@ -319,19 +357,20 @@ for unit in get_tree().get_nodes_in_group("Unit"):
 
 ## Implementation Steps
 
-1. Add `vision_range` to `UnitData.gd`; set `vision_range = 100.0` on both `lizardkin.tres` and `deathknight.tres` (matches today's baked radius — no behavior change for existing units).
-2. In `Unit.gd`'s `_initialize_stats()`, duplicate `VisionRange`'s `CircleShape2D` and set its `.radius` from `stats.vision_range`.
-3. Add the additive `units_in_vision_range` list to `Unit.gd`'s existing `_on_VisionRange_body_entered`/`_on_VisionRange_body_exited` — don't touch `possible_targets` or any combat logic.
-4. Build `FogOfWar.gd`/scene fragment per above; add as a `Node2D` child of `Player.tscn` (`z_index=20`), with a child `Timer` (`UpdateTimer`, ~0.2s).
-5. Wire `Player.gd`: `@onready var fog_of_war`, gate `set_should_be_visible()` the same way `score_hud`/`command_card_ui` already are.
-6. Wire `BaseMap._initialize_player_cameras()`: call `fog_of_war.initialize(team)` and `minimap_panel.set_fog_of_war(fog_of_war)` after the existing camera/minimap calls.
-7. Update `Minimap.gd`: add `fog_of_war_ref`/`set_fog_of_war()`, filter the `_draw()` unit loop per above.
-8. Playtest single-player first: confirm unexplored areas are black, previously-seen terrain stays dimmed after units move away, enemy units disappear the instant they leave vision (not fade/linger), and your own units are always fully visible regardless of fog.
-9. Playtest on `SingleplayerTestMap`/`MultiplayerTestMap` in a 2-player local multiplayer session: confirm each client's fog reflects only its own team's vision, and that toggling `unit.visible` locally never causes desync symptoms elsewhere (it shouldn't — `visible` isn't replicated).
-10. Playtest on `StressTestMap` (8096×8096) with the profiler open — confirm the bounded per-unit tile-stamping approach doesn't show up as a meaningful frame-time cost at that scale, the same gate the minimap's own Definition of Done already required.
-11. Confirm the minimap correctly hides enemy blips outside vision and still shows all of your own team's units.
-12. *(Deferred, not v1)* Persist explored-tile state across save/load.
-13. *(Deferred, not v1, Phase 10)* Building reveal-when-explored — no fog-system change needed when this arrives, only the building's own draw condition.
+1. ✅ Add `vision_range` to `UnitData.gd`; set `vision_range = 100.0` on both `lizardkin.tres` and `deathknight.tres` (matches today's baked radius — no behavior change for existing units).
+2. ✅ In `Unit.gd`'s `_initialize_stats()`, duplicate `VisionRange`'s `CircleShape2D` and set its `.radius` from `stats.vision_range`.
+3. ✅ Add the additive `units_in_vision_range` list to `Unit.gd`'s existing `_on_VisionRange_body_entered`/`_on_VisionRange_body_exited` — don't touch `possible_targets` or any combat logic.
+4. ✅ Build `FogOfWar.gd`/scene fragment per above; add as a `Node2D` child of `Player.tscn` (`z_index=20`), with a child `Timer` (`UpdateTimer`, ~0.2s).
+5. ✅ Wire `Player.gd`: `@onready var fog_of_war`, gate `set_should_be_visible()` the same way `score_hud`/`command_card_ui` already are.
+6. ✅ Wire `BaseMap._initialize_player_cameras()`: call `fog_of_war.initialize(team)` and `minimap_panel.set_fog_of_war(fog_of_war)` after the existing camera/minimap calls.
+7. ✅ Update `Minimap.gd`: add `fog_of_war_ref`/`set_fog_of_war()`, filter the `_draw()` unit loop per above. (Leftover dead commented-out duplicate check noted above — harmless, worth a quick cleanup pass.)
+8. **Next up:** add the fog-texture overlay draw to `Minimap._draw()` per "Minimap terrain overlay — the last piece" above — one `draw_texture_rect(fog_of_war_ref.fog_texture, draw_rectangle, false)` call, positioned after `terrain_texture` and before `_draw_camera_view_rect()`.
+9. Playtest single-player first: confirm unexplored areas are black, previously-seen terrain stays dimmed after units move away, enemy units disappear the instant they leave vision (not fade/linger), and your own units are always fully visible regardless of fog. Confirm the minimap's terrain now shows the same three states, in sync with the main view.
+10. Playtest on `SingleplayerTestMap`/`MultiplayerTestMap` in a 2-player local multiplayer session: confirm each client's fog (main view and minimap both) reflects only its own team's vision, and that toggling `unit.visible` locally never causes desync symptoms elsewhere (it shouldn't — `visible` isn't replicated).
+11. Playtest on `StressTestMap` (8096×8096) with the profiler open — confirm the bounded per-unit tile-stamping approach doesn't show up as a meaningful frame-time cost at that scale, the same gate the minimap's own Definition of Done already required.
+12. Confirm the minimap correctly hides enemy blips outside vision, dims/hides terrain outside explored/visible tiles, and still shows all of your own team's units and terrain.
+13. *(Deferred, not v1)* Persist explored-tile state across save/load.
+14. *(Deferred, not v1, Phase 10)* Building reveal-when-explored — no fog-system change needed when this arrives, only the building's own draw condition.
 
 ---
 
@@ -343,7 +382,7 @@ for unit in get_tree().get_nodes_in_group("Unit"):
 
 **Calling `fog_of_war.initialize()` from `Player._ready()`.** `GameManager.map_width`/`map_height` aren't set that early — this is the exact same ordering bug `minimap_groundwork.md` already hit once with `Camera.set_camera_parameters()`/`Minimap.recalculate_draw_rect()`. Call it from `BaseMap._initialize_player_cameras()` instead, same as those two.
 
-**Forgetting the minimap.** Fog that only applies to the main viewport while the minimap still shows every enemy position unconditionally defeats the feature.
+**Forgetting the minimap.** Fog that only applies to the main viewport while the minimap still shows every enemy position unconditionally defeats the feature — and this cuts both ways: unit-blip filtering alone isn't the whole fix either. Terrain leaks the same information blips would (an unexplored region's shoreline/terrain shape is still map intel), so both the blip filter and the terrain overlay need to land before the minimap is actually fog-safe.
 
 **Mutating a shared `CircleShape2D` resource's `.radius` directly.** Duplicate it per-instance first, or every unit sharing that sub-resource silently gets the same vision radius.
 
@@ -351,18 +390,19 @@ for unit in get_tree().get_nodes_in_group("Unit"):
 
 ## Definition of Done
 
-- [ ] `vision_range` added to `UnitData`, set on both existing `.tres` resources matching current baked radius (no behavior change)
-- [ ] `Unit.gd` sizes `VisionRange`'s (duplicated) `CircleShape2D` from `stats.vision_range`
-- [ ] `units_in_vision_range` tracked additively, `possible_targets`/combat logic untouched
-- [ ] `FogOfWar` built as a bounded per-unit tile-stamping system with a cached `Image`/`ImageTexture`, redrawn on a throttled timer — not a full-map-per-tile scan, not per-frame
-- [ ] Unexplored tiles fully black; explored-not-visible tiles dimmed; currently-visible tiles unobscured
-- [ ] Enemy units hidden (`.visible = false`) the instant they leave any of the local team's vision circles, shown instantly when re-entering
-- [ ] Own team's units always visible regardless of fog
-- [ ] Confirmed `Unit.tscn`'s replication config only syncs `.:position` — local `.visible` toggling has no multiplayer side effects
-- [ ] `FogOfWar.initialize()` called from `BaseMap._initialize_player_cameras()`, not `Player._ready()`
-- [ ] Minimap filters unit blips through the same fog state — enemy blips only shown when currently visible, own team's always shown
-- [ ] Manually verified in single-player: unexplored/explored/visible states all look correct, terrain memory persists after vision moves on
-- [ ] Manually verified in 2-player local multiplayer: each client's fog reflects only its own team, no desync symptoms from local `.visible` toggling
+- [x] `vision_range` added to `UnitData`, set on both existing `.tres` resources matching current baked radius (no behavior change)
+- [x] `Unit.gd` sizes `VisionRange`'s (duplicated) `CircleShape2D` from `stats.vision_range`
+- [x] `units_in_vision_range` tracked additively, `possible_targets`/combat logic untouched
+- [x] `FogOfWar` built as a bounded per-unit tile-stamping system with a cached `Image`/`ImageTexture`, redrawn on a throttled timer — not a full-map-per-tile scan, not per-frame
+- [x] Unexplored tiles fully black; explored-not-visible tiles dimmed; currently-visible tiles unobscured (main view)
+- [x] Enemy units hidden (`.visible = false`) the instant they leave any of the local team's vision circles, shown instantly when re-entering
+- [x] Own team's units always visible regardless of fog
+- [x] Confirmed `Unit.tscn`'s replication config only syncs `.:position` — local `.visible` toggling has no multiplayer side effects
+- [x] `FogOfWar.initialize()` called from `BaseMap._initialize_player_cameras()`, not `Player._ready()`
+- [x] Minimap filters unit blips through the same fog state — enemy blips only shown when currently visible, own team's always shown
+- [ ] Minimap terrain dims/hides using `fog_of_war_ref.fog_texture`, same three states as the main view (see "Minimap terrain overlay — the last piece")
+- [ ] Manually verified in single-player: unexplored/explored/visible states all look correct on *both* the main view and the minimap, terrain memory persists after vision moves on
+- [ ] Manually verified in 2-player local multiplayer: each client's fog (main view + minimap) reflects only its own team, no desync symptoms from local `.visible` toggling
 - [ ] Manually verified on `StressTestMap`, profiler running, no meaningful added frame cost
 - [ ] *(Deferred, tracked but not blocking)* fog persistence across save/load
 - [ ] *(Deferred, tracked but not blocking)* building reveal-when-explored (Phase 10, no fog-system change needed)

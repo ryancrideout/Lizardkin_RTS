@@ -1,8 +1,10 @@
 # Small Confirmed Bugs — Actionable Fixes (2026-07-25)
 
-**Status:** Not urgent, not blocking Command Card UI or Minimap work. Captured here because they came out of a general "anything egregiously bad in the codebase" health check, each is small and self-contained, and the developer wanted them written up rather than left as scattered memory notes. Fix whenever convenient — no particular order required, none depend on each other.
+**Status:** Not urgent, not blocking Command Card UI or Minimap work. Captured here because they came out of a general "anything egregiously bad in the codebase" health check, each is small and self-contained, and the developer wanted them written up rather than left as scattered memory notes. Fix whenever convenient — no particular order required, none depend on each other, **except Bug 5, which depends on Bug 4's fix landing first** (called out again there).
 
 **Relates to:** `[[known_bugs_and_debt]]` memory (all three originate from findings already tracked there; this doc is the promoted, fix-ready version of the three that are genuinely small enough to knock out on their own, as opposed to the multiplayer-authority and NavigationServer-at-scale items which are correctly deferred to Phase 8 / a future profiling pass).
+
+**Bugs 4-7 added 2026-08-01**, from a follow-up session on the Fog of War implementation (`notes/2026-07-31_fog-of-war/fog_of_war_implementation.md`) plus two things the developer asked about directly: whether the Command Card UI hides when the Options menu is opened mid-game, and a vaguely-recalled "ScoreManager previously freed"-type error around starting/exiting/restarting games. Both were confirmed real by reading the current code, not guessed at.
 
 ---
 
@@ -255,3 +257,210 @@ State.MOVING:
 ```
 
 Everything inside the branch is unchanged — only the second `if` becomes `elif`, correctly attached to the enemy-spotted check right above it rather than to the outer command-type match.
+
+---
+
+## Bug 4 — Multi-team saves silently collapse every team's score/combo data into one team's values
+
+**Where:** `src/globals/SaveLoadManager.gd`, `save_game_manager_data()`, the `for team_id in GameManager.Teams.keys():` loop.
+
+**The problem, confirmed by reading Godot's `Dictionary.duplicate()` semantics against this exact code:** `team_data_copy = team_data.duplicate()` calls `duplicate()` with no argument, which defaults to `deep = false` — a **shallow** duplicate. A shallow duplicate copies top-level keys, but any value that's itself a `Dictionary` (here, `team_data`'s `score_data` sub-dictionary) is copied *by reference*, not cloned. Since `team_data` is a single class-level template reused every iteration of the loop, every `team_data_copy.score_data` produced in that loop is the **same underlying Dictionary object**. The very next lines mutate it in place:
+
+```gdscript
+team_data_copy.score_data.combo_time_left = score_manager_object.get_combo_time_left()
+team_data_copy.score_data.score = score_manager_object.score
+team_data_copy.score_data.combo = score_manager_object.combo
+team_data_copy.score_data.team = score_manager_object.team
+```
+
+Each team's iteration overwrites the *same* `score_data` object the previous team's `team_data_copy` is already holding a reference to. By the time the loop finishes, `game_manager_data_copy.Teams` contains one entry per team, but every single entry's `score_data` reflects only the **last** team processed. On a single-team (single-player) game this is invisible — there's only one team, so "sharing" a dict with nobody else is harmless. It only shows up the moment a save has 2+ teams, i.e. any multiplayer game — currently the only path that calls `instantiate_teams(2)` (`MultiplayerSetup.gd:54`).
+
+**Why this matters beyond itself:** this is also a prerequisite for Bug 5 below (persisting Fog of War's explored tiles per-team) — adding a new per-team field to `team_data` the same way `score_data` was added would silently inherit this exact bug, so it needs fixing first, not worked around per-field.
+
+**The fix — one-character change, pass `true` for a deep duplicate:**
+
+```gdscript
+# SaveLoadManager.gd — save_game_manager_data()
+for team_id in GameManager.Teams.keys():
+	var team_data_copy = team_data.duplicate(true)
+	team_data_copy.team_id = team_id
+	...
+```
+
+`duplicate(true)` recursively clones nested `Dictionary`/`Array` values instead of sharing references, so each team's `team_data_copy` (and its `score_data`, and — once Bug 5 is implemented — its `explored_cells`) is a fully independent object.
+
+---
+
+## Bug 5 — Fog of War doesn't persist explored tiles across save/load
+
+**Where:** `notes/2026-07-31_fog-of-war/fog_of_war_implementation.md`'s own "Save/load: recommend deferring persistence for v1" section — this promotes that deferred item into an actual fix-ready design, per the developer's own observation: loading a save currently resets fog to fully unexplored, which is a real regression from genre convention (StarCraft/AoE persist previously-seen terrain across a load) rather than a neutral simplification.
+
+**Depends on Bug 4's fix landing first** (`team_data.duplicate(true)`) — the field added below would otherwise silently suffer the identical multi-team data-sharing bug.
+
+**The problem:** `FogOfWar.explored_cells` (a `Dictionary` that only ever grows, keyed by `Vector2i` tile cell) lives purely in memory on each `FogOfWar` node and is never written to `SaveLoadManager.contents_to_save`. A loaded game re-`initialize()`s every player's `FogOfWar` from scratch, starting with an empty `explored_cells` — every previously-explored tile reverts to fully black/unexplored, even though the player already saw it before saving.
+
+**Why this is cheap to add:** the save format (`SaveLoadManager.gd:3`, despite the `.json`-looking filename) is actually Godot's native binary variant format (`FileAccess.store_var()`/`get_var()`), which serializes `Dictionary` keyed by `Vector2i` natively — no string-key conversion or bitset-packing needed, unlike a JSON-backed save would require. And `explored_cells` only grows, so it's a plain per-team blob, not per-unit or per-tick state — a good fit for the same per-team `team_data` structure `score_data` already uses.
+
+**The fix, in three parts:**
+
+1. **`FogOfWar.gd`** — accept optional pre-existing explored cells in `initialize()`, and expose a save-data getter:
+
+```gdscript
+# FogOfWar.gd
+func initialize(team: int, initial_explored_cells: Dictionary = {}) -> void:
+	local_team = team
+	grid_size = Vector2i(ceili(GameManager.map_width / TILE_SIZE), ceili(GameManager.map_height / TILE_SIZE))
+	explored_cells = initial_explored_cells.duplicate()
+	if should_be_visible:
+		update_timer.start()
+		_on_update_timer_timeout()
+```
+
+2. **`SaveLoadManager.gd`** — add `explored_cells: {}` to the `team_data` template (sibling to `score_data`), and populate it in `save_game_manager_data()` from any one valid player on that team (every player on a team computes logically-equivalent `explored_cells` per the fog design's "team-shared vision" model, so any one is representative):
+
+```gdscript
+# SaveLoadManager.gd — team_data template
+var team_data: Dictionary = {
+	"team_id": 0,
+	"score_data": {
+		"combo_time_left": 0.0,
+		"score": 0,
+		"combo": 0,
+		"team": 0,
+	},
+	"explored_cells": {},
+}
+```
+
+```gdscript
+# SaveLoadManager.gd — save_game_manager_data(), inside the existing team loop,
+# right after the score_data assignments:
+for player in GameManager.Teams[team_id].players:
+	if is_instance_valid(player):
+		team_data_copy.explored_cells = player.fog_of_war.explored_cells.duplicate()
+		break
+```
+
+3. **`GameManager.gd`** — carry `explored_cells` through `load_data()` alongside `score_data` (uses `.get()` with a default so old save files without this field, or fresh non-loaded games, don't error):
+
+```gdscript
+# GameManager.gd — load_data()
+func load_data(game_manager_save_data: Dictionary):
+	game_type = game_manager_save_data.game_type
+	for player in game_manager_save_data.Players:
+		Players[Players.size()] = player
+	for team in game_manager_save_data.Teams:
+		Teams[team.team_id] = {
+			"players": [],
+			"score_manager": null,
+			"score_data": team.score_data,
+			"explored_cells": team.get("explored_cells", {}),
+		}
+```
+
+Then wire it into `BaseMap._initialize_player_cameras()`, reading whatever `GameManager.Teams` happens to hold for that player's team — empty `{}` for a fresh (non-loaded) game, the loaded blob for a loaded one — so no `if GameManager.is_loaded_game:` branch is needed here at all:
+
+```gdscript
+# BaseMap.gd — _initialize_player_cameras()
+func _initialize_player_cameras():
+	for player_id in player_map:
+		player_map[player_id].camera.set_camera_parameters()
+		player_map[player_id].command_card_ui.minimap_panel.recalculate_draw_rect()
+		player_map[player_id].command_card_ui.minimap_panel.set_camera(player_map[player_id].camera)
+		var team = player_map[player_id].team
+		var saved_explored_cells = GameManager.Teams[team].get("explored_cells", {})
+		player_map[player_id].fog_of_war.initialize(team, saved_explored_cells)
+		player_map[player_id].command_card_ui.minimap_panel.set_fog_of_war(player_map[player_id].fog_of_war)
+```
+
+**Scope check — what this does and doesn't cover:** this persists `explored_cells` only (the "seen at least once" memory). `currently_visible_cells` intentionally isn't saved — it's fully derived from live unit positions and rebuilds within one `UpdateTimer` tick of load, exactly like it does every other tick during normal play. That's correct, not a gap: only the "memory" half of fog needs persistence: the "what can I see right now" half is supposed to be always-live.
+
+---
+
+## Bug 6 — Command Card UI (and its Minimap) stay visible when the Options menu is opened mid-game
+
+**Where:** `ui/PauseMenu.gd`'s `_on_options_pressed()` and `ui/OptionsScreen.gd`'s `_on_DoneButton_pressed()`.
+
+**The problem, confirmed by reading the code:** `_on_options_pressed()` explicitly hides the Score HUD before showing the Options screen (`GameManager.hide_player_score_huds()`) and explicitly reveals it again on `_on_DoneButton_pressed()` (`GameManager.reveal_player_score_huds()`) — but there is no equivalent call for `CommandCardUI` (which also houses the Minimap, per `ui/CommandCardUI.gd:5`'s `minimap_panel`). The Options screen is added as a new top-level child of `get_tree().root`, layered over the game scene rather than replacing it, so the Command Card (and Minimap) stays fully visible and interactive-looking behind/around the Options panel the entire time it's open — exactly the developer's suspicion.
+
+**Why the fix is a direct copy of the existing Score HUD pattern, not new plumbing:** `GameManager.gd` already has `hide_player_score_huds()`/`reveal_player_score_huds()`, which iterate every team's players and toggle each `score_hud`'s own top-level `.visible` (not the separate authority-gating `should_be_visible`/`set_should_be_visible()` mechanism, which is a different, permanent flag set once at `Player._ready()` based on multiplayer authority and is left untouched here). `CommandCardUI` extends `Control` and already has that same `should_be_visible` field (`ui/CommandCardUI.gd:12`) from the fog-of-war work, so the identical two-function pattern drops in unchanged, just swapping which node's `.visible` gets toggled:
+
+```gdscript
+# GameManager.gd — alongside hide_player_score_huds()/reveal_player_score_huds()
+func hide_player_command_card_uis():
+	for team_key in Teams:
+		for player in Teams[team_key].players:
+			# Safety net in case we exit a game and then go to menus.
+			if is_instance_valid(player):
+				player.command_card_ui.visible = false
+
+func reveal_player_command_card_uis():
+	for team_key in Teams:
+		for player in Teams[team_key].players:
+			# Safety net in case we exit a game and then go to menus.
+			if is_instance_valid(player):
+				if player.command_card_ui.should_be_visible:
+					player.command_card_ui.visible = true
+```
+
+```gdscript
+# PauseMenu.gd — _on_options_pressed(), one added line
+func _on_options_pressed() -> void:
+	...
+	get_tree().root.add_child(options_screen)
+	get_tree().set_current_scene(options_screen)
+	_hide_menu()
+	GameManager.hide_player_score_huds()
+	GameManager.hide_player_command_card_uis()
+```
+
+```gdscript
+# OptionsScreen.gd — _on_DoneButton_pressed(), one added line
+func _on_DoneButton_pressed() -> void:
+	...
+	get_tree().set_current_scene(previous_scene)
+	GameManager.reveal_player_score_huds()
+	GameManager.reveal_player_command_card_uis()
+	present_scene.queue_free()
+```
+
+**Why `reveal_player_command_card_uis()` guards on `should_be_visible` before restoring `.visible`, mirroring the Score HUD version exactly:** this is what keeps a remote player's Command Card UI (whose `should_be_visible` is permanently `false`, set at `Player._ready()` for non-authoritative peers) from accidentally being flipped visible again — only the local player's, whose `should_be_visible` is `true`, actually gets re-shown. No change needed inside `CommandCardUI.gd` itself for this fix — its existing `should_be_visible` field already does the job.
+
+---
+
+## Bug 7 — `GameManager.Teams` is never reset between games, causing stale/freed Player references to leak into score/combo iteration (likely source of the suspected "ScoreManager previously freed" error)
+
+**Where:** `maps/templates/BaseMap.gd`'s `_instantiate_players()`, `src/globals/GameManager.gd`'s `instantiate_teams()`/`clear_data()`, and every path that starts a fresh (non-loaded) game: `ui/MapSetup.gd:_on_start_button_pressed()` (Single Player), `ui/MultiplayerSetup.gd:start_game()` (Multiplayer), and — this is the one most likely to actually get hit in normal play — `ui/PauseMenu.gd:_on_restart_pressed()` (`get_tree().reload_current_scene()`).
+
+**The problem, confirmed by reading the full call chain:** `GameManager.clear_data()` exists specifically to reset `Teams`/`Players` and free old `ScoreManager` nodes between games, but the only place that ever calls it is `SaveLoadManager.load_game()` (`SaveLoadManager.gd:89`) — right before loading a save. **No path that starts a fresh game ever calls it.** Concretely:
+
+1. `instantiate_teams(number_of_teams)` assigns new teams via `Teams[Teams.size()]` — this only lands at key `0` if `Teams` is already empty. If a previous game's `Teams` entry (e.g. `Teams[0]`) is still sitting there from before, the new team gets appended at the *next* key instead (e.g. `Teams[1]`), not overwriting the old one.
+2. `BaseMap._instantiate_players()` (`BaseMap.gd:50`) does `GameManager.Teams[index].players.append(current_player)` — using the *new* player's own 0-based `team` index, which is `0` regardless of what key `instantiate_teams()` actually used for the new team's `ScoreManager`. So the new game's Player node gets appended into whatever was already sitting at `Teams[0]` — the **previous game's leftover team entry** — landing alongside that old game's Player node reference, which by this point has already been `queue_free()`'d (`PauseMenu._on_exit_to_main_menu_pressed()` frees the old scene; `reload_current_scene()` for Restart frees it implicitly too).
+3. The next time a unit dies in the new game, `GameManager.sync_score_bounty()` / `add_score_bounty_for_players()` / `reset_combo_timer_for_players()` all iterate `Teams[team_id].players` and call `.score_hud.something` on every entry — including the stale, already-freed Player node from the previous game. That's exactly the shape of a "previously freed instance" error.
+4. Separately, the *old* game's `ScoreManager` node (added directly under `get_tree().root`, not under the game scene, so `present_scene.queue_free()` never reaches it) is simply leaked — still alive, just orphaned — while the *new* `ScoreManager` this game actually needs ends up parked at the wrong key (e.g. `Teams[1]`) that no player's `team` index will ever map to in a 1-team game.
+
+**Why Restart is the most likely trigger, not just "start → exit → start again":** `_on_restart_pressed()` calls `get_tree().reload_current_scene()` directly — it re-runs `BaseMap._ready()` → `_instantiate_players()` in the *same session*, with no menu round-trip at all. Every single Restart re-triggers this exact sequence.
+
+**The fix — a new, narrower `GameManager.reset_teams()` that only touches `Teams` (not `Players`), called from one place: the top of `BaseMap._instantiate_players()`.** It has to be `Teams`-only, not the full `clear_data()`, because `Players` is legitimately populated *before* the scene loads (by `MapSetup.gd`/`MultiplayerSetup.gd`) and must survive into `_instantiate_players()`'s own loop — wiping it here would break every fresh game start, not just fix Restart:
+
+```gdscript
+# GameManager.gd
+func reset_teams():
+	for team_id in Teams:
+		if is_instance_valid(Teams[team_id].score_manager):
+			Teams[team_id].score_manager.queue_free()
+	Teams = {}
+```
+
+```gdscript
+# BaseMap.gd — _instantiate_players(), one added line at the top
+func _instantiate_players():
+	GameManager.reset_teams()
+	var index = 0
+	if PlayerScene == null:
+		PlayerScene = preload("res://src/player/Player.tscn")
+	for player_id in GameManager.Players:
+		...
+```
+
+**Why this one call site covers all three trigger paths, instead of patching each menu script separately:** `_instantiate_players()` only runs on the non-loaded-game branch of `BaseMap._ready()` — exactly the branch every fresh-start and every Restart goes through, and exactly the branch the loaded-game path (`_instantiate_data_from_load()`, which already gets a correct `GameManager.clear_data()` call upstream from `SaveLoadManager.load_game()`) does not. A single `reset_teams()` call here is a no-op on the very first game of a session (`Teams` is already empty) and correctly clears stale state on every subsequent fresh start or restart, without needing to also patch `MapSetup.gd`, `MultiplayerSetup.gd`, and `PauseMenu.gd`'s restart handler individually (and risk missing one of them).
