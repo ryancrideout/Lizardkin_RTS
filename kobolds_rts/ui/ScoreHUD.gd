@@ -21,12 +21,12 @@ func _process(_delta: float) -> void:
 		display_score = min(display_score + 10.0, actual_score)
 		_update_display_score()
 		
-	# This is what slides the combo from the right of the screen to the left.
-	if combo_label.position.x > 370.0:
-		combo_label.position.x -= 20.0
+	# This is what slides the combo from the left of the screen to the right.
+	if combo_label.position.x < 4.0:
+		combo_label.position.x += 20.0
 		
-	if combo_background.position.x > 369.0:
-		combo_background.position.x -= 20.0
+	if combo_background.position.x < 4.0:
+		combo_background.position.x += 20.0
 		
 	if combo_bar.value >= combo_hud_timer.get_time_left():
 		combo_bar.value = combo_hud_timer.get_time_left()
@@ -69,8 +69,8 @@ func reset_combo():
 # Technically this only sets the position of the combo timer, but this
 # will facilitate it being moved in the future.
 func _slide_combo_display():
-	combo_label.position.x = 490.0
-	combo_background.position.x = 489.0
+	combo_label.position.x = -96.0
+	combo_background.position.x = -96.0
 	
 func set_should_be_visible(boolean_value):
 	should_be_visible = boolean_value

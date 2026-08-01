@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" uid="uid://bquxjrnvyaaq4" path="res://ui/ScoreHUD.gd" id="1_5yx1d"]
 
+[sub_resource type="LabelSettings" id="LabelSettings_5yx1d"]
+font_size = 12
+
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_5yx1d"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_q4b3u"]
@@ -17,20 +20,20 @@ script = ExtResource("1_5yx1d")
 [node name="ScoreLabel" type="Label" parent="." unique_id=1680877879]
 z_index = 1
 layout_mode = 0
-offset_left = 40.0
-offset_top = 20.0
-offset_right = 114.0
-offset_bottom = 43.0
+offset_left = 4.0
+offset_right = 60.0
+offset_bottom = 17.0
 text = "00000000"
+label_settings = SubResource("LabelSettings_5yx1d")
 
 [node name="ComboLabel" type="Label" parent="." unique_id=1272011385]
 visible = false
 z_index = 1
 layout_mode = 0
-offset_left = 370.0
-offset_top = 20.0
-offset_right = 466.0
-offset_bottom = 43.0
+offset_left = 4.0
+offset_top = 11.0
+offset_right = 100.0
+offset_bottom = 34.0
 text = "0000 Combo"
 
 [node name="ComboHUDTimer" type="Timer" parent="." unique_id=343513702]
@@ -40,25 +43,24 @@ one_shot = true
 [node name="ComboBar" type="ProgressBar" parent="." unique_id=662221594]
 visible = false
 layout_mode = 0
-offset_left = 371.0
-offset_top = 42.0
-offset_right = 465.0
-offset_bottom = 46.0
+offset_left = 4.0
+offset_top = 31.0
+offset_right = 101.0
+offset_bottom = 35.0
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxEmpty_5yx1d")
 theme_override_styles/fill = SubResource("StyleBoxFlat_q4b3u")
 max_value = 10.0
 step = 0.0
-fill_mode = 1
 show_percentage = false
 
 [node name="ScoreBackground" type="ColorRect" parent="." unique_id=110676536]
 modulate = Color(1, 1, 1, 0.392157)
 layout_mode = 0
-offset_left = 39.0
-offset_top = 25.0
-offset_right = 114.0
-offset_bottom = 39.0
+offset_left = 4.0
+offset_top = 3.0
+offset_right = 59.0
+offset_bottom = 14.0
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
@@ -66,10 +68,10 @@ color = Color(0, 0, 0, 1)
 visible = false
 modulate = Color(1, 1, 1, 0.392157)
 layout_mode = 0
-offset_left = 369.0
-offset_top = 25.0
-offset_right = 466.0
-offset_bottom = 39.0
+offset_left = 4.0
+offset_top = 16.0
+offset_right = 101.0
+offset_bottom = 30.0
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
