@@ -136,6 +136,13 @@ Covered as part of Hurdle 1's proposed direction (the "activity tiering" idea) �
 
 **Severity:** Not a current problem. Flag as "the next thing to benchmark" the moment any map introduces a real navmesh.
 
+**Correction added 2026-08-02 — this is a strict upgrade in end state, not in the effort/risk needed to get there; don't treat it as a free removal of dead weight.** Discussed with the developer while weighing further optimization options beyond the fog-of-war/minimap pass. The destination genuinely looks strictly better — fewer nodes (removes 5 `RayCast2D`s/unit), and it plausibly fixes the known idle-vs-moving circling bug for free (RVO avoidance treats a stationary agent as just another agent with zero velocity, which other agents naturally route around, instead of needing the current hand-rolled collision-layer toggle). But getting there has three real costs, not just a parameter flip:
+1. **Different control flow, not a toggle.** The raycast system steers imperatively every frame. `NavigationAgent2D`'s avoidance works via a `velocity_computed` signal callback — set a desired velocity, get back an RVO-adjusted `safe_velocity`, apply that to `move_and_slide()` instead. This is a real restructuring of `Unit.gd`'s movement code.
+2. **RVO needs tuning, and bad tuning can look worse before it looks better.** `neighbor_distance`, `max_neighbors`, `time_horizon` set wrong can produce jittery, indecisive movement in tight formations or chokepoints — exactly the dense-block scenario this stress test exists to exercise. No guarantee it looks good at this density out of the box.
+3. **Untested interaction with the existing formation system.** `Utility.flock_movement()` already gives each unit in a group-move its own explicit offset target. Layering RVO avoidance on top means two systems nudging a unit's path at once — plausibly fine, but genuinely unverified, not something to assume "just works" without testing.
+
+**How to apply:** still a good direction, just budget it as a real rewrite-plus-tuning-pass, not a quick swap, when it's actually picked up.
+
 ---
 
 ### 7. Unbatched per-event combat RPCs + continuous per-unit position replication (multiplayer only)
