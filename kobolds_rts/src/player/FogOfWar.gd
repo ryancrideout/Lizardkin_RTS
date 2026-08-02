@@ -50,17 +50,28 @@ func _get_local_team_units() -> Array:
 	return units
 
 func _update_enemy_unit_visibility(team_units: Array) -> void:
-	visible_enemy_units.clear()
+	var currently_seen: Dictionary = {}
 	for unit in team_units:
 		for seen in unit.units_in_vision_range:
 			if is_instance_valid(seen):
-				visible_enemy_units[seen] = true
+				currently_seen[seen] = true
+				
+	var next_visible_enemy_units: Dictionary = {}
 	for unit in get_tree().get_nodes_in_group("Unit"):
 		if not is_instance_valid(unit):
 			continue
 		if unit.unit_owner != null and unit.unit_owner.team == local_team:
 			continue # always show my own team's units
-		unit.visible = visible_enemy_units.has(unit)
+		
+		var should_show := currently_seen.has(unit)
+		if not should_show and unit.is_dying() and visible_enemy_units.has(unit):
+			should_show = true
+		
+		unit.visible = should_show
+		if should_show:
+			next_visible_enemy_units[unit] = true
+	
+	visible_enemy_units = next_visible_enemy_units
 
 func _rebuild_fog_texture() -> void:
 	var image := Image.create_empty(grid_size.x, grid_size.y, false, Image.FORMAT_RGBA8)
