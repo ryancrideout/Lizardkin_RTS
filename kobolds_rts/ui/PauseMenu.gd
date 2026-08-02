@@ -37,6 +37,7 @@ func _on_options_pressed() -> void:
 	get_tree().set_current_scene(options_screen)
 	_hide_menu()
 	GameManager.hide_player_score_huds()
+	GameManager.hide_player_command_card_uis()
 
 func _on_restart_pressed() -> void:
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
@@ -62,8 +63,8 @@ func _on_exit_to_main_menu_pressed() -> void:
 	present_scene.queue_free()
 
 func _on_save_game_pressed() -> void:
+	var units_to_save: Array = []
 	for root_scene in get_tree().root.get_children():
-		# I think we have to figure this out before players.
 		if root_scene.name == "GameManager":
 			SaveLoadManager.save_game_manager_data()
 		
@@ -77,8 +78,9 @@ func _on_save_game_pressed() -> void:
 					SaveLoadManager.save_player_data(child)
 					
 				if child.is_in_group("Unit"):
-					SaveLoadManager.save_unit_data(child)
-	
+					units_to_save.append(child)
+					
+	SaveLoadManager.save_units(units_to_save)
 	SaveLoadManager.save_game()
 
 func _on_load_game_pressed() -> void:

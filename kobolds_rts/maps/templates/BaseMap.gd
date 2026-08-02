@@ -35,6 +35,7 @@ func _ready():
 	get_tree().paused = false
 
 func _instantiate_players():
+	GameManager.reset_teams()
 	var index = 0
 	# If we have no PackedScene, load the scene manually.
 	if PlayerScene == null:
@@ -94,7 +95,9 @@ func _initialize_player_cameras():
 		player_map[player_id].camera.set_camera_parameters()
 		player_map[player_id].command_card_ui.minimap_panel.recalculate_draw_rect()
 		player_map[player_id].command_card_ui.minimap_panel.set_camera(player_map[player_id].camera)
-		player_map[player_id].fog_of_war.initialize(player_map[player_id].team)
+		var team = player_map[player_id].team
+		var saved_explored_cells = GameManager.Teams[team].get("explored_cells", {})
+		player_map[player_id].fog_of_war.initialize(team, saved_explored_cells)
 		player_map[player_id].command_card_ui.minimap_panel.set_fog_of_war(player_map[player_id].fog_of_war)
 
 func set_unit_owner(unit: Unit):

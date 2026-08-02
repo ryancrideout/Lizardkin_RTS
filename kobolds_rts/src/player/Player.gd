@@ -170,6 +170,10 @@ func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath
 	# Make it so we grab areas and not characters.
 	query.collide_with_bodies = false
 	query.collide_with_areas = true
+	# Scope the query to MouseDetection's own dedicated layer (3) so
+	# VisionRange's overlapping Area2Ds never compete for the same intersect_shape()
+	# result buffer.
+	query.collision_mask = 3
 	# Any collision shapes in this area are "selected"
 	var selected_areas := space.intersect_shape(query, 255)
 	var paths: Array[NodePath] = []

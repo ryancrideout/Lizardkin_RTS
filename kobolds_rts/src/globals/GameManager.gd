@@ -84,7 +84,8 @@ func load_data(game_manager_save_data: Dictionary):
 			"players": [],
 			# We don't want to actually initialize the score_manager
 			"score_manager": null,
-			"score_data": game_manager_save_data.Teams[team.team_id].score_data
+			"score_data": game_manager_save_data.Teams[team.team_id].score_data,
+			"explored_cells": team.get("explored_cells", {}),
 		}
 
 # This is used in loading up a save game, we go through and resume the combo
@@ -110,3 +111,24 @@ func reveal_player_score_huds():
 			if is_instance_valid(player):
 				if player.score_hud.should_be_visible:
 					player.score_hud.visible = true
+					
+func hide_player_command_card_uis():
+	for team_key in Teams:
+		for player in Teams[team_key].players:
+			# Safety net in case we exit a game and then go to menus.
+			if is_instance_valid(player):
+				player.command_card_ui.visible = false
+
+func reveal_player_command_card_uis():
+	for team_key in Teams:
+		for player in Teams[team_key].players:
+			# Safety net in case we exit a game and then go to menus.
+			if is_instance_valid(player):
+				if player.command_card_ui.should_be_visible:
+					player.command_card_ui.visible = true
+
+func reset_teams():
+	for team_id in Teams:
+		if is_instance_valid(Teams[team_id].score_manager):
+			Teams[team_id].score_manager.queue_free()
+	Teams = {}
