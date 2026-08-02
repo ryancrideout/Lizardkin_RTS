@@ -8,6 +8,8 @@
 
 **Bug 8 added 2026-08-01**, from a second follow-up session on the same Fog of War work, this time on a death-animation-gets-cut-short bug the developer noticed in play. Unlike Bugs 1-7, this one is **deliberately left unfixed** — it's deferred architectural debt with a documented case for waiting, not a fix-ready item.
 
+**Bug 9 added 2026-08-02**, from actually wiring in Bug 7's fix — it crashed the game on launch, exposing a gap in Bug 7's own design.
+
 ---
 
 ## Bug 1 — Save/load unit identity uses position as a key, not a stable ID
@@ -175,6 +177,38 @@ Finally, update `load_game()` to key `unit_parameters` by the same index instead
 
 **Compatibility note:** this changes the save file's field names (`attack_target_position`→`attack_target_index`, `possible_targets`→`possible_target_indices`) and what they contain (position vectors → integer indices). Any existing `.json` save files from before this fix won't load correctly against the new field names — fine for a pre-release solo project with no real save-compatibility promise yet, but worth knowing if a save file is sitting around that matters to you.
 
+**Correction added 2026-08-02, from a sanity-check pass after implementing this fix:** the redesign itself (position → index identity) was implemented correctly, but two spots in the actual code still used the old `possible_targets` field name instead of `possible_target_indices`, left over from before the rename — confirmed by reading the current file, not just re-checking the diff above.
+
+1. `SaveLoadManager.gd:299`, inside `save_units()`:
+```gdscript
+unit_data_copy.possible_targets = []
+```
+should be:
+```gdscript
+unit_data_copy.possible_target_indices = []
+```
+As written, `possible_target_indices` was left at its template default of `null`, so `unit_data_copy.possible_target_indices.append(...)` a few lines below (the `for target in unit.possible_targets:` loop) called `.append()` on `null` — a crash on save the moment any unit being saved has something in its `possible_targets` (i.e. almost any unit with something in vision range).
+
+2. `SaveLoadManager.gd:162`, inside `load_game()`:
+```gdscript
+unit_parameters[i] = {
+	"attackers" = [],
+	"unit_object" = unit_object,
+	"possible_targets" = unit.possible_target_indices,
+}
+```
+the dict key should be `"possible_target_indices"`, not `"possible_targets"`:
+```gdscript
+unit_parameters[i] = {
+	"attackers" = [],
+	"unit_object" = unit_object,
+	"possible_target_indices" = unit.possible_target_indices,
+}
+```
+As written, the later read at `SaveLoadManager.gd:179` (`for target_index in parameters.possible_target_indices:`) resolves to `null`, since `possible_target_indices` was never actually a key in this dict — `for ... in null:` crashes on load, unconditionally, every time.
+
+Both are single-token fixes; nothing else about the original design changes.
+
 ---
 
 ## Bug 2 — `MouseDetection` and `VisionRange` share a collision layer, dropping units from large box-selections
@@ -223,6 +257,23 @@ func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath
 ```
 
 `collision_mask = 0` on `MouseDetection` is set explicitly since it doesn't need to detect anything itself — only the selection query detects it, it doesn't emit its own `area_entered`/`body_entered` signals — but it's good hygiene to make that explicit rather than leaving it at whatever the default happens to be.
+
+**Correction added 2026-08-02, from a sanity-check pass after implementing this fix:** this fix's own `Unit.tscn` change turned out to target the wrong file, and the `collision_mask = 4` value turned out to be wrong for the codebase's real current state as a result — confirmed by testing in-game (`4` selected nothing, `3` worked) and then tracing why.
+
+**Root cause:** `src/units/Unit.tscn` (edited above) is an orphaned template — nothing in the game actually instances it. The real units are `src/units/lizardkin/Lizardkin.tscn` and `src/units/deathknight/Deathknight.tscn`, which are independent scene files (not Godot-inherited from `Unit.tscn`) with their own hand-duplicated `MouseDetection` node, already set to `collision_layer = 2` in both files — not `4`. So `query.collision_mask = 4` (binary `100`, layer 3) against a real `MouseDetection` on layer 2 (binary `010`) matches nothing, which is exactly what testing showed.
+
+**Why `collision_mask = 3` isn't the right fix either, even though it "worked":** `3` is binary `011` — layers 1+2. It matches the real `MouseDetection` (layer 2), but it *also* still matches `VisionRange`, which is never overridden in either real scene and stays on Godot's default layer 1. That means `VisionRange` is still competing for the `intersect_shape()` result buffer under `mask = 3` — the exact overflow problem this bug was written to eliminate. It reads as "fixed" in ordinary testing and would only misbehave again under the original large-box-selection/200+-unit scenario this bug was about.
+
+**The corrected fix, given where things actually live today:** set the query mask to exactly match `MouseDetection`'s real current layer, excluding `VisionRange` entirely. No `.tscn` changes needed — the dead `Unit.tscn` template isn't worth touching, and `Lizardkin.tscn`/`Deathknight.tscn` already have the right `collision_layer` value, just not the layer number originally planned.
+
+```gdscript
+# Player.gd — _query_units_in_rectangle(), the query.collision_mask line
+# Scoped to MouseDetection's actual current layer (2) on the real unit scenes
+# (Lizardkin.tscn/Deathknight.tscn), excluding VisionRange (default layer 1) entirely.
+query.collision_mask = 2
+```
+
+Checked whether layer 2 is otherwise crowded, since it's also used by ray-avoidance/body-blocking per Bug 8's notes: `collide_with_areas` is only ever set `true` in this one query in the entire codebase, so raycasts won't pick up `MouseDetection` as an obstacle — sharing the layer number with the avoidance system is harmless here, nothing else needs to change.
 
 ---
 
@@ -489,3 +540,120 @@ func _instantiate_players():
 4. **Consistent with how this project already treats similar calls** — `fog_of_war_implementation.md`'s own "Buildings, later" and "Save/load" sections both explicitly defer infrastructure until it's demonstrated to actually matter, rather than building it ahead of confirmed need. Treating this the same way (log it, don't build it) is the same policy, not a special exception.
 
 **Recommendation:** leave as deferred debt. If a real combat-targeting symptom from this coupling ever actually surfaces in play, try the one-line `is_dying()` guard in `Unit._on_VisionRange_body_exited` first — it's the cheapest thing that could possibly fix it, and only reach for the full collision-layer split if that guard turns out not to be enough.
+
+---
+
+## Bug 9 — Bug 7's own fix crashes the game on launch, because `reset_teams()` runs *after* `Teams` was already (re)built for this game, with nothing to rebuild it afterward
+
+**Added 2026-08-02**, from actually wiring in Bug 7's fix and hitting a crash on start.
+
+**Where:** `maps/templates/BaseMap.gd`'s `_instantiate_players()` (the exact line Bug 7 added), plus `ui/MapSetup.gd`'s `_on_start_button_pressed()` and `ui/MultiplayerSetup.gd`'s `start_game()`/`send_player_information()`.
+
+**The problem:** `GameManager.instantiate_teams(n)` is called in the setup menus — `MapSetup.gd:59` (`instantiate_teams(1)`, hardcoded) and `MultiplayerSetup.gd:54` (`instantiate_teams(2)`, hardcoded) — **before** the map scene ever loads. Once the map scene loads, `BaseMap._ready()` calls `_instantiate_players()`, whose first line (Bug 7's fix) is `GameManager.reset_teams()` — which wipes the `Teams` dict that the setup menu just built *for this very game*, two lines before the loop does `GameManager.Teams[index].players.append(current_player)` on what is now an empty dict. That's an immediate crash on **every** fresh game start, not just Restart.
+
+**Why Bug 7's original design missed this:** it was chasing the Restart path specifically (`reload_current_scene()` re-running `_ready()` with no setup-menu round-trip, so stale `Teams` from the *previous* game would otherwise leak forward) and reasoned `reset_teams()` would be "a no-op on the very first game of a session (`Teams` is already empty)." That's only true before the setup menu's own `instantiate_teams()` call — it doesn't account for the setup menu having already populated `Teams` for the *upcoming* game earlier in the same call chain, and it never added anything to rebuild `Teams` afterward for either path (fresh start or Restart).
+
+**Also confirmed while investigating this:** `MapSetup.gd` already has a `TeamOptionButton` that lets the player pick a team, and `Players[player_id].team` already carries that choice — but `_instantiate_players()` clobbers it right back to the sequential loop index (`GameManager.Players[player_id].team = index`) a few lines later, so no team selection has ever actually reached gameplay, independent of this crash. `instantiate_teams()`'s count is hardcoded per menu (1 / 2) rather than derived from how many teams the current `Players` data actually needs.
+
+**The fix — stop pre-building `Teams` in the setup menus, and make `_instantiate_players()` derive and (re)build `Teams` itself from whatever `GameManager.Players` currently holds.** This makes it path-independent: fresh start and Restart both end up running the exact same team-construction logic, so it no longer matters whether a setup menu ran first.
+
+`maps/templates/BaseMap.gd` — `_instantiate_players()`, full replacement:
+
+```gdscript
+func _instantiate_players():
+	GameManager.reset_teams()
+	var index = 0
+	# If we have no PackedScene, load the scene manually.
+	if PlayerScene == null:
+		PlayerScene = preload("res://src/player/Player.tscn")
+
+	# Map each player's chosen/assigned team value (skirmish: TeamOptionButton
+	# selection; multiplayer: join-order team) to a compact 0..n-1 team index,
+	# since GameManager.Teams is keyed sequentially by instantiate_teams().
+	var team_index_by_team_value = {}
+	for player_id in GameManager.Players:
+		var team_value = GameManager.Players[player_id].team
+		if not team_index_by_team_value.has(team_value):
+			team_index_by_team_value[team_value] = team_index_by_team_value.size()
+	GameManager.instantiate_teams(team_index_by_team_value.size())
+
+	for player_id in GameManager.Players:
+		var current_player = PlayerScene.instantiate()
+		var team_index = team_index_by_team_value[GameManager.Players[player_id].team]
+		current_player.player_id = index
+		current_player.team = team_index
+		current_player.player_color = GameManager.Players[player_id].color
+		GameManager.Players[player_id].team = team_index
+		GameManager.Players[player_id].player_id = index
+		GameManager.Teams[team_index].players.append(current_player)
+		current_player.network_id = GameManager.Players[player_id].id
+		add_child(current_player)
+		player_map[index] = current_player
+		#for spawn in get_tree().get_nodes_in_group("PlayerSpawnPoint"):
+			#if spawn.name == str(index):
+				## I think we're going to have to modify the camera controls.
+				## Current spawn implementation breaks camera, we might want to revisit this.
+				#current_player.global_position = spawn.global_position
+		index += 1
+```
+
+Two loops over `GameManager.Players` in a row is safe here — Godot dictionaries preserve insertion order and nothing mutates `Players` between them, so both loops see the same order and `team_index_by_team_value` lines up correctly on the second pass.
+
+`ui/MapSetup.gd` — `_on_start_button_pressed()`, remove the now-redundant `instantiate_teams(1)` call (it would otherwise build a `ScoreManager` that `reset_teams()` immediately frees a moment later):
+
+```gdscript
+func _on_start_button_pressed() -> void:
+	# Set the game type
+	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
+	GameManager.is_loaded_game = false
+	
+	# Add the player to Game Manger
+	GameManager.Players[0] = {
+		"name": "Default Player",
+		"id": 1,
+		"player_id": 0,
+		"color": color_dropdown.get_selected_color_id(),
+		"team": team_option_button.selected
+	}
+	
+	var scene = load(selected_map.scene_path).instantiate()
+	get_tree().root.add_child(scene)
+	get_tree().set_current_scene(scene)
+	queue_free()
+```
+
+`ui/MultiplayerSetup.gd` — drop the hardcoded `instantiate_teams(2)`, and give each joining player their own team value at join time (`Players.size()` at the moment of insertion gives 0, 1, 2... in join order) instead of hardcoding `0` for everyone, per "multiplayer: each player gets their own team, for now":
+
+```gdscript
+@rpc("any_peer", "reliable")
+func send_player_information(player_name: String, id: int, color: String):
+	if !GameManager.Players.has(id):
+		# This needs to be changed, but this has HUGE potential.
+		GameManager.Players[id] = {
+			"name": player_name,
+			"id": id,
+			"player_id": 0,
+			"color": color,
+			"team": GameManager.Players.size(),
+		}
+		
+	if multiplayer.is_server():
+		for player_id in GameManager.Players:
+			send_player_information.rpc(GameManager.Players[player_id].name, player_id, GameManager.Players[player_id].color)
+		
+# "authority" means that only the authority can call it?
+@rpc("any_peer", "call_local", "reliable")
+func start_game():
+	# Set the game type
+	GameManager.set_game_type(GameManager.MULTI_PLAYER)
+	GameManager.is_loaded_game = false
+
+	var scene = load("res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn").instantiate()
+	get_tree().root.add_child(scene)
+	get_tree().set_current_scene(scene)
+	self.hide()
+```
+
+Only `send_player_information()` (added `"team": GameManager.Players.size(),`) and `start_game()` (removed `GameManager.instantiate_teams(2)`) change in this file — everything else is unchanged. `GameManager.gd` itself needs no changes; `reset_teams()`/`instantiate_teams()` were already correct in isolation, the bug was purely in *when* and *how* they were being invoked around `_instantiate_players()`.
+
+**Scope note — what this doesn't cover:** with only one skirmish player and no AI opponent yet, picking "Team 2" on the `TeamOptionButton` still only creates one team, since only one player exists to populate it — expected given skirmish's current one-human-player-only reality, not a new bug. A neutral/teamless-units concept (for wildlife-style units that still fight when approached) was raised alongside this bug but deliberately deferred as separate, larger scope — no reserved team id or targeting-rule change exists anywhere in the codebase yet, and it needs its own design pass rather than folding into this crash fix.
