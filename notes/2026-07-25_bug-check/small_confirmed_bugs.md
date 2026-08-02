@@ -6,6 +6,8 @@
 
 **Bugs 4-7 added 2026-08-01**, from a follow-up session on the Fog of War implementation (`notes/2026-07-31_fog-of-war/fog_of_war_implementation.md`) plus two things the developer asked about directly: whether the Command Card UI hides when the Options menu is opened mid-game, and a vaguely-recalled "ScoreManager previously freed"-type error around starting/exiting/restarting games. Both were confirmed real by reading the current code, not guessed at.
 
+**Bug 8 added 2026-08-01**, from a second follow-up session on the same Fog of War work, this time on a death-animation-gets-cut-short bug the developer noticed in play. Unlike Bugs 1-7, this one is **deliberately left unfixed** — it's deferred architectural debt with a documented case for waiting, not a fix-ready item.
+
 ---
 
 ## Bug 1 — Save/load unit identity uses position as a key, not a stable ID
@@ -464,3 +466,26 @@ func _instantiate_players():
 ```
 
 **Why this one call site covers all three trigger paths, instead of patching each menu script separately:** `_instantiate_players()` only runs on the non-loaded-game branch of `BaseMap._ready()` — exactly the branch every fresh-start and every Restart goes through, and exactly the branch the loaded-game path (`_instantiate_data_from_load()`, which already gets a correct `GameManager.clear_data()` call upstream from `SaveLoadManager.load_game()`) does not. A single `reset_teams()` call here is a no-op on the very first game of a session (`Teams` is already empty) and correctly clears stale state on every subsequent fresh start or restart, without needing to also patch `MapSetup.gd`, `MultiplayerSetup.gd`, and `PauseMenu.gd`'s restart handler individually (and risk missing one of them).
+
+---
+
+## Bug 8 — `VisionRange` detection and body-blocking share one collision layer — deferred, not fixed yet, notes below are for when this gets revisited
+
+**Added 2026-08-01**, from the same fog-of-war/unit-death investigation as the fix now written up in `notes/2026-07-31_fog-of-war/fog_of_war_implementation.md` ("Known bug: enemy death animations get cut off"). That doc's fix (making `FogOfWar._update_enemy_unit_visibility()` dying-aware) already resolves the actual reported symptom on its own. This entry exists to record the deeper cause and the developer's own instinct that separating the two concerns is "genuinely the correct call," plus the case for *not* doing it yet — so the decision doesn't need to be re-derived from scratch whenever it comes back up.
+
+**Where:** `UnitStateMachine.set_dying_state()` (`parent.collision_shape.disabled = true`) and `Unit.tscn`/`Lizardkin.tscn`'s `CollisionShape2D`/`VisionRange` node definitions (both on `collision_layer`/`collision_mask = 2`).
+
+**The problem:** a unit's own physical `CollisionShape2D` and its detectability by other units' `VisionRange` Area2D are the same collision layer. Disabling the shape for one reason (stopping a dying unit's body from blocking movement/targeting) also fires as a false "left vision" signal for an unrelated reason (fog/vision tracking), since both concerns are read off the same layer bit.
+
+**Confirmed impact:** the fog-visibility bug (death animation cut short) — fixed separately, see above. **Not yet confirmed:** whether this also causes a real combat bug via `possible_targets`, which is built off the same `VisionRange` Area2D (`Unit._on_VisionRange_body_exited` drops from both `possible_targets` and `units_in_vision_range` in the same call). Plausible in theory — every other unit would "lose" a dying target from `possible_targets` a few frames early — but not observed as an actual gameplay problem, and there's a reasonable argument it's inert in practice (nothing should be initiating a fresh attack on an already-dying unit anyway).
+
+**The case for splitting the layers (the developer's instinct, and it's a reasonable one):** it's the actual root cause, not a symptom-level patch — vision-detection and physical-collision are two different concerns that happen to share a bit today, and untangling them removes the false-signal problem at the source instead of compensating for it downstream in every consumer (fog now, potentially targeting later, potentially something else in the future).
+
+**Devil's advocate — reasons to hold off for now:**
+
+1. **The only confirmed bug is already fixed**, and by something that had to exist anyway (fog needs to reason about its own "was this visible" state regardless of what caused a vision-loss signal). The `possible_targets` concern is speculative — worth confirming it's a real, observable problem before spending a broader fix on it.
+2. **A much cheaper alternative might close the speculative gap without touching any collision layers at all:** a one-line guard in `Unit._on_VisionRange_body_exited` — skip the removal if `body.is_dying()` — keeps a dying unit in both `units_in_vision_range` and `possible_targets` until it's actually freed, no scene/layer changes anywhere. (Trade-off: during the ~0.6s death animation, this can't distinguish "still actually in range" from "dying, so held over" — but a dying unit doesn't move, so the only way that distinction would matter is an *observer* moving away mid-animation, the same narrow edge case the fog fix above already accepts.) If this turns out sufficient, the layer split has nothing left to fix.
+3. **Collision layers are a scarce, shared resource in this project, and are already being spent deliberately** — Bug 2 above just claimed layer 3 for `MouseDetection`; RayCast2D avoidance already sits on layer 2 alongside body-blocking. Claiming another discrete layer now, for a not-yet-confirmed second-order bug, spends part of that budget before Phase 10 (buildings) or future unit types (Scout, etc.) have had a chance to make their own claims on it.
+4. **Consistent with how this project already treats similar calls** — `fog_of_war_implementation.md`'s own "Buildings, later" and "Save/load" sections both explicitly defer infrastructure until it's demonstrated to actually matter, rather than building it ahead of confirmed need. Treating this the same way (log it, don't build it) is the same policy, not a special exception.
+
+**Recommendation:** leave as deferred debt. If a real combat-targeting symptom from this coupling ever actually surfaces in play, try the one-line `is_dying()` guard in `Unit._on_VisionRange_body_exited` first — it's the cheapest thing that could possibly fix it, and only reach for the full collision-layer split if that guard turns out not to be enough.

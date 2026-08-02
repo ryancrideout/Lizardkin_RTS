@@ -227,7 +227,54 @@ func _draw() -> void:
 
 **Hiding enemy units directly (`unit.visible = false`) is safe here:** confirmed by checking `Unit.tscn`'s `SceneReplicationConfig` — the only replicated property is `.:position`. `visible` isn't synced at all, so toggling it locally per-client has zero multiplayer side effects and can never get stomped by an incoming replication update.
 
-**One known v1 caveat, deliberately not solved now:** if an enemy unit is mid-death-animation when it leaves vision, this will snap it invisible immediately, cutting the animation off. Worth living with for a first pass rather than adding special-casing against `state_machine.State.DYING` before you've even seen how often it actually happens in play.
+**Known bug (found in playtesting, root-caused after the fact): enemy death animations get cut off ~2 frames in, every time.** This is a stricter version of the v1 caveat originally noted here — it isn't a rare "unit organically leaves vision while dying" edge case, it fires on essentially every enemy death. Root cause, confirmed by reading the code:
+
+1. `UnitStateMachine.set_dying_state()` sets `parent.collision_shape.disabled = true` on the same frame the death animation starts.
+2. That's the unit's own `CollisionShape2D` (`collision_layer = 2`) — the same layer every other unit's `VisionRange` Area2D (`collision_mask = 2`) uses to detect it.
+3. Disabling it makes every enemy `VisionRange` fire `body_exited` for the dying unit almost immediately — a false "left vision" signal, not a real one.
+4. `Unit._on_VisionRange_body_exited` erases it from `units_in_vision_range` right away.
+5. The next `UpdateTimer` tick (0.2s cadence) rebuilds `visible_enemy_units` without it, and `_update_enemy_unit_visibility()` sets `unit.visible = false` mid-animation — the 0.2s tick landing inside Death_Normal's ~0.6s/6-keyframe length is exactly why it looks like "cut off after about 2 frames."
+
+Only affects enemy units — own-team units are always shown regardless of fog state (the `continue` in `_update_enemy_unit_visibility()` above), so this never affects your own units dying.
+
+**The fix — make `_update_enemy_unit_visibility()` dying-aware, so a unit that was visible stays visible until its death animation actually finishes, but a unit that died while shrouded still never renders:**
+
+```gdscript
+# FogOfWar.gd — replaces _update_enemy_unit_visibility()
+func _update_enemy_unit_visibility(team_units: Array) -> void:
+	var currently_seen: Dictionary = {}
+	for unit in team_units:
+		for seen in unit.units_in_vision_range:
+			if is_instance_valid(seen):
+				currently_seen[seen] = true
+
+	var next_visible_enemy_units: Dictionary = {}
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		if not is_instance_valid(unit):
+			continue
+		if unit.unit_owner != null and unit.unit_owner.team == local_team:
+			continue # always show my own team's units
+
+		var should_show := currently_seen.has(unit)
+		if not should_show and unit.is_dying() and visible_enemy_units.has(unit):
+			# Was visible last tick and is now mid-death-animation — don't let the
+			# collision-driven vision-range drop (see bug write-up above) cut the
+			# animation short. A unit that died while already shrouded never enters
+			# visible_enemy_units in the first place, so it correctly stays hidden.
+			should_show = true
+
+		unit.visible = should_show
+		if should_show:
+			next_visible_enemy_units[unit] = true
+
+	visible_enemy_units = next_visible_enemy_units
+```
+
+This isn't a band-aid over the collision-layer bug — "a unit that was visible when it died gets to finish dying on screen" is a real, standalone rule (same genre convention this doc already leans on elsewhere), and Fog of War is the only place that can correctly enforce the shroud half of it too, since only fog knows whether a unit was actually visible the moment it started dying.
+
+**One accepted narrow edge case:** a dying unit doesn't move, so the only way its real vision status could change during the ~0.6s death animation is the *observer* moving away. This fix's grace period doesn't account for that — a unit that was visible when it started dying stays visible for the rest of the animation even if every observer that could see it wanders out of range in the meantime. Same order of magnitude as the animation length itself, judged not worth the extra bookkeeping to close.
+
+**Deferred, tracked separately as known debt, not done here:** the actual root cause is that `VisionRange` detection and physical body-blocking share one collision layer, so disabling one to stop a corpse from blocking movement/targeting also (wrongly) fires as a vision-loss signal. See `notes/2026-07-25_bug-check/small_confirmed_bugs.md`, Bug 8, for the full writeup and the case for *not* doing it yet.
 
 ---
 
@@ -365,7 +412,8 @@ _draw_camera_view_rect()
 6. ✅ Wire `BaseMap._initialize_player_cameras()`: call `fog_of_war.initialize(team)` and `minimap_panel.set_fog_of_war(fog_of_war)` after the existing camera/minimap calls.
 7. ✅ Update `Minimap.gd`: add `fog_of_war_ref`/`set_fog_of_war()`, filter the `_draw()` unit loop per above. (Leftover dead commented-out duplicate check noted above — harmless, worth a quick cleanup pass.)
 8. **Next up:** add the fog-texture overlay draw to `Minimap._draw()` per "Minimap terrain overlay — the last piece" above — one `draw_texture_rect(fog_of_war_ref.fog_texture, draw_rectangle, false)` call, positioned after `terrain_texture` and before `_draw_camera_view_rect()`.
-9. Playtest single-player first: confirm unexplored areas are black, previously-seen terrain stays dimmed after units move away, enemy units disappear the instant they leave vision (not fade/linger), and your own units are always fully visible regardless of fog. Confirm the minimap's terrain now shows the same three states, in sync with the main view.
+8.5. **Also next up:** apply the dying-aware `_update_enemy_unit_visibility()` fix per "Known bug: enemy death animations get cut off" above — fixes death animations getting cut short by fog while keeping shrouded-and-dying units correctly hidden.
+9. Playtest single-player first: confirm unexplored areas are black, previously-seen terrain stays dimmed after units move away, enemy units disappear the instant they leave vision (not fade/linger, *except* while mid-death-animation, which should now play out fully), and your own units are always fully visible regardless of fog. Confirm the minimap's terrain now shows the same three states, in sync with the main view.
 10. Playtest on `SingleplayerTestMap`/`MultiplayerTestMap` in a 2-player local multiplayer session: confirm each client's fog (main view and minimap both) reflects only its own team's vision, and that toggling `unit.visible` locally never causes desync symptoms elsewhere (it shouldn't — `visible` isn't replicated).
 11. Playtest on `StressTestMap` (8096×8096) with the profiler open — confirm the bounded per-unit tile-stamping approach doesn't show up as a meaningful frame-time cost at that scale, the same gate the minimap's own Definition of Done already required.
 12. Confirm the minimap correctly hides enemy blips outside vision, dims/hides terrain outside explored/visible tiles, and still shows all of your own team's units and terrain.
@@ -401,6 +449,7 @@ _draw_camera_view_rect()
 - [x] `FogOfWar.initialize()` called from `BaseMap._initialize_player_cameras()`, not `Player._ready()`
 - [x] Minimap filters unit blips through the same fog state — enemy blips only shown when currently visible, own team's always shown
 - [ ] Minimap terrain dims/hides using `fog_of_war_ref.fog_texture`, same three states as the main view (see "Minimap terrain overlay — the last piece")
+- [ ] Dying enemy units finish their death animation if they were visible when they started dying; units that die while shrouded stay hidden (see "Known bug: enemy death animations get cut off")
 - [ ] Manually verified in single-player: unexplored/explored/visible states all look correct on *both* the main view and the minimap, terrain memory persists after vision moves on
 - [ ] Manually verified in 2-player local multiplayer: each client's fog (main view + minimap) reflects only its own team, no desync symptoms from local `.visible` toggling
 - [ ] Manually verified on `StressTestMap`, profiler running, no meaningful added frame cost
