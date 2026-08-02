@@ -94,6 +94,8 @@ func _initialize_player_cameras():
 		player_map[player_id].camera.set_camera_parameters()
 		player_map[player_id].command_card_ui.minimap_panel.recalculate_draw_rect()
 		player_map[player_id].command_card_ui.minimap_panel.set_camera(player_map[player_id].camera)
+		player_map[player_id].fog_of_war.initialize(player_map[player_id].team)
+		player_map[player_id].command_card_ui.minimap_panel.set_fog_of_war(player_map[player_id].fog_of_war)
 
 func set_unit_owner(unit: Unit):
 	if player_map.has(unit.player_id):
