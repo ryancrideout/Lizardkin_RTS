@@ -10,6 +10,8 @@
 
 **Bug 9 added 2026-08-02**, from actually wiring in Bug 7's fix — it crashed the game on launch, exposing a gap in Bug 7's own design.
 
+**Bugs 10-11 added 2026-08-02**, from a follow-up playtest session testing Bugs 1-9's fixes. Bug 10 is a "previously freed" restart crash the developer hit directly; Bug 11 started as a question ("is it safe to save mid-death-animation?") prompted by a log error the developer noticed but that didn't visibly break anything that session — traced to confirm whether it was cosmetic or load-bearing.
+
 ---
 
 ## Bug 1 — Save/load unit identity uses position as a key, not a stable ID
@@ -657,3 +659,180 @@ func start_game():
 Only `send_player_information()` (added `"team": GameManager.Players.size(),`) and `start_game()` (removed `GameManager.instantiate_teams(2)`) change in this file — everything else is unchanged. `GameManager.gd` itself needs no changes; `reset_teams()`/`instantiate_teams()` were already correct in isolation, the bug was purely in *when* and *how* they were being invoked around `_instantiate_players()`.
 
 **Scope note — what this doesn't cover:** with only one skirmish player and no AI opponent yet, picking "Team 2" on the `TeamOptionButton` still only creates one team, since only one player exists to populate it — expected given skirmish's current one-human-player-only reality, not a new bug. A neutral/teamless-units concept (for wildlife-style units that still fight when approached) was raised alongside this bug but deliberately deferred as separate, larger scope — no reserved team id or targeting-rule change exists anywhere in the codebase yet, and it needs its own design pass rather than folding into this crash fix.
+
+---
+
+## Bug 10 — Restart after loading a save crashes with "previously freed" `score_hud`, because `is_loaded_game` is never reset
+
+**Where:** `ui/PauseMenu.gd`'s `_on_restart_pressed()`, interacting with `GameManager.is_loaded_game` and `maps/templates/BaseMap.gd`'s `_ready()` branch.
+
+**The problem, confirmed by tracing the full call chain:** `GameManager.is_loaded_game` is set `true` exactly once, in `SaveLoadManager.load_game()` (`SaveLoadManager.gd:83`), and is reset back to `false` in exactly one place: `PauseMenu._on_exit_to_main_menu_pressed()`. Every fresh-start path (`MapSetup.gd:_on_start_button_pressed()`, `MultiplayerSetup.gd:start_game()`) also explicitly sets it `false` — per Bug 9's fix, this is now the established pattern every "start a game" path follows. `_on_restart_pressed()` is the one path that doesn't:
+
+```gdscript
+# ui/PauseMenu.gd — current code
+func _on_restart_pressed() -> void:
+	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
+		_resume()
+		_hide_menu()
+		get_tree().reload_current_scene()
+```
+
+So once a save has been loaded even once in a session, `is_loaded_game` stays `true` for the rest of that session — including through every subsequent Restart. `get_tree().reload_current_scene()` re-instantiates the map's `.tscn` fresh from disk, which has no Player/Unit nodes as children (those are only ever added at runtime, never baked into the map scene file). `BaseMap._ready()` then checks `is_loaded_game` and, since it's still `true`, takes the `_instantiate_data_from_load()` branch instead of `_instantiate_players()` — the one branch that does **not** call `GameManager.reset_teams()`:
+
+```gdscript
+# BaseMap.gd — _instantiate_data_from_load(), current code
+func _instantiate_data_from_load():
+	# Go through children nodes and add the Players to the Teams and player map.
+	var children_nodes = get_children()
+	for child in children_nodes:
+		if child.is_in_group("Player"):
+			GameManager.Teams[child.team].players.append(child)
+			player_map[child.player_id] = child
+	...
+```
+
+Since the reloaded scene has no `Player`-group children, this loop appends nothing — but it also never clears `GameManager.Teams[team_id].players`, which is still holding references to the *previous* session's Player nodes, all of which `reload_current_scene()` just freed. Back in `_ready()`:
+
+```gdscript
+if GameManager.is_loaded_game:
+	GameManager.resume_all_combo_timers()
+```
+
+`resume_all_combo_timers()` walks that stale `players` list and calls `player.score_hud.resume_combo_hud_timer()` on a freed Player node — that's your exact error, at your exact line:
+
+```
+Invalid access to property or key 'score_hud' on a base object of type 'previously freed'.
+GameManager.gd:97
+```
+
+**Why it took a load-then-restart sequence to surface:** on a session where you never load a save, `is_loaded_game` is always `false`, so every Restart correctly takes the `_instantiate_players()` branch (which does call `GameManager.reset_teams()`, per Bug 9's fix) — no crash. The bug only fires once `is_loaded_game` has been flipped `true` by a load and then never flipped back before the next Restart. Given the same session's testing notes above this bug (loading a save mid-death-animation), this is almost certainly exactly the sequence that hit it.
+
+**The fix — one added line, matching the pattern every other "start a game" path already follows:**
+
+```gdscript
+# ui/PauseMenu.gd — _on_restart_pressed(), one added line
+func _on_restart_pressed() -> void:
+	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
+		_resume()
+		_hide_menu()
+		GameManager.is_loaded_game = false
+		get_tree().reload_current_scene()
+```
+
+This makes Restart behave the same way as every other fresh-start entry point: `BaseMap._ready()` takes the `_instantiate_players()` branch, which (per Bug 9) correctly calls `GameManager.reset_teams()` and rebuilds `Teams` from `GameManager.Players` — data that survives the reload intact, since it's plain config (id/color/team), not live node references. Restart goes back to being a genuine fresh restart rather than a half-executed "load" with nothing left to load from.
+
+---
+
+## Bug 11 — A unit restored into a commander's selection on load never gets its `unit_died` signal reconnected, so it can die "silently" and leave a dangling freed reference in `Player.selected`
+
+**Where:** `maps/templates/BaseMap.gd`'s `_set_unit_selection()`, compared against `src/player/Player.gd`'s `_execute_box_selection()` and `_deselect_all()`.
+
+**The trigger that surfaced it:** saving mid-death-animation, then loading. The quirky "Deathknight tweaked out because the dying Lizardkin's collision box was still there" behavior itself is harmless and self-resolving, exactly as suspected — but the log error underneath it is a real, separate gap:
+
+```
+Player.gd:129 @ _deselect_all(): Attempt to disconnect a nonexistent connection from 'UnitStateMachine:<Node#77762398245>'. Signal: 'unit_died', callable: 'Node2D(Player)::_on_unit_died'.
+```
+
+**The problem, confirmed by comparing the two places a unit gets added to `Player.selected`/`weakref_selected`:** the live-selection path connects the `unit_died` signal explicitly:
+
+```gdscript
+# Player.gd — _execute_box_selection(), current code
+@rpc("any_peer", "call_local", "reliable")
+func _execute_box_selection(unit_paths: Array[NodePath]):
+	for path in unit_paths:
+		var unit = get_node_or_null(path)
+		if unit != null:
+			selected.append(unit)
+			weakref_selected.append(weakref(unit))
+			if not unit.state_machine.unit_died.is_connected(_on_unit_died):
+				unit.state_machine.unit_died.connect(_on_unit_died)
+	...
+```
+
+But the load-restore path doesn't — it appends to the same two arrays without ever touching the signal:
+
+```gdscript
+# BaseMap.gd — _set_unit_selection(), current code
+func _set_unit_selection(unit: Unit):
+	# There should be no way to be selected and not have an active commander.
+	if unit.active_commander != null:
+		# At this point, "unit.active_commander" should be an ID value.
+		var commander = player_map[unit.active_commander]
+		unit.active_commander = commander
+		if unit.selected == true:
+			unit.select()
+			commander.selected.append(unit)
+			commander.weakref_selected.append(weakref(unit))
+```
+
+So if a unit was selected at save time (its `selected` flag saved `true`) and it later dies post-load, `Player._on_unit_died()` never runs for it — nothing is connected to fire it. The unit gets freed with its `WeakRef` still sitting in `weakref_selected` and its raw reference still sitting in `selected`. The next time `_deselect_all()` runs (any subsequent left-click), it walks `weakref_selected`:
+
+```gdscript
+# Player.gd — _deselect_all(), current code
+@rpc("any_peer", "call_local", "reliable")
+func _deselect_all():
+	for unit in weakref_selected.duplicate():
+		var reference = unit.get_ref()
+		if reference:
+			reference.deselect()
+			selected.erase(reference)
+			unit.get_ref().state_machine.unit_died.disconnect(_on_unit_died)
+		weakref_selected.erase(unit)
+	...
+```
+
+For a unit that died before load-restore ever connected anything, `reference` is non-null right up until the moment it's actually freed — but by the time `_deselect_all()` runs *after* that, `unit.get_ref()` is null, so the whole `if reference:` block (including `selected.erase(reference)`) is skipped, and only `weakref_selected.erase(unit)` runs. **That's the real hidden bug:** the freed unit is cleaned out of `weakref_selected` but left permanently in `selected` — a dangling reference to a freed object sitting in `Player.selected` for the rest of that game session. It happened to be harmless this time because `SelectionPanel.update_from_selection()` already guards its `selected[0]` read with `is_instance_valid()` — but nothing guarantees every future consumer of `selected` will be that careful, and the disconnect error itself is a direct symptom of the underlying gap (trying to disconnect a signal that was never connected because the load path skipped it).
+
+**The fix, in two parts — the actual root cause, plus a defensive backstop:**
+
+1. **`BaseMap.gd`** — mirror `_execute_box_selection()`'s connect, so a unit restored from a save gets the exact same signal hookup a freshly box-selected unit gets:
+
+```gdscript
+# BaseMap.gd — _set_unit_selection()
+func _set_unit_selection(unit: Unit):
+	# There should be no way to be selected and not have an active commander.
+	if unit.active_commander != null:
+		# At this point, "unit.active_commander" should be an ID value.
+		var commander = player_map[unit.active_commander]
+		unit.active_commander = commander
+		if unit.selected == true:
+			unit.select()
+			commander.selected.append(unit)
+			commander.weakref_selected.append(weakref(unit))
+			if not unit.state_machine.unit_died.is_connected(commander._on_unit_died):
+				unit.state_machine.unit_died.connect(commander._on_unit_died)
+```
+
+2. **`Player.gd`** — make `_deselect_all()` clean up `selected` even when a `WeakRef` has already gone dead, instead of silently skipping it, and guard the disconnect call so a future gap like this one logs nothing instead of throwing:
+
+```gdscript
+# Player.gd — _deselect_all()
+@rpc("any_peer", "call_local", "reliable")
+func _deselect_all():
+	# Go through and deselect each item, and reset the selected array.
+	for unit in weakref_selected.duplicate():
+		var reference = unit.get_ref()
+		if reference:
+			reference.deselect()
+			selected.erase(reference)
+			# Disconnect the signal that emits when a unit dies; The point of that
+			# signal is to remove the unit from player selection.
+			if reference.state_machine.unit_died.is_connected(_on_unit_died):
+				reference.state_machine.unit_died.disconnect(_on_unit_died)
+		else:
+			# The unit was freed without _on_unit_died ever running for it (e.g. a
+			# unit restored from a save, if that connection was ever missed again in
+			# the future) - selected never got pruned for it, so do that here instead
+			# of leaving a freed reference behind indefinitely.
+			selected = selected.filter(func(s): return is_instance_valid(s))
+		weakref_selected.erase(unit)
+
+	# Reset pending command type for future commands
+	_set_pending_command_type(Command.Type.NONE)
+	
+	command_card_ui.selection_panel.update_from_selection(selected)
+```
+
+**Why both parts, not just the root-cause fix:** part 1 is the actual bug — fixing it means a post-load unit death behaves exactly like a normal in-game death, `_on_unit_died()` runs, and `selected`/`weakref_selected` both get pruned immediately, no dangling reference ever forms. Part 2 is a cheap backstop that costs nothing on the normal path (the `else` branch only ever runs when a `WeakRef` is already dead, which after part 1 should no longer happen from this particular cause) but means if some *other* future code path ever forgets to connect `unit_died` the same way, the failure mode is "selection quietly self-heals" instead of "a freed object lingers in `selected` until something crashes on it."
+
+**Confirms the quirky behavior itself needs no fix:** the dying-Lizardkin-collides-with-Deathknight moment you saw is a save/load timing edge case (saving mid-animation captures a unit that's alive-but-dying, and its collision shape re-enables on load since `set_load_state()` doesn't know to keep it disabled) — cosmetically odd, self-resolving in under a second, and not connected to either bug above. Worth a one-line note if it ever bothers future-you, but not something this pass touches.
