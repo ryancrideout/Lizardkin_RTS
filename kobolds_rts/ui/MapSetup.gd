@@ -46,6 +46,7 @@ func _on_start_button_pressed() -> void:
 	# Set the game type
 	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
 	GameManager.is_loaded_game = false
+	GameManager.current_map_scene_path = selected_map.scene_path
 	
 	# Add the player to Game Manger
 	GameManager.Players[0] = {

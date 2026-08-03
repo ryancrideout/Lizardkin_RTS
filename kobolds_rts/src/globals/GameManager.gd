@@ -20,6 +20,7 @@ const MULTI_PLAYER = "multi_player"
 # Default to Single Player unless otherwise specified.
 var game_type = SINGLE_PLAYER
 var is_loaded_game = false
+var current_map_scene_path = ""
 
 func instantiate_teams(number_of_teams):
 	var index = 0
@@ -76,6 +77,7 @@ func clear_data():
 func load_data(game_manager_save_data: Dictionary):
 	# This loads data from a save file and into the Game Manager.
 	game_type = game_manager_save_data.game_type
+	current_map_scene_path = game_manager_save_data.get("current_map_scene_path", current_map_scene_path)
 	for player in game_manager_save_data.Players:
 		Players[Players.size()] = player
 	for team in game_manager_save_data.Teams:

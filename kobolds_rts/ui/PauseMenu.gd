@@ -44,7 +44,11 @@ func _on_restart_pressed() -> void:
 		_resume()
 		_hide_menu()
 		GameManager.is_loaded_game = false
-		get_tree().reload_current_scene()
+		var present_scene = get_tree().current_scene
+		var map_scene = load(GameManager.current_map_scene_path).instantiate()
+		get_tree().root.add_child(map_scene)
+		get_tree().set_current_scene(map_scene)
+		present_scene.queue_free()
 
 func _on_exit_to_main_menu_pressed() -> void:
 	_resume()

@@ -51,7 +51,7 @@ func start_game():
 	# Set the game type
 	GameManager.set_game_type(GameManager.MULTI_PLAYER)
 	GameManager.is_loaded_game = false
-	# GameManager.instantiate_teams(2)
+	GameManager.current_map_scene_path = "res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn"
 
 	var scene = load("res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn").instantiate()
 	get_tree().root.add_child(scene)

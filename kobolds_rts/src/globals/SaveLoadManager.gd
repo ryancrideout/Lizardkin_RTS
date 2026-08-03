@@ -42,6 +42,7 @@ var player_data: Dictionary = {
 
 var game_manager_data: Dictionary = {
 	"game_type": "",
+	"current_map_scene_path": "",
 	"Players": [],
 	"Teams": [],
 }
@@ -103,45 +104,6 @@ func load_game():
 		var present_scene = get_tree().current_scene
 		get_tree().root.add_child(base_map)
 		get_tree().set_current_scene(base_map)
-		
-		'''
-			# Instantiate the units
-		var unit_parameters = {}
-		for unit in save_data.Units:
-			var UnitScene = load(unit.unit_file_location)
-			var unit_object = UnitScene.instantiate()
-			unit_object.add_to_group("Unit")
-			unit_object.set_position(unit.position)
-			unit_object.set_load_state(unit.state)
-			base_map.add_child(unit_object)
-			unit_object.load_movement_target(unit.movement_target)
-			unit_object.load_data(unit)
-			# Prep variables to set unit attackers
-			# Need to include "possible_targets"
-			unit_parameters[unit.position] = {
-				"attackers" = [],
-				"unit_object" = unit_object,
-				"possible_targets" = unit.possible_targets,
-			}
-		
-		# Set the attackers for the units
-		for unit in save_data.Units:
-			if unit.attack_target_position != null:
-				var attacking_unit = unit_parameters[unit.position].unit_object
-				unit_parameters[unit.attack_target_position].attackers.append(attacking_unit)
-		
-		# Set the attack_target parameter and possible_targets for units
-		for key in unit_parameters.keys():
-			var parameters = unit_parameters[key]
-			var unit_instance = parameters.unit_object
-			for attacker in parameters.attackers:
-				attacker.set_attack_target(unit_instance)
-			# Add the units in the possible targets
-			for target_position in parameters.possible_targets:
-				unit_instance.possible_targets.append(unit_parameters[target_position].unit_object)
-		
-		base_map.instantiate_units()
-		'''
 		
 		# Instantiate the units
 		var unit_parameters = {}
@@ -207,6 +169,7 @@ func save_game_manager_data():
 	# GameManager data is global, so we can just save the information here.
 	var game_manager_data_copy = game_manager_data.duplicate()
 	game_manager_data_copy.game_type = GameManager.game_type
+	game_manager_data_copy.current_map_scene_path = GameManager.current_map_scene_path
 	
 	# Save Player data in Game Manager
 	for player_id in GameManager.Players.keys():
