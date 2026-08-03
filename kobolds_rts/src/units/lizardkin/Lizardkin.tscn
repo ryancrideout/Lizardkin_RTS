@@ -380,8 +380,8 @@ frame = 96
 libraries/ = SubResource("AnimationLibrary_fmara")
 
 [node name="MouseDetection" type="Area2D" parent="." unique_id=2069671686]
-collision_layer = 2
-collision_mask = 2
+collision_layer = 8
+collision_mask = 8
 
 [node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection" unique_id=1001636165]
 visible = false

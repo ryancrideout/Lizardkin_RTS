@@ -126,7 +126,14 @@ func _deselect_all():
 			selected.erase(reference)
 			# Disconnect the signal that emits when a unit dies; The point of that
 			# signal is to remove the unit from player selection.
-			unit.get_ref().state_machine.unit_died.disconnect(_on_unit_died)
+			if reference.state_machine.unit_died.is_connected(_on_unit_died):
+				unit.get_ref().state_machine.unit_died.disconnect(_on_unit_died)
+		else:
+			# The unit was freed without _on_unit_died ever running for it (e.g. a
+			# unit restored from a save, if that connection was ever missed again in
+			# the future) - selected never got pruned for it, so do that here instead
+			# of leaving a freed reference behind indefinitely.
+			selected = selected.filter(func(s): return is_instance_valid(s))
 		weakref_selected.erase(unit)
 
 	# Reset pending command type for future commands
@@ -170,6 +177,10 @@ func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath
 	# Make it so we grab areas and not characters.
 	query.collide_with_bodies = false
 	query.collide_with_areas = true
+	# Scope the query to MouseDetection's own dedicated layer (4, bit value 3) so
+	# VisionRange's overlapping Area2Ds never compete for the same intersect_shape()
+	# result buffer.
+	query.collision_mask = 8
 	# Any collision shapes in this area are "selected"
 	var selected_areas := space.intersect_shape(query, 255)
 	var paths: Array[NodePath] = []

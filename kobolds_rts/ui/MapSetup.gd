@@ -46,6 +46,7 @@ func _on_start_button_pressed() -> void:
 	# Set the game type
 	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
 	GameManager.is_loaded_game = false
+	GameManager.current_map_scene_path = selected_map.scene_path
 	
 	# Add the player to Game Manger
 	GameManager.Players[0] = {
@@ -55,8 +56,6 @@ func _on_start_button_pressed() -> void:
 		"color": color_dropdown.get_selected_color_id(),
 		"team": team_option_button.selected
 	}
-	
-	GameManager.instantiate_teams(1)
 	
 	var scene = load(selected_map.scene_path).instantiate()
 	get_tree().root.add_child(scene)

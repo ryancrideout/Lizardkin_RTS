@@ -25,9 +25,10 @@ func _ready() -> void:
 # Camera.set_camera_parameters()/Minimap.recalculate_draw_rect() are called from
 # there instead of _ready() — GameManager.map_width/map_height aren't set yet
 # this early. See minimap_groundwork.md's Correction 2 for the original bug this avoids.
-func initialize(team: int) -> void:
+func initialize(team: int, initial_explored_cells: Dictionary = {}) -> void:
 	local_team = team
 	grid_size = Vector2i(ceili(GameManager.map_width / TILE_SIZE), ceili(GameManager.map_height / TILE_SIZE))
+	explored_cells = initial_explored_cells.duplicate()
 	if should_be_visible:
 		update_timer.start()
 		_on_update_timer_timeout()

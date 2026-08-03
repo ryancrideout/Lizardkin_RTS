@@ -121,7 +121,7 @@ func _get_transition():
 			if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) and parent.closest_enemy() != null:
 				parent.attack_target = weakref(parent.closest_enemy())
 				_set_state(State.ENGAGING)
-			if parent.position.distance_to(parent.movement_target) < parent.target_max:
+			elif parent.position.distance_to(parent.movement_target) < parent.target_max:
 				if active_command_type == Commands.PATROL:
 					var temp_movement_target = parent.movement_target
 					parent.set_movement_target(parent.previous_movement_target)
