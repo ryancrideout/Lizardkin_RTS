@@ -36,6 +36,7 @@ func _ready():
 
 func _instantiate_players():
 	GameManager.reset_teams()
+	# Need to instantiate teams
 	var index = 0
 	# If we have no PackedScene, load the scene manually.
 	if PlayerScene == null:
@@ -48,6 +49,8 @@ func _instantiate_players():
 		# TODO: Setup proper team management.
 		GameManager.Players[player_id].team = index
 		GameManager.Players[player_id].player_id = index
+		print(GameManager.Teams) # { }
+		print(GameManager.Teams[index].players)
 		GameManager.Teams[index].players.append(current_player)
 		current_player.network_id = GameManager.Players[player_id].id
 		add_child(current_player)
