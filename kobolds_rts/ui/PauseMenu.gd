@@ -43,6 +43,7 @@ func _on_restart_pressed() -> void:
 	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
 		_resume()
 		_hide_menu()
+		GameManager.is_loaded_game = false
 		get_tree().reload_current_scene()
 
 func _on_exit_to_main_menu_pressed() -> void:

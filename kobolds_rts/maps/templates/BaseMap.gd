@@ -127,6 +127,8 @@ func _set_unit_selection(unit: Unit):
 			unit.select()
 			commander.selected.append(unit)
 			commander.weakref_selected.append(weakref(unit))
+			if not unit.state_machine.unit_died.is_connected(commander._on_unit_died):
+				unit.state_machine.unit_died.connect(commander._on_unit_died)
 
 func _set_movement_groups():
 	for player_id in player_map:
