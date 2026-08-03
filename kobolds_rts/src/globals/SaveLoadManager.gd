@@ -159,7 +159,7 @@ func load_game():
 			unit_parameters[i] = {
 				"attackers" = [],
 				"unit_object" = unit_object,
-				"possible_targets" = unit.possible_target_indices,
+				"possible_target_indices" = unit.possible_target_indices,
 			}
 		
 		# Set the attackers for the units
@@ -296,7 +296,7 @@ func save_units(units: Array) -> void:
 		
 	for unit in units:
 		var unit_data_copy = unit_data.duplicate()
-		unit_data_copy.possible_targets = []
+		unit_data_copy.possible_target_indices = []
 	
 		unit_data_copy.unit_file_location = unit.scene_file_path
 		unit_data_copy.position = unit.position

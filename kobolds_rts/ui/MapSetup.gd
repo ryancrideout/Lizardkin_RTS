@@ -56,8 +56,6 @@ func _on_start_button_pressed() -> void:
 		"team": team_option_button.selected
 	}
 	
-	GameManager.instantiate_teams(1)
-	
 	var scene = load(selected_map.scene_path).instantiate()
 	get_tree().root.add_child(scene)
 	get_tree().set_current_scene(scene)

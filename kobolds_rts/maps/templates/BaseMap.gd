@@ -36,22 +36,30 @@ func _ready():
 
 func _instantiate_players():
 	GameManager.reset_teams()
-	# Need to instantiate teams
 	var index = 0
 	# If we have no PackedScene, load the scene manually.
 	if PlayerScene == null:
 		PlayerScene = preload("res://src/player/Player.tscn")
+		
+	# Map each player's chosen/assigned team value (skirmish: TeamOptionButton
+	# selection; multiplayer: join-order team) to a compact 0..n-1 team index,
+	# since GameManager.Teams is keyed sequentially by instantiate_teams().
+	var team_index_by_team_value = {}
+	for player_id in GameManager.Players:
+		var team_value = GameManager.Players[player_id].team
+		if not team_index_by_team_value.has(team_value):
+			team_index_by_team_value[team_value] = team_index_by_team_value.size()
+	GameManager.instantiate_teams(team_index_by_team_value.size())
+		
 	for player_id in GameManager.Players:
 		var current_player = PlayerScene.instantiate()
+		var team_index = team_index_by_team_value[GameManager.Players[player_id].team]
 		current_player.player_id = index
-		current_player.team = index
+		current_player.team = team_index
 		current_player.player_color = GameManager.Players[player_id].color
-		# TODO: Setup proper team management.
-		GameManager.Players[player_id].team = index
+		GameManager.Players[player_id].team = team_index
 		GameManager.Players[player_id].player_id = index
-		print(GameManager.Teams) # { }
-		print(GameManager.Teams[index].players)
-		GameManager.Teams[index].players.append(current_player)
+		GameManager.Teams[team_index].players.append(current_player)
 		current_player.network_id = GameManager.Players[player_id].id
 		add_child(current_player)
 		player_map[index] = current_player
