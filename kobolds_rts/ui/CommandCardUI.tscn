@@ -4,8 +4,16 @@
 [ext_resource type="Script" uid="uid://mnaiftmgwtdi" path="res://ui/SelectionPanel.gd" id="1_ku302"]
 [ext_resource type="Script" uid="uid://dn3qtjrcufrqj" path="res://ui/Minimap.gd" id="2_30ego"]
 [ext_resource type="Script" uid="uid://cm7v2cehl6gcs" path="res://ui/CommandCard.gd" id="3_m1fp4"]
-[ext_resource type="Texture2D" uid="uid://bx13n5l3fag1i" path="res://assets/boulder.png" id="4_ua4qg"]
-[ext_resource type="Texture2D" uid="uid://qc6ra73fpm3f" path="res://assets/grass.png" id="5_qn0sc"]
+[ext_resource type="Texture2D" uid="uid://bsaxrdp7cvd0g" path="res://assets/ui/command_card/Move_Command.png" id="5_6u52b"]
+[ext_resource type="Texture2D" uid="uid://bub5y2btyjyad" path="res://assets/ui/command_card/Move_Command_Highlighted.png" id="6_w3fe4"]
+[ext_resource type="Texture2D" uid="uid://xnqrqw3aw4ok" path="res://assets/ui/command_card/Attack_Command.png" id="7_olnk8"]
+[ext_resource type="Texture2D" uid="uid://b0eies5bsf7qs" path="res://assets/ui/command_card/Attack_Command_Highlighted.png" id="8_4jkn3"]
+[ext_resource type="Texture2D" uid="uid://bl7pikfg15i7v" path="res://assets/ui/command_card/Patrol_Command.png" id="9_cn6vf"]
+[ext_resource type="Texture2D" uid="uid://cqme0h7jkr7uf" path="res://assets/ui/command_card/Patrol_Command_Highlighted.png" id="10_43nlq"]
+[ext_resource type="Texture2D" uid="uid://c7rf02l7qe1sf" path="res://assets/ui/command_card/Hold_Position_Command.png" id="11_n3301"]
+[ext_resource type="Texture2D" uid="uid://cug5v1k3ra6h3" path="res://assets/ui/command_card/Hold_Position_Command_Highlighted.png" id="12_4qd2d"]
+[ext_resource type="Texture2D" uid="uid://bdpqmylccwt4p" path="res://assets/ui/command_card/Stop_Command.png" id="13_spaqx"]
+[ext_resource type="Texture2D" uid="uid://bpr5itncd8jyi" path="res://assets/ui/command_card/Stop_Command_Highlighted.png" id="14_nsw2a"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_30ego"]
 bg_color = Color(0.41981313, 0.41981313, 0.41981304, 1)
@@ -92,9 +100,9 @@ custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 mouse_filter = 1
 toggle_mode = true
-texture_normal = ExtResource("4_ua4qg")
-texture_pressed = ExtResource("5_qn0sc")
-texture_hover = ExtResource("4_ua4qg")
+texture_normal = ExtResource("5_6u52b")
+texture_pressed = ExtResource("6_w3fe4")
+texture_hover = ExtResource("5_6u52b")
 
 [node name="MoveHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/MoveButton" unique_id=1784274855]
 layout_mode = 0
@@ -109,9 +117,9 @@ custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 mouse_filter = 1
 toggle_mode = true
-texture_normal = ExtResource("4_ua4qg")
-texture_pressed = ExtResource("5_qn0sc")
-texture_hover = ExtResource("4_ua4qg")
+texture_normal = ExtResource("7_olnk8")
+texture_pressed = ExtResource("8_4jkn3")
+texture_hover = ExtResource("7_olnk8")
 
 [node name="AttackMoveHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/AttackMoveButton" unique_id=347959045]
 layout_mode = 0
@@ -126,9 +134,9 @@ custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 mouse_filter = 1
 toggle_mode = true
-texture_normal = ExtResource("4_ua4qg")
-texture_pressed = ExtResource("5_qn0sc")
-texture_hover = ExtResource("4_ua4qg")
+texture_normal = ExtResource("9_cn6vf")
+texture_pressed = ExtResource("10_43nlq")
+texture_hover = ExtResource("9_cn6vf")
 
 [node name="PatrolHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/PatrolButton" unique_id=359348746]
 layout_mode = 0
@@ -143,9 +151,9 @@ custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 mouse_filter = 1
 toggle_mode = true
-texture_normal = ExtResource("4_ua4qg")
-texture_pressed = ExtResource("5_qn0sc")
-texture_hover = ExtResource("4_ua4qg")
+texture_normal = ExtResource("11_n3301")
+texture_pressed = ExtResource("12_4qd2d")
+texture_hover = ExtResource("11_n3301")
 
 [node name="HoldHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/HoldButton" unique_id=1381533540]
 layout_mode = 0
@@ -160,9 +168,9 @@ custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 mouse_filter = 1
 toggle_mode = true
-texture_normal = ExtResource("4_ua4qg")
-texture_pressed = ExtResource("5_qn0sc")
-texture_hover = ExtResource("4_ua4qg")
+texture_normal = ExtResource("13_spaqx")
+texture_pressed = ExtResource("14_nsw2a")
+texture_hover = ExtResource("13_spaqx")
 
 [node name="StopHotkeyLabel" type="Label" parent="HBoxContainer/CommandCard/ButtonGridContainer/StopButton" unique_id=230636861]
 layout_mode = 0
