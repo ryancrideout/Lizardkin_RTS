@@ -12,6 +12,8 @@
 
 **Bugs 10-11 added 2026-08-02**, from a follow-up playtest session testing Bugs 1-9's fixes. Bug 10 is a "previously freed" restart crash the developer hit directly; Bug 11 started as a question ("is it safe to save mid-death-animation?") prompted by a log error the developer noticed but that didn't visibly break anything that session — traced to confirm whether it was cosmetic or load-bearing.
 
+**Bug 12 added 2026-08-02**, found by the developer immediately after applying Bug 10's fix: Load a save, then hit Restart, and no units spawn for the player (Fresh Start → Restart still works fine). This is Bug 10's fix *unmasking* a second, deeper bug rather than introducing one — before Bug 10 was fixed, Restart-after-Load crashed before this could ever be seen.
+
 ---
 
 ## Bug 1 — Save/load unit identity uses position as a key, not a stable ID
@@ -840,3 +842,172 @@ func _deselect_all():
 **Why both parts, not just the root-cause fix:** part 1 is the actual bug — fixing it means a post-load unit death behaves exactly like a normal in-game death, `_on_unit_died()` runs, and `selected`/`weakref_selected` both get pruned immediately, no dangling reference ever forms. Part 2 is a cheap backstop that costs nothing on the normal path (the `else` branch only ever runs when a `WeakRef` is already dead, which after part 1 should no longer happen from this particular cause) but means if some *other* future code path ever forgets to connect `unit_died` the same way, the failure mode is "selection quietly self-heals" instead of "a freed object lingers in `selected` until something crashes on it."
 
 **Confirms the quirky behavior itself needs no fix:** the dying-Lizardkin-collides-with-Deathknight moment you saw is a save/load timing edge case (saving mid-animation captures a unit that's alive-but-dying, and its collision shape re-enables on load since `set_load_state()` doesn't know to keep it disabled) — cosmetically odd, self-resolving in under a second, and not connected to either bug above. Worth a one-line note if it ever bothers future-you, but not something this pass touches.
+
+---
+
+## Bug 12 — Restart after Loading a save spawns the player with no units, because `reload_current_scene()` reloads the wrong scene file once a save has been loaded
+
+**Where:** `ui/PauseMenu.gd`'s `_on_restart_pressed()`, interacting with `src/globals/SaveLoadManager.gd`'s `load_game()` and `ui/MapSetup.gd`'s `_on_start_button_pressed()`.
+
+**Why this only showed up after fixing Bug 10, not before:** Bug 10's fix (`GameManager.is_loaded_game = false` before `reload_current_scene()`) was necessary and correct — without it, Restart-after-Load crashed immediately with the "previously freed `score_hud`" error, before the reloaded scene ever got far enough to reveal this second, independent bug. This is that bug, uncovered now that the crash in front of it is gone.
+
+**The problem, confirmed by comparing what `current_scene` actually *is* on each path:**
+
+Fresh Start (`MapSetup.gd:_on_start_button_pressed()`) instantiates the real, specific map file directly:
+
+```gdscript
+# MapSetup.gd — current code
+var scene = load(selected_map.scene_path).instantiate()
+get_tree().root.add_child(scene)
+get_tree().set_current_scene(scene)
+```
+
+`selected_map.scene_path` is something like `res://maps/SingleplayerTestMap/SingleplayerTestMap.tscn` — and that file has the map's TileMap *and* its default starting roster baked in directly as scene children, confirmed by reading the file:
+
+```
+# maps/SingleplayerTestMap/SingleplayerTestMap.tscn (excerpt)
+[node name="SingleplayerTestMapTileMap" parent="." instance=ExtResource("3_kqd2l")]
+[node name="lizardkin" parent="." instance=ExtResource("4_5kc3v")]
+valid_commanders = [0]
+...
+[node name="Deathknight" parent="." instance=ExtResource("5_yuyhk")]
+valid_commanders = [0]
+```
+
+So `current_scene.scene_file_path` after a Fresh Start correctly points at this real map file, and `reload_current_scene()` (which Godot implements as "re-instantiate whatever `current_scene.scene_file_path` is") correctly reloads it — TileMap, default units, and all. This is exactly why Fresh Start → Restart works.
+
+Loading a save takes a completely different path, and deliberately so — `SaveLoadManager.load_game()`:
+
+```gdscript
+# SaveLoadManager.gd — load_game(), current code
+var BaseMapScene = preload("res://maps/templates/BaseMap.tscn")
+var base_map = BaseMapScene.instantiate()
+base_map.name = "Game"
+base_map.add_to_group("Game")
+GameManager.is_loaded_game = true
+
+# Add the tile map to the base map.
+var TileMapScene = load(save_data.TileMapLocation)
+var tile_map = TileMapScene.instantiate()
+tile_map.add_to_group("TileMap")
+base_map.add_child(tile_map)
+...
+get_tree().set_current_scene(base_map)
+```
+
+`base_map` is instantiated from `res://maps/templates/BaseMap.tscn` — the bare generic template (confirmed by reading it: just a `Node2D` with the `BaseMap.gd` script, no children at all) — not the real map file. This is the *correct* design for loading itself: a save should restore units exactly as they were in `save_data.Units`, not also spawn the map's default editor-placed roster on top of them. But it means `current_scene.scene_file_path` is now `res://maps/templates/BaseMap.tscn` — the empty template — for the rest of that session, until you exit to the main menu.
+
+So when Restart calls `get_tree().reload_current_scene()` after a load, it faithfully reloads `BaseMap.tscn` — which has no TileMap, no default units, nothing. `BaseMap._ready()` (correctly, per Bug 10's fix) takes the `_instantiate_players()` branch since `is_loaded_game` is now `false`, and that does spawn a `Player` node from `GameManager.Players` (plain data that survives the reload fine) — but there's nothing in the reloaded scene for that player to own, because the one thing that would have provided starting units — the real map file — was never reloaded. Exactly the symptom described: the player loads in, but with no units.
+
+**The fix — track which real map file is active independently of whatever the current scene's `scene_file_path` happens to be, and have Restart use that instead of trusting `reload_current_scene()`.** This needs to survive both a Fresh Start and a Load/save round-trip, so it's stored on `GameManager` (an autoload, already the natural owner of session-level state like `game_type`) and persisted through the save file the same way `game_type` already is.
+
+1. **`GameManager.gd`** — one new field, and one line in `load_data()` to restore it (using `.get()` with a fallback so a pre-fix save file doesn't error, matching the same compatibility pattern Bug 5's `explored_cells` already uses):
+
+```gdscript
+# GameManager.gd — new field, alongside is_loaded_game
+var is_loaded_game = false
+var current_map_scene_path = ""
+```
+
+```gdscript
+# GameManager.gd — load_data(), one added line
+func load_data(game_manager_save_data: Dictionary):
+	# This loads data from a save file and into the Game Manager.
+	game_type = game_manager_save_data.game_type
+	current_map_scene_path = game_manager_save_data.get("current_map_scene_path", current_map_scene_path)
+	for player in game_manager_save_data.Players:
+		Players[Players.size()] = player
+	for team in game_manager_save_data.Teams:
+		Teams[team.team_id] = {
+			"players": [],
+			"score_manager": null,
+			"score_data": game_manager_save_data.Teams[team.team_id].score_data,
+			"explored_cells": team.get("explored_cells", {}),
+		}
+```
+
+2. **`ui/MapSetup.gd`** — set it the moment a fresh game actually starts, since this is the one place that already knows the real map path:
+
+```gdscript
+# MapSetup.gd — _on_start_button_pressed(), one added line
+func _on_start_button_pressed() -> void:
+	# Set the game type
+	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
+	GameManager.is_loaded_game = false
+	GameManager.current_map_scene_path = selected_map.scene_path
+	
+	# Add the player to Game Manger
+	GameManager.Players[0] = {
+		"name": "Default Player",
+		"id": 1,
+		"player_id": 0,
+		"color": color_dropdown.get_selected_color_id(),
+		"team": team_option_button.selected
+	}
+	
+	var scene = load(selected_map.scene_path).instantiate()
+	get_tree().root.add_child(scene)
+	get_tree().set_current_scene(scene)
+	queue_free()
+```
+
+`ui/MultiplayerSetup.gd`'s `start_game()` gets the same one-line treatment for consistency with how `is_loaded_game` is already set in both places — Restart is currently hidden for multiplayer (`PauseMenu.gd`'s `restart_button.visible = false` when `game_type == MULTI_PLAYER`), so this isn't fixing anything reachable today, but it keeps `current_map_scene_path` a reliable invariant ("always reflects the real active map") rather than one that's silently only true in single-player, ready for whenever Phase 8's multiplayer robustness work revisits Restart:
+
+```gdscript
+# MultiplayerSetup.gd — start_game(), one added line
+@rpc("any_peer", "call_local", "reliable")
+func start_game():
+	# Set the game type
+	GameManager.set_game_type(GameManager.MULTI_PLAYER)
+	GameManager.is_loaded_game = false
+	GameManager.current_map_scene_path = "res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn"
+
+	var scene = load("res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn").instantiate()
+	get_tree().root.add_child(scene)
+	get_tree().set_current_scene(scene)
+	self.hide()
+```
+
+3. **`src/globals/SaveLoadManager.gd`** — add the field to the `game_manager_data` template and populate it in `save_game_manager_data()`, reading straight from `GameManager.current_map_scene_path` (which is always correct at save time, whether this session started fresh or was itself loaded from an earlier save):
+
+```gdscript
+# SaveLoadManager.gd — game_manager_data template, one added key
+var game_manager_data: Dictionary = {
+	"game_type": "",
+	"current_map_scene_path": "",
+	"Players": [],
+	"Teams": [],
+}
+```
+
+```gdscript
+# SaveLoadManager.gd — save_game_manager_data(), one added line
+func save_game_manager_data():
+	# GameManager data is global, so we can just save the information here.
+	var game_manager_data_copy = game_manager_data.duplicate()
+	game_manager_data_copy.game_type = GameManager.game_type
+	game_manager_data_copy.current_map_scene_path = GameManager.current_map_scene_path
+	
+	# Save Player data in Game Manager
+	...
+```
+
+4. **`ui/PauseMenu.gd`** — the actual fix: stop trusting `reload_current_scene()`'s "reload whatever file the current scene came from" behavior, and explicitly reload the tracked real map path instead, using the same manual instantiate/add_child/set_current_scene/queue_free pattern this file already uses everywhere else (`_on_exit_to_main_menu_pressed()`, `_on_options_pressed()`) rather than introducing a third, inconsistent scene-transition style:
+
+```gdscript
+# PauseMenu.gd — _on_restart_pressed(), full replacement
+func _on_restart_pressed() -> void:
+	if GameManager.get_game_type() == GameManager.SINGLE_PLAYER:
+		_resume()
+		_hide_menu()
+		GameManager.is_loaded_game = false
+		var present_scene = get_tree().current_scene
+		var map_scene = load(GameManager.current_map_scene_path).instantiate()
+		get_tree().root.add_child(map_scene)
+		get_tree().set_current_scene(map_scene)
+		present_scene.queue_free()
+```
+
+This makes Restart correct regardless of how the current session got here — Fresh Start or Load — because it no longer depends on `current_scene.scene_file_path` happening to be the right thing. It always reloads the map `GameManager` has been explicitly tracking, and `BaseMap._ready()` sees a real map instance (TileMap, default units, everything) with `is_loaded_game` correctly `false`, taking the same `_instantiate_players()` path Bug 9 already fixed.
+
+**Compatibility note, same shape as Bug 1's:** a save file written before this fix has no `current_map_scene_path` key. `GameManager.load_data()`'s `.get(..., current_map_scene_path)` fallback means loading such a save won't error — it just leaves whatever `current_map_scene_path` was already set to (empty string, if this is a fresh process that went straight to Load without a Fresh Start first). Restarting *after* loading a save that old would then try to `load("")`, which fails. Same as Bug 1: fine for a pre-release solo project with no save-compatibility promise yet, not worth guarding further — just don't be surprised if a Restart after loading an *old* save file behaves oddly; save the game again once this fix is in, and its save file will carry the field correctly from then on.
