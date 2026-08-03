@@ -17,11 +17,9 @@ var unit_data: Dictionary = {
 	"selected": false,
 	"movement_target": null,
 	"previous_movement_target": null,
-	# "attack_target_position": null,
 	"attack_target_index": null,
 	"last_attacker_team": null,
 	"bounty_claimed": false,
-	# "possible_targets": null,
 	"possible_target_indices": null,
 	"active_commander": null,
 	"current_health": 0,
@@ -205,49 +203,6 @@ func save_player_data(player):
 	player_data_copy.camera_position = player.camera.position
 
 	contents_to_save.Players.append(player_data_copy)
-	
-#func save_unit_data(unit):
-	#var unit_data_copy = unit_data.duplicate()
-	#unit_data_copy.possible_targets = []
-	#
-	#unit_data_copy.unit_file_location = unit.scene_file_path
-	#unit_data_copy.position = unit.position
-	#unit_data_copy.player_id = unit.player_id
-	#unit_data_copy.valid_commanders = unit.valid_commanders
-	#unit_data_copy.selected = unit.selected
-	#unit_data_copy.movement_target = unit.movement_target
-	#unit_data_copy.previous_movement_target = unit.previous_movement_target
-	#unit_data_copy.last_attacker_team = unit.last_attacker_team
-	#unit_data_copy.bounty_claimed = unit.bounty_claimed
-	## Note for attack_target and possible_targets, because they reference other units,
-	## we have to save the positions and then use those as identifiers thanks to how
-	## Godot handles saving and loading.
-	#if unit.attack_target:
-		#unit_data_copy.attack_target_position = unit.attack_target.get_ref().position
-	#else:
-		#unit_data_copy.attack_target_position = null
-	#for target in unit.possible_targets:
-		#if is_instance_valid(target):
-			#unit_data_copy.possible_targets.append(target.position)
-#
-	#if unit.active_commander != null:
-		#unit_data_copy.active_commander = unit.active_commander.player_id
-	#else:
-		#unit_data_copy.active_commander = null
-	#
-	#unit_data_copy.current_health = unit.health_component.value
-	#unit_data_copy.state = unit.state_machine.state
-	#unit_data_copy.active_command_type = unit.state_machine.active_command_type
-#
-	#if unit.state_machine.active_command != null:
-		#unit_data_copy.active_command = unit.state_machine.active_command
-	#else:
-		#unit_data_copy.active_command = null
-#
-	#for command_dict in unit.state_machine.command_queue:
-		#unit_data_copy.command_queue.append(command_dict)
-	#
-	#contents_to_save.Units.append(unit_data_copy)
 	
 func save_units(units: Array) -> void:
 	# Pass 1: assign every unit a stable index (its position in this save's Units list)
