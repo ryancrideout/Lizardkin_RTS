@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://d0wv410ncqio4"]
+
+[ext_resource type="Script" uid="uid://di5hsbofdvvgt" path="res://maps/ExpeditionBridge/ExpeditionBridge.gd" id="1_afhoq"]
+[ext_resource type="PackedScene" uid="uid://bvaxcnc43pdg6" path="res://maps/ExpeditionBridge/ExpeditionBridgeTileMap.tscn" id="1_wu0n1"]
+[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="2_3807t"]
+[ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://src/player/Player.tscn" id="2_o3yeh"]
+
+[node name="Game" type="Node2D" unique_id=1091874248 groups=["Game"]]
+y_sort_enabled = true
+script = ExtResource("1_afhoq")
+PlayerScene = ExtResource("2_o3yeh")
+
+[node name="ExpeditionBridgeTileMap" parent="." unique_id=325252649 instance=ExtResource("1_wu0n1")]
+
+[node name="Lizardkin" parent="." unique_id=286515104 instance=ExtResource("2_3807t")]
+position = Vector2(122, 130)
