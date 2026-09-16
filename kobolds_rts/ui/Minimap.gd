@@ -125,6 +125,8 @@ func _rebuild_terrain_snapshot() -> void:
 func _sample_terrain_color(world_pos: Vector2) -> Color:
 	var color = BACKGROUND_COLOR
 	for layer in _tile_map_layers:
+		if layer.tile_set == null:
+			continue
 		var cell = layer.local_to_map(world_pos)
 		var tile_data = layer.get_cell_tile_data(cell)
 		if tile_data == null:
