@@ -30,27 +30,28 @@ func determine_direction(origin: Vector2, target: Vector2):
 	var angle_in_degrees = rad_to_deg(angle_in_radians)
 	
 	return angle_in_degrees
-	
-func play_directional_animation(direction_degree: int, animation_player: AnimationPlayer, verb: String):
+
+func get_animation_name(direction_degree: float, verb: String) -> String:
 	# Remember, the horizonal flipping of the sprite gets handled for us.
-	var animation_name
 	if direction_degree <= 22.5 and direction_degree >= -22.5:
-		animation_name = "%s_E" % verb
+		return "%s_E" % verb
 	elif direction_degree <= 67.5 and direction_degree >= 22.5:
-		animation_name = "%s_SE" % verb
+		return "%s_SE" % verb
 	elif direction_degree <= 112.5 and direction_degree >= 67.5:
-		animation_name = "%s_S" % verb
+		return "%s_S" % verb
 	elif direction_degree <= 157.5 and direction_degree >= 112.5:
-		animation_name = "%s_SE" % verb
+		return "%s_SE" % verb
 	elif direction_degree <= 180.0 and direction_degree >= 157.5:
-		animation_name = "%s_E" % verb
+		return "%s_E" % verb
 	elif direction_degree >= -67.5 and direction_degree <= -22.5:
-		animation_name = "%s_NE" % verb
+		return "%s_NE" % verb
 	elif direction_degree >= -112.5 and direction_degree <= -67.5:
-		animation_name = "%s_N" % verb
+		return "%s_N" % verb
 	elif direction_degree >= -157.5 and direction_degree <= -112.5:
-		animation_name = "%s_NE" % verb
+		return "%s_NE" % verb
 	elif direction_degree >= -180.0 and direction_degree <= -157.5:
-		animation_name = "%s_E" % verb
-		
-	animation_player.play(animation_name)
+		return "%s_E" % verb
+	return ""
+
+func play_directional_animation(direction_degree: float, animation_player: AnimationPlayer, verb: String):
+	animation_player.play(get_animation_name(direction_degree, verb))

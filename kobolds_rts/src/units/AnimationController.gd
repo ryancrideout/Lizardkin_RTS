@@ -7,6 +7,22 @@ var direction_degree = Vector2.ZERO
 @onready var animation_handler = $AnimationHandler
 @onready var parent = get_parent()
 
+
+func _physics_process(_delta: float) -> void:
+	match parent.state_machine.state:
+		parent.state_machine.State.MOVING:
+			_update_directional_facing(parent.navigation_agent.get_next_path_position(), "Walking")
+		parent.state_machine.State.ENGAGING:
+			if parent.has_valid_attack_target():
+				_update_directional_facing(parent.attack_target.get_ref().position, "Walking")
+
+func _update_directional_facing(target: Vector2, verb: String) -> void:
+	direction_degree = animation_handler.determine_direction(parent.position, target)
+	parent.sprite.flip_h = abs(direction_degree) > 90
+	var animation_name = animation_handler.get_animation_name(direction_degree, verb)
+	if animation_name != parent.animation_player.current_animation:
+		parent.animation_player.play(animation_name)
+
 func _on_state_changed(new_state) -> void:
 	# This function updates the animation on state changed.
 	"""
