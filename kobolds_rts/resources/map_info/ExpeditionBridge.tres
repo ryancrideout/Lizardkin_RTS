@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapInfo" format=3 uid="uid://xmv204gfhnqw"]
+
+[ext_resource type="Script" uid="uid://bfsxed7i4b4ic" path="res://resources/MapInfo.gd" id="1_y3tlp"]
+[ext_resource type="Texture2D" uid="uid://dky35bakhs4qt" path="res://assets/tilemaps/temperate_tilemap.png" id="2_uh5ta"]
+
+[resource]
+script = ExtResource("1_y3tlp")
+display_name = "Expedition Bridge"
+scene_path = "res://maps/ExpeditionBridge/ExpeditionBridge.tscn"
+thumbnail = ExtResource("2_uh5ta")
+metadata/_custom_type_script = "uid://bfsxed7i4b4ic"

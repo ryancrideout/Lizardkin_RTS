@@ -257,6 +257,7 @@ func _on_minimap_left_clicked(world_position: Vector2) -> void:
 		_queue_command_at_world_position(world_position, MOUSE_BUTTON_LEFT)
 	else:
 		camera.position = world_position
+		camera.reset_smoothing()
 		camera._fix_out_of_bounds_camera()
 
 func _on_minimap_right_clicked(world_position: Vector2) -> void:
