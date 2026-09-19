@@ -5,11 +5,11 @@
 
 [resource]
 script = ExtResource("2_arr0m")
-movement_speed = 225.0
+movement_speed = 160.0
 max_health = 85.0
 score_bounty = 150.0
 display_name = "Lizardkin Scout"
 icon = ExtResource("1_jrwah")
-vision_range = 625.0
+vision_range = 425.0
 can_attack = false
 metadata/_custom_type_script = "uid://cpfjr5e4h06k8"

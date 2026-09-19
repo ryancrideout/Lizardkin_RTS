@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://bvaxcnc43pdg6" path="res://maps/ExpeditionBridge/ExpeditionBridgeTileMap.tscn" id="1_wu0n1"]
 [ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="2_3807t"]
 [ext_resource type="PackedScene" uid="uid://dxr4whnlyg4qg" path="res://src/player/Player.tscn" id="2_o3yeh"]
+[ext_resource type="PackedScene" uid="uid://bdsxhg125gs5b" path="res://src/units/lizardkin_scout/LizardkinScout.tscn" id="5_sqvmd"]
 
 [node name="Game" type="Node2D" unique_id=1091874248 groups=["Game"]]
 y_sort_enabled = true
@@ -14,3 +15,6 @@ PlayerScene = ExtResource("2_o3yeh")
 
 [node name="Lizardkin" parent="." unique_id=286515104 instance=ExtResource("2_3807t")]
 position = Vector2(122, 130)
+
+[node name="LizardkinScout" parent="." unique_id=1564811489 instance=ExtResource("5_sqvmd")]
+position = Vector2(198, 170)
