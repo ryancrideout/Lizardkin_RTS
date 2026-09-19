@@ -103,7 +103,7 @@ func _get_transition():
 		State.IDLE:
 			match active_command_type:
 				Commands.HOLD:
-					if parent.closest_enemy_within_range() != null:
+					if parent.closest_enemy_within_range() != null and parent.stats.can_attack:
 						parent.attack_target = weakref(parent.closest_enemy_within_range())
 						_set_state(State.ATTACKING)
 				Commands.ATTACK_MOVE:
@@ -113,12 +113,12 @@ func _get_transition():
 					parent.recalculate_path()
 					_set_state(State.MOVING)
 				Commands.NONE:
-					if parent.closest_enemy() != null:
+					if parent.closest_enemy() != null and parent.stats.can_attack:
 						parent.attack_target = weakref(parent.closest_enemy())
 						_set_state(State.ENGAGING)
 
 		State.MOVING:
-			if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) and parent.closest_enemy() != null:
+			if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) and parent.closest_enemy() != null and parent.stats.can_attack:
 				parent.attack_target = weakref(parent.closest_enemy())
 				_set_state(State.ENGAGING)
 			elif parent.position.distance_to(parent.movement_target) < parent.target_max:
