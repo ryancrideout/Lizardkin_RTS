@@ -161,7 +161,8 @@ func _check_for_colliders_reaching_target():
 				if unit.get_ref():
 					if unit.get_ref() == collider:
 						if collider._has_reached_target():
-							stop_timer.start()
+							if position.distance_to(movement_target) < target_max * 4.0:
+								stop_timer.start()
 
 func _has_reached_target() -> bool:
 	return (position.distance_to(movement_target) < target_max)
@@ -198,11 +199,13 @@ func _on_VisionRange_body_entered(body: Node2D) -> void:
 		# team identity. This will have to change for Co-Op mode.
 		if body.unit_owner != unit_owner:
 			possible_targets.append(body)
+			possible_targets.sort_custom(_is_a_closer_than_b)
 		units_in_vision_range.append(body)
 
 func _on_VisionRange_body_exited(body: Node2D) -> void:
 	if possible_targets.has(body):
 		possible_targets.erase(body)
+		possible_targets.sort_custom(_is_a_closer_than_b)
 	if units_in_vision_range.has(body):
 		units_in_vision_range.erase(body)
 
@@ -221,7 +224,7 @@ func _is_a_closer_than_b(target_a, target_b):
 
 func closest_enemy():
 	if possible_targets.size() > 0:
-		possible_targets.sort_custom(_is_a_closer_than_b)
+		# possible_targets.sort_custom(_is_a_closer_than_b)
 		return possible_targets[0]
 	else:
 		return null
