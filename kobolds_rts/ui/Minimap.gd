@@ -19,6 +19,7 @@ var terrain_texture: ImageTexture = null
 var _tile_map_layers: Array = []
 var camera_ref: Camera2D = null
 var fog_of_war_ref: FogOfWar = null
+var _blip_color_cache: Dictionary = {}
 
 func _ready() -> void:
 	redraw_timer.timeout.connect(_on_redraw_timer_timeout)
@@ -65,13 +66,23 @@ func _draw() -> void:
 			var color_option = PlayerColorRegistry.get_option(unit.unit_owner.player_color)
 			if color_option == null:
 				continue
-			blip_color = color_option.material.get_shader_parameter("base_color")
+			blip_color = _get_blip_color(unit.unit_owner.player_color)
 		if not is_own_team and (fog_of_war_ref == null or not fog_of_war_ref.visible_enemy_units.has(unit)):
 			continue
 		var square_size = Vector2(BLIP_LENGTH * 2, BLIP_LENGTH * 2)
 		# Offset the position so the square is centered on the unit coordinates
 		var square_pos = minimap_pos - (square_size / 2)
 		draw_rect(Rect2(square_pos, square_size), blip_color)
+
+func _get_blip_color(player_color: String) -> Variant:
+	if _blip_color_cache.has(player_color):
+		return _blip_color_cache[player_color]
+	var color_option = PlayerColorRegistry.get_option(player_color)
+	if color_option == null:
+		return null
+	var resolved = color_option.material.get_shader_parameter("base_color")
+	_blip_color_cache[player_color] = resolved
+	return resolved
 
 func _local_to_world(local_position: Vector2) -> Vector2:
 	var local = local_position - draw_rectangle.position

@@ -16,6 +16,7 @@ var explored_cells: Dictionary = {}
 var currently_visible_cells: Dictionary = {}
 var visible_enemy_units: Dictionary = {}
 var fog_texture: ImageTexture = null
+var fog_image: Image = null
 
 func _ready() -> void:
 	update_timer.timeout.connect(_on_update_timer_timeout)
@@ -29,6 +30,11 @@ func initialize(team: int, initial_explored_cells: Dictionary = {}) -> void:
 	local_team = team
 	grid_size = Vector2i(ceili(GameManager.map_width / TILE_SIZE), ceili(GameManager.map_height / TILE_SIZE))
 	explored_cells = initial_explored_cells.duplicate()
+	fog_image = Image.create_empty(grid_size.x, grid_size.y, false, Image.FORMAT_RGBA8)
+	fog_image.fill(UNEXPLORED_COLOR)
+	for cell in explored_cells:
+		fog_image.set_pixel(cell.x, cell.y, EXPLORED_COLOR)
+	fog_texture = ImageTexture.create_from_image(fog_image)
 	if should_be_visible:
 		update_timer.start()
 		_on_update_timer_timeout()
@@ -38,19 +44,30 @@ func set_should_be_visible(value: bool) -> void:
 	visible = value
 
 func _on_update_timer_timeout() -> void:
-	var team_units := _get_local_team_units()
-	_stamp_vision(team_units)
-	_update_enemy_unit_visibility(team_units)
-	_rebuild_fog_texture()
-
-func _get_local_team_units() -> Array:
-	var units := []
+	var team_units := []
+	var enemy_units := []
+	# var team_units := _get_local_team_units()
 	for unit in get_tree().get_nodes_in_group("Unit"):
-		if is_instance_valid(unit) and unit.unit_owner != null and unit.unit_owner.team == local_team:
-			units.append(unit)
-	return units
+		if not is_instance_valid(unit):
+			continue
+		if unit.unit_owner != null and unit.unit_owner.team == local_team:
+			team_units.append(unit)
+		else:
+			enemy_units.append(unit)
+	var previously_visible_cells := currently_visible_cells
+	_stamp_vision(team_units)
+	_update_enemy_unit_visibility(team_units, enemy_units)
+	# _rebuild_fog_texture()
+	_update_fog_texture(previously_visible_cells)
 
-func _update_enemy_unit_visibility(team_units: Array) -> void:
+#func _get_local_team_units() -> Array:
+	#var units := []
+	#for unit in get_tree().get_nodes_in_group("Unit"):
+		#if is_instance_valid(unit) and unit.unit_owner != null and unit.unit_owner.team == local_team:
+			#units.append(unit)
+	#return units
+
+func _update_enemy_unit_visibility(team_units: Array, enemy_units: Array) -> void:
 	var currently_seen: Dictionary = {}
 	for unit in team_units:
 		for seen in unit.units_in_vision_range:
@@ -58,7 +75,7 @@ func _update_enemy_unit_visibility(team_units: Array) -> void:
 				currently_seen[seen] = true
 				
 	var next_visible_enemy_units: Dictionary = {}
-	for unit in get_tree().get_nodes_in_group("Unit"):
+	for unit in enemy_units:
 		if not is_instance_valid(unit):
 			continue
 		if unit.unit_owner != null and unit.unit_owner.team == local_team:
@@ -74,28 +91,45 @@ func _update_enemy_unit_visibility(team_units: Array) -> void:
 	
 	visible_enemy_units = next_visible_enemy_units
 
-func _rebuild_fog_texture() -> void:
-	var image := Image.create_empty(grid_size.x, grid_size.y, false, Image.FORMAT_RGBA8)
-	for y in grid_size.y:
-		for x in grid_size.x:
-			var cell := Vector2i(x, y)
-			var color: Color
-			if currently_visible_cells.has(cell):
-				color = VISIBLE_COLOR
-			elif explored_cells.has(cell):
-				color = EXPLORED_COLOR
-			else:
-				color = UNEXPLORED_COLOR
-			image.set_pixel(x, y, color)
-	# Create the texture if it doesn't exist, otherwise, update it.
-	if fog_texture == null:
-		fog_texture = ImageTexture.create_from_image(image)
-	else:
-		fog_texture.update(image)
-	queue_redraw()
+#func _rebuild_fog_texture() -> void:
+	#var image := Image.create_empty(grid_size.x, grid_size.y, false, Image.FORMAT_RGBA8)
+	#for y in grid_size.y:
+		#for x in grid_size.x:
+			#var cell := Vector2i(x, y)
+			#var color: Color
+			#if currently_visible_cells.has(cell):
+				#color = VISIBLE_COLOR
+			#elif explored_cells.has(cell):
+				#color = EXPLORED_COLOR
+			#else:
+				#color = UNEXPLORED_COLOR
+			#image.set_pixel(x, y, color)
+	## Create the texture if it doesn't exist, otherwise, update it.
+	#if fog_texture == null:
+		#fog_texture = ImageTexture.create_from_image(image)
+	#else:
+		#fog_texture.update(image)
+	#queue_redraw()
+	
+func _update_fog_texture(previously_visible_cells: Dictionary) -> void:
+	var dirty := false
+	for cell in currently_visible_cells:
+		if not previously_visible_cells.has(cell):
+			fog_image.set_pixel(cell.x, cell.y, VISIBLE_COLOR)
+			dirty = true
+	for cell in previously_visible_cells:
+		if not currently_visible_cells.has(cell):
+			# Anything that was visible is already in explored_cells, so it
+			# falls back to EXPLORED_COLOR, never back to UNEXPLORED_COLOR.
+			fog_image.set_pixel(cell.x, cell.y, EXPLORED_COLOR)
+			dirty = true
+	if dirty:
+		fog_texture.update(fog_image)
+		queue_redraw()
 
 func _stamp_vision(team_units: Array) -> void:
-	currently_visible_cells.clear()
+	# currently_visible_cells.clear()
+	currently_visible_cells = {}
 	for unit in team_units:
 		if not is_instance_valid(unit):
 			continue

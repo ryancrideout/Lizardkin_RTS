@@ -17,6 +17,7 @@ var target_max = 6.0 # How far away we stop from the target
 var previous_distance_to_target
 const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
 var movement_group = []
+# var movement_group = {}
 
 # Combat Parameters
 var attack_target = null
