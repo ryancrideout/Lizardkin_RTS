@@ -103,8 +103,12 @@ func _get_transition():
 		State.IDLE:
 			match active_command_type:
 				Commands.HOLD:
-					if parent.closest_enemy_within_range() != null and parent.stats.can_attack:
-						parent.attack_target = weakref(parent.closest_enemy_within_range())
+					#if parent.closest_enemy_within_range() != null and parent.stats.can_attack:
+						#parent.attack_target = weakref(parent.closest_enemy_within_range())
+						#_set_state(State.ATTACKING)
+					var enemy_in_range = parent.closest_enemy_within_range()
+					if enemy_in_range != null and parent.stats.can_attack:
+						parent.attack_target = weakref(enemy_in_range)
 						_set_state(State.ATTACKING)
 				Commands.ATTACK_MOVE:
 					parent.recalculate_path()
@@ -113,13 +117,21 @@ func _get_transition():
 					parent.recalculate_path()
 					_set_state(State.MOVING)
 				Commands.NONE:
-					if parent.closest_enemy() != null and parent.stats.can_attack:
-						parent.attack_target = weakref(parent.closest_enemy())
+					#if parent.closest_enemy() != null and parent.stats.can_attack:
+						#parent.attack_target = weakref(parent.closest_enemy())
+						#_set_state(State.ENGAGING)
+					var enemy = parent.closest_enemy()
+					if enemy != null and parent.stats.can_attack:
+						parent.attack_target = weakref(enemy)
 						_set_state(State.ENGAGING)
 
 		State.MOVING:
-			if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) and parent.closest_enemy() != null and parent.stats.can_attack:
-				parent.attack_target = weakref(parent.closest_enemy())
+			#if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) and parent.closest_enemy() != null and parent.stats.can_attack:
+				#parent.attack_target = weakref(parent.closest_enemy())
+				#_set_state(State.ENGAGING)
+			var enemy = parent.closest_enemy() if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) else null
+			if enemy != null and parent.stats.can_attack:
+				parent.attack_target = weakref(enemy)
 				_set_state(State.ENGAGING)
 			elif parent.position.distance_to(parent.movement_target) < parent.target_max:
 				if active_command_type == Commands.PATROL:
@@ -142,9 +154,14 @@ func _get_transition():
 			elif parent.attack_target.get_ref().is_dying():
 				_set_state(State.IDLE)
 				parent.attack_target = null
-			elif parent.closest_enemy_within_range() != null:
-				parent.attack_target = weakref(parent.closest_enemy_within_range())
-				_set_state(State.ATTACKING)
+			#elif parent.closest_enemy_within_range() != null:
+				#parent.attack_target = weakref(parent.closest_enemy_within_range())
+				#_set_state(State.ATTACKING)
+			else:
+				var enemy_in_range = parent.closest_enemy_within_range()
+				if enemy_in_range != null:
+					parent.attack_target = weakref(enemy_in_range)
+					_set_state(State.ATTACKING)
 
 		State.ATTACKING:
 			if parent.has_valid_attack_target():

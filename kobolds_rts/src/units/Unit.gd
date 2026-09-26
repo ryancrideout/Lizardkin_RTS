@@ -16,8 +16,8 @@ var previous_movement_target = Vector2.ZERO
 var target_max = 6.0 # How far away we stop from the target
 var previous_distance_to_target
 const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
-var movement_group = []
-# var movement_group = {}
+# var movement_group = []
+var movement_group = {}
 
 # Combat Parameters
 var attack_target = null
@@ -151,19 +151,34 @@ func _check_for_movement_progress():
 			previous_distance_to_target = position.distance_to(movement_target)
 			movement_command_timer.start()
 
+#func _check_for_colliders_reaching_target():
+	## TODO: Change this to be compatible with shift commands.
+	#if stop_timer.is_stopped():
+		## Might be better to do a check to see what the final position is, and if far enough away, 
+		## Try to get closer.
+		#for i in get_slide_collision_count():
+			#var collider = get_slide_collision(i).get_collider()
+			#for unit in movement_group:
+				#if unit.get_ref():
+					#if unit.get_ref() == collider:
+						#if collider._has_reached_target():
+							#if position.distance_to(movement_target) < target_max * 4.0:
+								#stop_timer.start()
+
 func _check_for_colliders_reaching_target():
 	# TODO: Change this to be compatible with shift commands.
-	if stop_timer.is_stopped():
-		# Might be better to do a check to see what the final position is, and if far enough away, 
-		# Try to get closer.
-		for i in get_slide_collision_count():
-			var collider = get_slide_collision(i).get_collider()
-			for unit in movement_group:
-				if unit.get_ref():
-					if unit.get_ref() == collider:
-						if collider._has_reached_target():
-							if position.distance_to(movement_target) < target_max * 4.0:
-								stop_timer.start()
+	if not stop_timer.is_stopped():
+		return
+	# Only units already near the destination can give up on contact, so units
+	# still marching skip the collision scan entirely.
+	if position.distance_to(movement_target) >= target_max * 4.0:
+		return
+	for i in get_slide_collision_count():
+		var collider = get_slide_collision(i).get_collider()
+		if collider != null and movement_group.has(collider.get_instance_id()):
+			if collider._has_reached_target():
+				stop_timer.start()
+				return
 
 func _has_reached_target() -> bool:
 	return (position.distance_to(movement_target) < target_max)
@@ -200,13 +215,13 @@ func _on_VisionRange_body_entered(body: Node2D) -> void:
 		# team identity. This will have to change for Co-Op mode.
 		if body.unit_owner != unit_owner:
 			possible_targets.append(body)
-			possible_targets.sort_custom(_is_a_closer_than_b)
+			# possible_targets.sort_custom(_is_a_closer_than_b)
 		units_in_vision_range.append(body)
 
 func _on_VisionRange_body_exited(body: Node2D) -> void:
 	if possible_targets.has(body):
 		possible_targets.erase(body)
-		possible_targets.sort_custom(_is_a_closer_than_b)
+		# possible_targets.sort_custom(_is_a_closer_than_b)
 	if units_in_vision_range.has(body):
 		units_in_vision_range.erase(body)
 
@@ -224,20 +239,34 @@ func _is_a_closer_than_b(target_a, target_b):
 		return false
 
 func closest_enemy():
-	if possible_targets.size() > 0:
-		# possible_targets.sort_custom(_is_a_closer_than_b)
-		return possible_targets[0]
-	else:
-		return null
+	#if possible_targets.size() > 0:
+		## possible_targets.sort_custom(_is_a_closer_than_b)
+		#return possible_targets[0]
+	#else:
+		#return null
+	var closest = null
+	var closest_distance := INF
+	for target in possible_targets:
+		if not is_instance_valid(target):
+			continue
+		var distance := position.distance_squared_to(target.position)
+		if distance < closest_distance:
+			closest_distance = distance
+			closest = target
+	return closest
 
 func closest_enemy_within_range():
-	if closest_enemy():
-		if closest_enemy().position.distance_to(position) < attack_range:
-			return closest_enemy()
-		else:
-			return null
-	else:
-		return null
+	#if closest_enemy():
+		#if closest_enemy().position.distance_to(position) < attack_range:
+			#return closest_enemy()
+		#else:
+			#return null
+	#else:
+		#return null
+	var enemy = closest_enemy()
+	if enemy != null and enemy.position.distance_to(position) < attack_range:
+		return enemy
+	return null
 
 func attack_target_within_range() -> bool:
 	if has_valid_attack_target():

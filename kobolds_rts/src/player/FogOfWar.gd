@@ -78,8 +78,8 @@ func _update_enemy_unit_visibility(team_units: Array, enemy_units: Array) -> voi
 	for unit in enemy_units:
 		if not is_instance_valid(unit):
 			continue
-		if unit.unit_owner != null and unit.unit_owner.team == local_team:
-			continue # always show my own team's units
+		#if unit.unit_owner != null and unit.unit_owner.team == local_team:
+			#continue # always show my own team's units
 		
 		var should_show := currently_seen.has(unit)
 		if not should_show and unit.is_dying() and visible_enemy_units.has(unit):
@@ -129,6 +129,8 @@ func _update_fog_texture(previously_visible_cells: Dictionary) -> void:
 
 func _stamp_vision(team_units: Array) -> void:
 	# currently_visible_cells.clear()
+	# Reassign, don't clear(): _on_update_timer_timeout() holds the old dict as
+	# previously_visible_cells for the incremental texture diff.
 	currently_visible_cells = {}
 	for unit in team_units:
 		if not is_instance_valid(unit):
