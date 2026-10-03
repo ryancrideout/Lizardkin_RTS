@@ -2,6 +2,9 @@ extends CharacterBody2D
 
 class_name Unit
 
+# DEBUG (profiling 2026-10-03): count path recomputations across all units.
+static var debug_path_changes := 0
+
 # We may need to add a multiplayer syncrhonizer to unit, and add a bunch of variables.
 var unit_owner
 # TODO: Replace 'player_id', 'unit_color' and 'valid_commanders' with the 
@@ -58,6 +61,12 @@ func _ready() -> void:
 	
 	# Connect the Animation Controller to the State Machine.
 	state_machine.state_changed.connect(animation_controller._on_state_changed)
+	# DEBUG (profiling 2026-10-03)
+	navigation_agent.path_changed.connect(_debug_on_path_changed)
+
+# DEBUG (profiling 2026-10-03)
+func _debug_on_path_changed() -> void:
+	debug_path_changes += 1
 
 func _initialize_stats():
 	movement_speed = stats.movement_speed
