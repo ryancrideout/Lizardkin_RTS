@@ -37,7 +37,7 @@ use_parent_material = true
 
 [node name="MouseDetection" type="Area2D" parent="." unique_id=589154964]
 collision_layer = 8
-collision_mask = 8
+collision_mask = 0
 
 [node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection" unique_id=1608942794]
 shape = SubResource("RectangleShape2D_imqu3")
@@ -57,6 +57,8 @@ z_as_relative = false
 
 [node name="VisionRange" type="Area2D" parent="." unique_id=1266067911]
 visible = false
+collision_layer = 0
+monitorable = false
 
 [node name="VisionCollision" type="CollisionShape2D" parent="VisionRange" unique_id=729082388]
 shape = SubResource("CircleShape2D_ootur")
@@ -68,26 +70,31 @@ navigation_layers = 256
 [node name="Rays" type="Node2D" parent="." unique_id=1727610971]
 
 [node name="RayFront" type="RayCast2D" parent="Rays" unique_id=748513674]
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="RayRight2" type="RayCast2D" parent="Rays" unique_id=1782266481]
 rotation = 1.0472
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="RayRight" type="RayCast2D" parent="Rays" unique_id=2034660444]
 rotation = 0.523599
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="RayLeft2" type="RayCast2D" parent="Rays" unique_id=1957230863]
 rotation = -1.0472
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="RayLeft" type="RayCast2D" parent="Rays" unique_id=2136566091]
 rotation = -0.523599
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 

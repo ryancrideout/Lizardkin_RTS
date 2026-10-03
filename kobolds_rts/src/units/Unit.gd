@@ -309,10 +309,12 @@ func has_valid_attack_target() -> bool:
 		return false
 
 func _obstacle_ahead() -> bool:
+	ray_front.force_raycast_update()
 	return ray_front.is_colliding()
 	
 func _get_viable_ray() -> RayCast2D:
 	for ray in rays.get_children():
+		ray.force_raycast_update()
 		if !ray.is_colliding():
 			return ray
 	return null
