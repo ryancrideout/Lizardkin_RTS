@@ -1,0 +1,332 @@
+# Stress-Test Profiling Plan + Hypotheses (2026-10-03)
+
+**Status:** Diagnosis from reading the code. **Nothing here has been measured yet.** The plan is: do the profiling session in Part 2, fill in the results template (Part 3), then come back and turn the confirmed hypotheses into concrete fixes.
+**Branch:** `optimizations_first_pass` (after the first round of optimizations was applied and tested).
+**Relates to:** `notes/2026-09-20_optimization-pass/optimization_and_polish_plan.md` (the previous round), `notes/2026-07-08_large-scale-stress-test/*`.
+
+---
+
+## Part 0 — What was observed
+
+From the playtest on `StressTestMap` after the first optimization pass:
+
+- Loading the map, moving one or two units, and scrolling the camera all run fine.
+- Ordering **9 units** to move → ~0.5 s pause, then they go.
+- Ordering **200 units** → long freeze, then they move, and the game is choppy while they march.
+- **200v200 combat** → choppy throughout; it only got noticeably faster once ~60% of units were dead, and was still choppy then.
+- **Other maps show no slowdown.**
+
+One hot frame during combat in the profiler:
+
+| Item | Calls | Time |
+|---|---|---|
+| `UnitStateMachine._physics_process` | 312 | 52.42 ms |
+| `UnitStateMachine._state_logic` | 312 | 39.37 ms |
+| `Unit.move_to_target` | 732 | 24.02 ms |
+| `Unit.move_along_path` | 484 | 12.66 ms |
+| `FogOfWar._on_update_timer_timeout` | 1 | 10.81 ms |
+| `UnitStateMachine._get_transition` | 312 | 10.58 ms |
+| `FogOfWar._stamp_vision` | 1 | 8.49 ms |
+| `AnimationController._physics_process` | 312 | 7.16 ms |
+| `Unit.closest_enemy_within_range` | 732 | 4.70 ms |
+| `AnimationController._update_directional_facing` | 121 | 3.39 ms |
+| `Unit._get_viable_ray` | 502 | 0.82 ms |
+| **Frame Time** | | **250.55 ms** |
+| **Physics 2D** | | **94.99 ms** |
+| Physics Time | | 30.52 ms |
+| Process Time | | 17.24 ms |
+
+Takeaways:
+- **Physics 2D (~95 ms) is the single biggest bucket** — bigger than all GDScript combined. That's Godot's C++ physics engine, so it's slow because of *how much work we give it*, not because of the language.
+- `move_to_target` / `move_along_path` look expensive partly because they call `move_and_slide()`, whose native cost is attributed to the calling script function.
+- `closest_enemy_within_range` at 4.7 ms is no longer a big problem. The first optimization pass worked there.
+- The call counts don't agree with each other (732 `move_to_target` calls vs 312 `_physics_process` calls, even though `move_to_target` is only called from `_state_logic`). Possibly the frame covered more than one physics tick. Don't read too much into the counts. Part 2 measures ticks-per-frame directly.
+
+---
+
+## Part 1 — Hypotheses (ranked)
+
+### H1 — The navmesh is ~60,000 tiny polygons → path queries are expensive (command lag)
+
+`StressTestMapTileMap.tscn` gives the grass tile a 32×32 `NavigationPolygon`, so **every grass tile is its own navmesh polygon**. On a 252×252 map that's up to ~63,500 polygons (minus boulders). Every path query runs A* over a graph that size.
+
+Issuing the command itself is cheap (`Player.issue_units_command()` just duplicates 200 dictionaries). The cost lands one tick later: each unit got a new `navigation_agent.target_position`, so its next `get_next_path_position()` runs a **synchronous path query on the main thread**. 9 units = 9 big queries = the half-second pause; 200 units = the freeze. Small maps have small navmeshes, so they're fine.
+
+**What would confirm it:** Navigation 2D polygon count in the tens of thousands, and a single `map_get_path()` taking milliseconds (or tens of ms) instead of microseconds.
+
+**Likely fix:** bake one `NavigationRegion2D` for the map instead of per-tile nav polygons. Boulders become baked-out obstructions, and per-tile navigation on the grass `TileMapLayer` is turned off. This should take the polygon count from tens of thousands down to hundreds. Full steps are in Part 4.
+
+### H2 — Vision `Area2D`s detect *each other* → physics pairs explode in dense blobs (combat choppiness)
+
+`VisionRange` (radius 100) never sets `collision_layer`, so it sits on **layer 1**, and `monitorable` defaults to **on**. Its mask is also 1. So every unit's vision circle forms a physics pair with every *other unit's vision circle* within 200 px. It also pairs with the unit bodies, which is the only thing we actually need it for.
+
+In a 400-unit melee blob nearly everything overlaps, which means tens of thousands of useless area↔area pairs re-tested every tick. This scales with the **square** of local density. That fits "it only got faster once ~60% died."
+
+The same problem in miniature: `MouseDetection` is on layer 8 **and masks layer 8**, so mouse-detection rectangles monitor each other too.
+
+**What would confirm it:** Monitors → Physics 2D → **Collision Pairs** jumps enormously when the army is clumped vs. spread out, even with nobody fighting (scenario S4 below).
+
+**Likely fix (Inspector only):**
+- `VisionRange`: layer → none, `monitorable` → off. The mask stays 1.
+- `MouseDetection`: mask → none, `monitoring` → off. The layer stays 8, which the selection query uses.
+
+### H3 — 2,000 always-on raycasts per physics tick
+
+Each unit has 5 `RayCast2D`s (40 px) that are `enabled`, so Godot casts all of them **every physics tick for every unit** — idle, attacking, or dying included. 400 units × 5 = 2,000 ray queries per tick, each one culling through a dense crowd. Only moving units ever read them.
+
+**What would confirm it:** the A/B toggle in Part 2 (disable the rays and compare Physics 2D time).
+
+**Likely fix:** set `enabled = false` on the rays and call `force_raycast_update()` only inside `_obstacle_ahead()` / `_get_viable_ray()`, which only run while moving.
+
+### H4 — Every kill during attack-move triggers a full cross-map path query
+
+When an ATTACK_MOVE unit's target dies, it drops to IDLE. `UnitStateMachine._get_transition()` IDLE → `Commands.ATTACK_MOVE` calls `parent.recalculate_path()` **before** checking for nearby enemies. `NavigationAgent2D` recomputes the path on *every* `target_position` assignment, even to the same value. So in a melee, every kill triggers a full A* query to the far-off attack-move destination. It's usually wasted, because the very next tick the unit sees an enemy and goes ENGAGING.
+
+Combined with H1 (each query is expensive), this could be a big hidden part of combat cost. It probably doesn't show up as one obvious line in the profiler; it's buried inside `move_along_path`.
+
+**What would confirm it:** the path-query counter in Part 2 showing many queries per second *during combat*, when nobody is issuing commands.
+
+**Likely fix:** in the IDLE ATTACK_MOVE/PATROL branch, check `closest_enemy()` first and only `recalculate_path()` if there's nothing to fight.
+
+### H5 — The physics "catch-up spiral" turns slow into choppy
+
+When a frame takes 250 ms, Godot runs extra physics ticks the next frame to catch up (up to `max_physics_steps_per_frame`, default 8). Each of those ticks is just as expensive, so the game falls further behind. That's why it feels *choppy* and not just *slow*. It also means every fix above should pay off more than its share of the profiler suggests.
+
+**What would confirm it:** physics ticks per second dropping below 60 and/or physics ticks per rendered frame climbing above 1 (instrumentation in Part 2).
+
+### Smaller items (not the headline, note for later)
+- **Fog of War**: ~11 ms every 0.2 s timer tick (`_stamp_vision` is most of it). That's real, but it's periodic and not the main problem.
+- **`AnimationController._physics_process`** calls `navigation_agent.get_next_path_position()` a second time per tick for every MOVING unit (`move_along_path` already called it). Cheap after H1 is fixed, but redundant.
+- **`TileMapLayer.gd` `_use_tile_data_runtime_update()`** does `coords in terrain_layer.get_used_cells()` for every cell. That builds a full array and linearly scans it per tile, which is O(cells²) at **load time**. It doesn't affect gameplay frames, but it may make the stress map slow to load. It becomes unnecessary for this map once the navmesh is baked (H1).
+
+---
+
+## Part 2 — The profiling session
+
+### Setup
+
+1. **Add the temporary instrumentation below.** Everything goes in `maps/StressTestMap/StressTestMap.gd` (currently just `extends BaseMap`), so it only runs on the stress map. There's also one small addition to `Unit.gd`. Delete it all after the session.
+2. Run from the editor with the debugger attached. Keep the **Profiler** and **Monitors** tabs open in the bottom Debugger panel.
+3. In the Monitors tab, tick these so they graph:
+   - **Time:** FPS, Process, Physics Process
+   - **Physics 2D:** Active Objects, **Collision Pairs**, Islands
+   - **Navigation 2D:** Regions, **Polygons**, Edges, Edge Connections (exact names may differ slightly in 4.6, but use whatever navigation polygon/edge counts are there)
+   - **Object:** Nodes (sanity check)
+4. In the Profiler, if there's an option to **profile native calls**, try one pass with it on. That splits out the `move_and_slide()` / `get_next_path_position()` cost from the GDScript functions that call them. It adds overhead, so treat its absolute numbers loosely.
+5. **Profiler overhead caveat:** the script profiler itself slows GDScript down. Use the Monitors numbers and the printed stats (FPS, ticks/sec, query timing) as the "true" speed, and the Profiler as the "where is the time going" breakdown.
+
+### Instrumentation code
+
+**`Unit.gd`** — count every path recomputation across all units:
+
+```gdscript
+# DEBUG (profiling 2026-10-03): count path recomputations across all units.
+static var debug_path_changes := 0
+
+func _ready() -> void:
+	$MultiplayerSynchronizer.set_multiplayer_authority(1)
+	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
+	movement_target = position
+	previous_movement_target = position
+	
+	_initialize_stats()
+	
+	# Connect the Animation Controller to the State Machine.
+	state_machine.state_changed.connect(animation_controller._on_state_changed)
+	# DEBUG (profiling 2026-10-03)
+	navigation_agent.path_changed.connect(_debug_on_path_changed)
+
+# DEBUG (profiling 2026-10-03)
+func _debug_on_path_changed() -> void:
+	debug_path_changes += 1
+```
+
+**`maps/StressTestMap/StressTestMap.gd`** — F9 times one path query; F10 times a burst of 200 queries; once per second, prints FPS, physics ticks, and path queries:
+
+```gdscript
+extends BaseMap
+
+# ---- DEBUG (profiling 2026-10-03) — delete after the profiling session ----
+var _debug_accum := 0.0
+var _debug_last_physics_frames := 0
+var _debug_last_process_frames := 0
+
+func _process(delta: float) -> void:
+	_debug_accum += delta
+	if _debug_accum < 1.0:
+		return
+	_debug_accum = 0.0
+	var physics_frames := Engine.get_physics_frames()
+	var process_frames := Engine.get_process_frames()
+	var physics_ticks := physics_frames - _debug_last_physics_frames
+	var rendered_frames := process_frames - _debug_last_process_frames
+	_debug_last_physics_frames = physics_frames
+	_debug_last_process_frames = process_frames
+	print("[perf] fps=%d  physics_ticks/s=%d  ticks/frame=%.2f  path_queries/s=%d  units=%d" % [
+		Engine.get_frames_per_second(),
+		physics_ticks,
+		float(physics_ticks) / max(rendered_frames, 1),
+		Unit.debug_path_changes,
+		get_tree().get_nodes_in_group("Unit").size(),
+	])
+	Unit.debug_path_changes = 0
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	var nav_map = get_viewport().world_2d.navigation_map
+	match event.keycode:
+		KEY_F9:
+			# Single queries: short (spawner to spawner) and long (corner to corner).
+			_debug_time_path(nav_map, Vector2(400, 400), Vector2(2000, 2000), "short")
+			_debug_time_path(nav_map, Vector2(100, 100), Vector2(7900, 7900), "long")
+		KEY_F10:
+			# Simulates the cost of a 200-unit move order landing in one tick.
+			var t := Time.get_ticks_usec()
+			for i in 200:
+				NavigationServer2D.map_get_path(nav_map, Vector2(400, 400), Vector2(2000, 2000) + Vector2(i % 15, i / 15) * 15.0, true, 256)
+			print("[nav] 200 queries: %.1f ms" % ((Time.get_ticks_usec() - t) / 1000.0))
+
+func _debug_time_path(nav_map: RID, from: Vector2, to: Vector2, label: String) -> void:
+	var t := Time.get_ticks_usec()
+	var path := NavigationServer2D.map_get_path(nav_map, from, to, true, 256)
+	print("[nav] %s query: %d us, %d points" % [label, Time.get_ticks_usec() - t, path.size()])
+# ---- END DEBUG ----
+```
+
+Notes on the instrumentation:
+- `256` is the navigation layer bitmask your agents and tiles use (`navigation_layers = 256`).
+- If a query prints `0 points`, an endpoint is off the navmesh or unreachable. Nudge the coordinates.
+- Press F9 a few times. The first press may include one-off setup, so record the **steady** number.
+- `physics_ticks/s` should be 60. If it's below 60, the simulation itself is in slow motion. `ticks/frame` > 1 means the catch-up spiral (H5) is happening.
+- `path_queries/s` counts *recomputations*. During a march with nobody clicking it should be near 0. During combat it tests H4.
+
+### Scenarios
+
+Run each one, and for each one record a **typical frame** and the **worst spike frame**. In the Profiler, click a frame in the graph to inspect it, and sort by time.
+
+| # | Scenario | How | What it isolates |
+|---|---|---|---|
+| **S0** | Idle baseline | Load map, touch nothing for ~10 s. | Fixed costs: fog of war, the idle cost of rays and vision areas, rendering. Also record Navigation 2D **Polygons** here. |
+| **S1** | Raw path cost | In S0, press F9 (×3) and F10 (×2). | **H1 directly.** Pure path-query cost, nothing else involved. |
+| **S2** | Small order | Box-select 9 units, right-click far away. | H1 at small scale. Find the spike frame: is the time under `move_along_path` / `AnimationController._physics_process` (i.e., path queries)? |
+| **S3** | Big order | Select all 200, right-click far away. Record the **spike** frame and a **steady marching** frame separately. | H1 (spike), then H2/H3 while a dense blob moves. |
+| **S4** | Clumped, no combat | After S3, let all 200 arrive and go idle in a clump, *far from the enemy*. Wait 5 s. | **H2/H3 without combat logic.** Compare Collision Pairs and Physics 2D against S0 (same units, spread out). A big jump here points at the area/ray setup, not combat code. |
+| **S5** | Full combat | Attack-move 200 into 200. Record at **clash start**, **~50% dead**, and **~80% dead**. | Everything. Watch `path_queries/s` (H4) and `ticks/frame` (H5). |
+
+### Optional quick A/B toggles (if you have time)
+
+These are Inspector-only and easy to revert (don't save the scene, or revert with git after). Each one directly tests a hypothesis. Rerun **S4** and **S5 clash start** after each, and note the change in Collision Pairs, Physics 2D, and FPS. Do them **one at a time** so the results don't blur together.
+
+- **A/B-1 (H2):** In `Lizardkin.tscn`, select `VisionRange` → Collision → Layer: uncheck all; `Monitorable`: off. Units should still see and fight each other. If they *don't*, note that; it would also be a finding.
+- **A/B-2 (H2, small):** `MouseDetection` → Collision → Mask: uncheck all; `Monitoring`: off. Box selection should still work.
+- **A/B-3 (H3):** Select all 5 rays under `Rays` and turn `Enabled` off. Units will lose their avoidance steering, so they'll bunch up and behave worse. This is purely a cost measurement.
+
+Don't try the navmesh bake during this session. It's a bigger change, and S1 already tells us what we need to know about H1.
+
+---
+
+## Part 3 — Results template (fill this in and bring it back)
+
+```
+Machine / build: (editor run? debug build?)
+
+S0 idle:      FPS ___  Physics2D ___ms  CollisionPairs ___  NavPolygons ___  NavEdges ___
+              physics_ticks/s ___  ticks/frame ___
+S1 F9:        short ___us (__ pts)   long ___us (__ pts)
+   F10:       200 queries ___ms (run 1)  ___ms (run 2)
+S2 9 units:   spike frame ___ms; top 3 functions: ___ / ___ / ___
+S3 200 units: spike frame ___ms; top 3: ___ / ___ / ___
+              marching: FPS ___  Physics2D ___ms  CollisionPairs ___  path_queries/s ___
+S4 clumped:   FPS ___  Physics2D ___ms  CollisionPairs ___  ticks/frame ___
+S5 clash:     FPS ___  Physics2D ___ms  CollisionPairs ___  path_queries/s ___  ticks/frame ___
+   ~50% dead: FPS ___  Physics2D ___ms  CollisionPairs ___  path_queries/s ___
+   ~80% dead: FPS ___  Physics2D ___ms  CollisionPairs ___  path_queries/s ___
+
+A/B-1 vision areas off:  S4 pairs ___ / Physics2D ___ms / FPS ___;  S5 pairs ___ / Physics2D ___ms / FPS ___
+A/B-2 mouse areas off:   S4 pairs ___ / Physics2D ___ms
+A/B-3 rays off:          S4 Physics2D ___ms / FPS ___;  S5 Physics2D ___ms / FPS ___
+
+Anything surprising:
+```
+
+### How to read the results
+
+| If you see… | It means… |
+|---|---|
+| Nav Polygons in the tens of thousands; F9 long query ≥ ~1 ms; F10 in the hundreds of ms | **H1 confirmed.** Bake the navmesh first. It's the fix for command lag. |
+| Nav Polygons in the hundreds, queries in microseconds | H1 is wrong. The command spike is somewhere else, so look at what the S2/S3 spike frame actually shows. |
+| Collision Pairs in S4 ≫ S0, and A/B-1 collapses it | **H2 confirmed.** This is the cheapest big win. |
+| A/B-3 drops Physics 2D a lot | **H3 confirmed.** |
+| `path_queries/s` is high (tens to hundreds) during S5 with no clicking | **H4 confirmed.** |
+| `ticks/frame` > 1 or `physics_ticks/s` < 60 in S3/S5 | **H5 is happening**, which explains "choppy." |
+| Physics 2D stays high even with A/B-1 and A/B-3 applied | The remaining cost is body↔body collisions plus vision area↔body pairs, which are inherent to the Area2D vision design. That's the signal to consider replacing per-unit `Area2D` vision with a spatial-grid lookup on a timer, which is a bigger refactor. |
+
+---
+
+## Part 4 — Proposed fixes (to finalize after profiling)
+
+These are the fixes as currently understood. They'll be firmed up (or dropped) based on Part 3.
+
+### Fix 1 (H2) — Vision/mouse area collision settings
+
+In `Lizardkin.tscn`, `LizardkinScout.tscn`, `Deathknight.tscn`, and `Unit.tscn`:
+- **VisionRange:** Collision → Layer: none. `Monitorable`: off. Mask stays 1.
+- **MouseDetection:** Collision → Mask: none. `Monitoring`: off. Layer stays 8 (the box-select query in `Player._query_units_in_rectangle()` uses `collision_mask = 8` and only needs the layer).
+
+`_on_VisionRange_body_entered` / `_exited` still fire, because those only need the area's *mask* and `monitoring`.
+
+### Fix 2 (H3) — Rays only cast when used
+
+Set `enabled = false` on all 5 `RayCast2D`s in each unit scene, then in `Unit.gd`:
+
+```gdscript
+func _obstacle_ahead() -> bool:
+	ray_front.force_raycast_update()
+	return ray_front.is_colliding()
+
+func _get_viable_ray() -> RayCast2D:
+	for ray in rays.get_children():
+		ray.force_raycast_update()
+		if !ray.is_colliding():
+			return ray
+	return null
+```
+
+`force_raycast_update()` works on disabled rays. A side benefit: the rays now use the rotation that `_move_with_avoidance()` just set this tick, instead of last tick's.
+
+### Fix 3 (H4) — Don't repath before checking for enemies
+
+In `UnitStateMachine._get_transition()`, replace the separate IDLE `Commands.ATTACK_MOVE:` and `Commands.PATROL:` branches with:
+
+```gdscript
+				Commands.ATTACK_MOVE, Commands.PATROL:
+					var enemy = parent.closest_enemy()
+					if enemy != null and parent.stats.can_attack:
+						parent.attack_target = weakref(enemy)
+						_set_state(State.ENGAGING)
+					else:
+						parent.recalculate_path()
+						_set_state(State.MOVING)
+```
+
+### Fix 4 (H1) — Bake the navmesh
+
+1. **Boulders become obstacles:** in the boulder `TileSet` (`TerrainLayer`), add a Physics Layer on a layer **no unit collides with** (e.g. layer 6) and paint a full 32×32 collision polygon on the boulder tile. It exists only so the baker can cut boulders out.
+2. Add a **`NavigationRegion2D`** to the stress map. Set `navigation_layers` = 256 to match the agents. Give it a new `NavigationPolygon` with these settings:
+   - `source_geometry_mode` = *Groups With Children*, and add `StressTestMapTileMap` to the group named in `source_geometry_group_name` (default `navigation_polygon_source_geometry_group`)
+   - `parsed_geometry_type` = *Both*
+   - `parsed_collision_mask` = layer 6 only
+   - `agent_radius` ≈ 8 (units' bodies are 7.5 radius; this keeps paths off boulder corners)
+3. Click **Bake NavigationPolygon**. Save the `NavigationPolygon` as its own `.tres`.
+4. On the grass `TileMapLayer`, set **Navigation → Enabled: off**, or the ~60k per-tile polygons stay registered alongside the baked mesh.
+5. Verify: Debug → **Visible Navigation** looks right (boulders cut out); Navigation 2D Polygons drops to hundreds; F9/F10 drop to microseconds / low ms.
+
+Caveat: the exact way 4.6 parses TileMapLayer data during a bake isn't verified here, so step 5's visual check matters. If boulders don't get cut out, the obstruction setup in step 1 is the thing to adjust.
+
+Longer-term: the smaller maps use the same per-tile approach and are fine at their size. If campaign maps get large, baking should become the standard map workflow.
+
+### On the "group command" and "compiled language" ideas
+
+- **Group commands:** one shared path for the squad, with per-unit formation offsets, is a real RTS technique. But once the navmesh is baked, 200 queries should be cheap enough that it isn't needed for *performance*. It may still be worth doing later for formation *behavior*. If some command lag remains after the bake, the simpler first step is to spread path requests over several ticks (e.g. 25 units per tick).
+- **Compiled language:** pathfinding (`NavigationServer2D`) and physics are already C++. GDScript totals ~70 ms in the hot frame, and part of that is native `move_and_slide()` cost attributed to scripts. GDExtension/C# isn't the right lever until Fixes 1–4 are in and re-profiled.
