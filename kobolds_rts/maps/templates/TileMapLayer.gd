@@ -16,7 +16,7 @@ extends TileMapLayer
 # 0.0 matches the old per-tile behaviour. Raising it (e.g. 8.0, the Lizardkin
 # body radius) keeps paths off boulder corners, but check ExpeditionBridge's
 # bridge still has navmesh across it if you do.
-const NAV_AGENT_RADIUS := 0.0
+const NAV_AGENT_RADIUS := 8.0
 
 func _ready() -> void:
 	navigation_enabled = false
