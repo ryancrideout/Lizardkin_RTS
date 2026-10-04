@@ -1078,3 +1078,36 @@ func _get_transition():
 - **Sanity check:** temporarily `print(attackers_count)` on a unit in a 1v3 fight. It should read 3 while all three engage it, and drop back as they die or get new orders. It should never go negative.
 - **Profile:** `_move_with_avoidance` in the S5 peak frame should drop, because blocked units stop grinding.
 - **Known limitation:** this steers locally. It handles going around the ends of a line, but not long detours around terrain. If that's ever needed, the next tool is `NavigationAgent2D` RVO avoidance or routing blocked units over the navmesh.
+
+---
+
+## Side note — Multiplayer double-damage fix (unrelated to optimization; parked here so it isn't forgotten)
+
+**Bug (likely, pre-existing):**
+- `Unit.deal_damage()` runs on every peer, because every peer plays the attack animation and its method track.
+- It has no authority check, and `HealthComponent.receive_damage` is an `any_peer`, `call_local` RPC.
+- So each player's copy of an attacking unit sends its own damage, which likely means **double damage in a 2-player game**. Divergent targeting between peers can also send that damage to *different* enemies.
+
+**Check:** 1v1 Lizardkin in multiplayer. At 65 HP and 12 damage, a kill should take **6 hits**; about 3 hits means the bug is real. Run it before and after the fix.
+
+**Fix (decided 2026-10-04: make it regardless):** in `Unit.gd`:
+
+```gdscript
+func deal_damage() -> void:
+	# NOTE: Damage is dealt via Method Track in the AnimationPlayer.
+	# Every peer plays the attack animation, but only the host applies damage,
+	# the same way only the host declares deaths.
+	if not is_multiplayer_authority():
+		return
+	if attack_target:
+		if attack_target.get_ref():
+			attack_target.get_ref().set_last_attacker_team(unit_owner.team if unit_owner else null)
+			attack_target.get_ref().health_component.receive_damage.rpc(damage)
+```
+
+- **Single-player is unaffected:** with no network peer, every node counts as its own authority.
+- **Multiplayer:** the host alone deals damage, and the RPC applies it on every peer exactly once. `last_attacker_team` is now set on the same machine that hands out kill bounties.
+
+**Optional hardening:** in `HealthComponent.gd`, change `receive_damage`'s annotation to `@rpc("authority", "call_local", "reliable")`, so only the host can send damage. This is `general_feedback.md` item 11; nothing else calls `receive_damage`.
+
+**Side effect:** if a client's local sim shows a unit swinging at a different enemy than the host's sim, that swing does no damage on the client's screen. Health stays consistent everywhere.
