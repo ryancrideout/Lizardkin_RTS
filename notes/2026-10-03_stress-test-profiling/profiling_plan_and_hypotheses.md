@@ -794,3 +794,287 @@ A paused unit keeps its walk animation and its target. Thanks to (a), it switche
 **Verify:**
 - In the S5 peak frame, `_move_with_avoidance` drops well below the 75 ms it measured in round 2.
 - In combat, the back ranks wait their turn or fan out to the nearest enemy instead of jittering into the backs of their own front line.
+
+---
+
+## Part 9 — Status after 8.0 + 8.1 (2026-10-04)
+
+- **8.0:** ExpeditionBridge pathing works again with Corridorfunnel and an agent radius of 8.
+- **8.1:** at 30 Hz with interpolation, a 200v200 battle runs with **zero stuttering**.
+- **Still to apply:** 8.2 (vision timer) and 8.3 (melee crowding). Record a fresh S0/S3/S5 baseline *before* applying them. The game now feels smooth, so only the profiler numbers can show what 8.2/8.3 add.
+
+### Upcoming features that will need performance work
+- **Buildings change the navmesh.** Placing or destroying a building means re-baking. A full-map bake costs 80–113 ms, which would be a visible hitch every time. The likely answer is the chunked baking from 8.0's fallback: one region per chunk, and only the chunks under a building get re-baked.
+- **Ranged units:** target acquisition can reuse the 8.2 vision scan. Keep projectiles as lightweight script-moved nodes (or pooled), not physics bodies or per-projectile `Area2D`s.
+- **The stress map has no obstacles** (its `TerrainLayer` is empty). Paint some boulder fields so path quality and cost get tested too.
+- **Find the new ceiling:** try 300v300 or 400v400 to see where it breaks now.
+- **Multiplayer (Phase 8):** each unit has a `MultiplayerSynchronizer` replicating position, so with hundreds of units bandwidth becomes the next bottleneck.
+- **Smaller items still open:** Fog of War incremental work; `AnimationController` calling `get_next_path_position()` a second time; throttling `closest_enemy()`; debug cleanup before the demo build.
+
+### 8.3 on hold (2026-10-04)
+The dev described the real melee behaviour. Two armies crash into two static lines. Units one layer back push in vain at a target they can't reach and never detour around their own front line: StarCraft 1-like, where the goal is StarCraft II-like flowing around the line. As written, 8.3 doesn't fix that:
+- **(a)** retargets to the *closest* enemy, which for a back-rank unit is still across the line.
+- **(b)** makes blocked units wait instead of going around.
+
+Both would cut CPU but keep the SC1 look. Replace 8.3 with a small crowd-behaviour feature (to be specced):
+1. **Slot-aware targeting:** each unit counts how many attackers have it as their target. Target choice is distance plus a penalty when that target is "full", so back ranks spread along the line and wrap the flanks.
+2. **Flank when blocked:** reuse 8.3(b)'s blocked detection, but sidestep toward the side with fewer allies (using the 8.2 vision lists) instead of pausing.
+3. **Later, if needed:** `NavigationAgent2D` RVO avoidance.
+Apply 8.2 as-is in the meantime.
+
+---
+
+## Part 10 — Melee crowd behaviour (replaces 8.3) — 2026-10-04
+
+**Goal:** the back ranks of a melee army flow around their own front line (StarCraft II-style) instead of piling up behind it. **Apply 8.2 first.** This relies on its vision lists and on `closest_enemy()` skipping dying units.
+
+**How it works:**
+1. **Attacker counting.** Every unit tracks `attackers_count`: how many units currently have it as their `attack_target`. A property setter on `attack_target` keeps the count correct at every assignment site automatically.
+2. **Slot-aware targeting.** `best_enemy()` scores each visible enemy as distance plus a penalty once it already has `MELEE_SLOTS` attackers. Units choose targets with this, and units in ENGAGING re-evaluate every tick. A margin prevents them flip-flopping between targets.
+3. **Sidestep when blocked.** If an ENGAGING unit makes less than 25% of its intended progress for 0.2 s, it moves mostly sideways for 0.5 s, toward the side with fewer nearby allies. If it's blocked again mid-sidestep, it tries the other side.
+
+### `Unit.gd`
+
+**1.** Replace `var attack_target = null` with:
+
+```gdscript
+# Every assignment goes through this setter so the target's attackers_count
+# stays correct, no matter which code path sets or clears it.
+var attack_target = null:
+	set(value):
+		if attack_target != null:
+			var old_target = attack_target.get_ref()
+			if old_target != null:
+				old_target.attackers_count -= 1
+		attack_target = value
+		if attack_target != null:
+			var new_target = attack_target.get_ref()
+			if new_target != null:
+				new_target.attackers_count += 1
+```
+
+**2.** Add these with the other combat variables:
+
+```gdscript
+# --- Melee crowd behaviour ---
+# How many melee attackers fit around one target before it counts as "full".
+# NOTE: Ranged units (future) should probably skip the slot penalty.
+const MELEE_SLOTS := 4
+# A full target scores this many pixels "farther away" per extra attacker, so
+# back ranks pick open enemies along the line and on the flanks instead.
+const FULL_TARGET_PENALTY := 48.0
+# Only switch targets when the new one scores at least this much better.
+const RETARGET_MARGIN := 16.0
+# Moving less than this fraction of the intended step...
+const BLOCKED_PROGRESS_RATIO := 0.25
+# ...for this many seconds counts as blocked.
+const BLOCKED_TIME_LIMIT := 0.2
+# How long a blocked unit sidesteps before heading straight for its target again.
+const SIDESTEP_TIME := 0.5
+# How far to look for allies when picking which way to sidestep.
+const SIDESTEP_SCAN_RADIUS := 96.0
+# How much of a sidestep still presses toward the target (0 = purely sideways).
+const SIDESTEP_FORWARD_BIAS := 0.25
+
+# How many units currently have this unit as their attack_target.
+var attackers_count := 0
+var _blocked_time := 0.0
+var _sidestep_time_left := 0.0
+var _sidestep_side := 1.0
+```
+
+**3.** Release the target when the unit leaves the tree, so its target's count doesn't stay inflated:
+
+```gdscript
+func _exit_tree() -> void:
+	attack_target = null
+```
+
+**4.** Add the targeting functions (next to `closest_enemy()`):
+
+```gdscript
+# Like closest_enemy(), but avoids enemies that already have a full ring of
+# melee attackers, so units spread along the front instead of queueing.
+func best_enemy():
+	var best = null
+	var best_score := INF
+	for target in possible_targets:
+		if not is_instance_valid(target) or target.is_dying():
+			continue
+		var score := _target_score(target)
+		if score < best_score:
+			best_score = score
+			best = target
+	return best
+
+func _target_score(target) -> float:
+	var score := position.distance_to(target.position)
+	var attackers: int = target.attackers_count
+	# Don't count ourselves as crowding our own target.
+	if attack_target != null and attack_target.get_ref() == target:
+		attackers -= 1
+	if attackers >= MELEE_SLOTS:
+		score += FULL_TARGET_PENALTY * (attackers - MELEE_SLOTS + 1)
+	return score
+
+# Called every tick while ENGAGING: switch to a better (less crowded / closer)
+# enemy if there is one, with a margin so units don't flip-flop.
+func reconsider_attack_target() -> void:
+	var current = attack_target.get_ref() if attack_target != null else null
+	var best = best_enemy()
+	if best == null or best == current:
+		return
+	if current == null or _target_score(best) < _target_score(current) - RETARGET_MARGIN:
+		attack_target = weakref(best)
+```
+
+**5.** Replace `move_to_target()`, and add the two helpers below it:
+
+```gdscript
+# Not to be confused with "move_along_path", "move_to_target" is for moving
+# toward targets to attack.
+func move_to_target(target_position: Vector2):
+	var delta := get_physics_process_delta_time()
+	var to_target := position.direction_to(target_position)
+	if _sidestep_time_left > 0.0:
+		_sidestep_time_left -= delta
+		var sideways := to_target.orthogonal() * _sidestep_side
+		velocity = (sideways + to_target * SIDESTEP_FORWARD_BIAS).normalized() * movement_speed
+	else:
+		velocity = to_target * movement_speed
+	var start_position := position
+	_move_with_avoidance()
+	_update_blocked(start_position, delta, to_target)
+
+func _update_blocked(start_position: Vector2, delta: float, to_target: Vector2) -> void:
+	var intended_step := movement_speed * delta
+	if position.distance_to(start_position) >= intended_step * BLOCKED_PROGRESS_RATIO:
+		_blocked_time = 0.0
+		return
+	_blocked_time += delta
+	if _blocked_time < BLOCKED_TIME_LIMIT:
+		return
+	_blocked_time = 0.0
+	if _sidestep_time_left > 0.0:
+		# Blocked while already sidestepping: that way is closed too, try the other.
+		_sidestep_side = -_sidestep_side
+	else:
+		_sidestep_side = _less_crowded_side(to_target)
+	_sidestep_time_left = SIDESTEP_TIME
+
+# Returns the sidestep direction (+1 or -1 along to_target.orthogonal())
+# with fewer nearby allies, i.e. the way around the end of our own line.
+func _less_crowded_side(to_target: Vector2) -> float:
+	var sideways := to_target.orthogonal()
+	var radius_squared := SIDESTEP_SCAN_RADIUS * SIDESTEP_SCAN_RADIUS
+	var balance := 0
+	for unit in units_in_vision_range:
+		if not is_instance_valid(unit) or unit.unit_owner != unit_owner:
+			continue
+		var offset: Vector2 = unit.position - position
+		if offset.length_squared() > radius_squared:
+			continue
+		balance += 1 if sideways.dot(offset) > 0.0 else -1
+	if balance == 0:
+		return 1.0 if randf() < 0.5 else -1.0
+	return -1.0 if balance > 0 else 1.0
+```
+
+### `UnitStateMachine.gd`
+
+**6.** A new order drops the current target. Otherwise a unit walking away still counts as one of its old target's attackers. Add the first line of `_execute_command()`:
+
+```gdscript
+func _execute_command(issued_command: Dictionary):
+	parent.attack_target = null
+	active_command = issued_command
+	match issued_command.type:
+		# ... unchanged ...
+```
+
+**7.** A dying unit releases its target. In `set_dying_state()`, add after `_set_state(State.DYING)`:
+
+```gdscript
+	parent.attack_target = null
+```
+
+**8.** Replace `_get_transition()`. Target picks use `best_enemy()`; ENGAGING still attacks whatever is in range, otherwise it reconsiders its target. HOLD still uses the closest enemy in range. The old commented-out blocks are dropped here; keep them if you want the history.
+
+```gdscript
+func _get_transition():
+	match state:
+		State.IDLE:
+			match active_command_type:
+				Commands.HOLD:
+					var enemy_in_range = parent.closest_enemy_within_range()
+					if enemy_in_range != null and parent.stats.can_attack:
+						parent.attack_target = weakref(enemy_in_range)
+						_set_state(State.ATTACKING)
+				Commands.ATTACK_MOVE, Commands.PATROL:
+					var enemy = parent.best_enemy()
+					if enemy != null and parent.stats.can_attack:
+						parent.attack_target = weakref(enemy)
+						_set_state(State.ENGAGING)
+					else:
+						parent.recalculate_path()
+						_set_state(State.MOVING)
+				Commands.NONE:
+					var enemy = parent.best_enemy()
+					if enemy != null and parent.stats.can_attack:
+						parent.attack_target = weakref(enemy)
+						_set_state(State.ENGAGING)
+
+		State.MOVING:
+			var enemy = parent.best_enemy() if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) else null
+			if enemy != null and parent.stats.can_attack:
+				parent.attack_target = weakref(enemy)
+				_set_state(State.ENGAGING)
+			elif parent.position.distance_to(parent.movement_target) < parent.target_max:
+				if active_command_type == Commands.PATROL:
+					var temp_movement_target = parent.movement_target
+					parent.set_movement_target(parent.previous_movement_target)
+					parent.set_previous_movement_target(temp_movement_target)
+					# Technically we're issuing a new movement command,
+					# So set the state to be moving so the sprite updates.
+					_set_state(State.MOVING)
+				else:
+					parent.movement_target = parent.position
+					_set_state(State.IDLE)
+					active_command_type = Commands.NONE
+					# Send a signal that the command has completed.
+					command_completed.emit()
+
+		State.ENGAGING:
+			if not parent.has_valid_attack_target():
+				_set_state(State.IDLE)
+			elif parent.attack_target.get_ref().is_dying():
+				_set_state(State.IDLE)
+				parent.attack_target = null
+			else:
+				var enemy_in_range = parent.closest_enemy_within_range()
+				if enemy_in_range != null:
+					parent.attack_target = weakref(enemy_in_range)
+					_set_state(State.ATTACKING)
+				else:
+					# NOTE: Once explicit right-click attack orders exist, skip this
+					# for them so a player-chosen target sticks.
+					parent.reconsider_attack_target()
+
+		State.ATTACKING:
+			if parent.has_valid_attack_target():
+				if parent.attack_target.get_ref().is_dying():
+					_set_state(State.IDLE)
+					parent.attack_target = null
+
+		State.DYING:
+			pass
+```
+
+### Tuning and verification
+- **Watch a 200v200 melee clash from above.** The back ranks should spread along the line and curl around its ends instead of stacking up behind it.
+- **If units flank too eagerly** (they leave enemies right in front of them to run around): raise `MELEE_SLOTS` to 5–6 or lower `FULL_TARGET_PENALTY`.
+- **If they still stack up:** lower `MELEE_SLOTS` to 3, raise `SIDESTEP_TIME` to 0.8, or lower `SIDESTEP_FORWARD_BIAS` to 0.1.
+- **If units twitch between targets:** raise `RETARGET_MARGIN` to 32.
+- **Sanity check:** temporarily `print(attackers_count)` on a unit in a 1v3 fight. It should read 3 while all three engage it, and drop back as they die or get new orders. It should never go negative.
+- **Profile:** `_move_with_avoidance` in the S5 peak frame should drop, because blocked units stop grinding.
+- **Known limitation:** this steers locally. It handles going around the ends of a line, but not long detours around terrain. If that's ever needed, the next tool is `NavigationAgent2D` RVO avoidance or routing blocked units over the navmesh.
