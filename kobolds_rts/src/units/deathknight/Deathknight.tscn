@@ -414,7 +414,6 @@ shape = SubResource("CircleShape2D_rr76l")
 target_desired_distance = 5.0
 path_max_distance = 200.0
 navigation_layers = 256
-path_postprocessing = 1
 
 [node name="Rays" type="Node2D" parent="." unique_id=1619018384]
 position = Vector2(2.5, 8)
