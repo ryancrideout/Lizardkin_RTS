@@ -549,3 +549,248 @@ Re-run S0–S5 and fill in a fresh copy of the Part 3 template. What would come 
 - **`AnimationController._physics_process` still notable:** cache the next path position from `move_along_path()` instead of asking the agent twice per tick.
 - **Fog of War's ~11 ms per 0.2 s tick** becomes the next visible hitch once the big costs are gone.
 - **Lowering `physics/common/max_physics_steps_per_frame`** (default 8) trades choppiness for slow motion under load. It's a mitigation, not a fix. Only consider it for the demo if a worst case remains.
+
+---
+
+## Part 7 — Round 2 results (2026-10-04) and next steps
+
+### Results after Fixes A–D
+- **Fix A:** StressTestMap bakes to **1 polygon** (80 ms). That's correct: the stress map's `TerrainLayer` has no painted tiles, so the whole map is one open rectangle. Its 508 edges are just collinear vertices left over from the row merging (252 rows × 2 sides + 4 corners). They're harmless. ExpeditionBridge bakes to 1,426 polygons (113 ms).
+- **Fix B:** idle collision pairs went from 56,474 to **26,250**.
+- **S5:** the slow stretch went from ~30 s at 2–7 fps to ~8 s at 4–8 fps, plus a short ~13 fps dip. The 200-unit order no longer freezes. Path queries have no measurable cost anymore.
+- **Peak frame:** Physics 2D 80 ms; `Unit._move_with_avoidance` **75 ms over 164 calls (~0.46 ms each)**; collision pairs peak at 42k; islands peak at 27k.
+
+### What's left
+1. **Moving through a dense crowd.** `_move_with_avoidance` is `move_and_slide()` (up to 4 slide iterations against many touching neighbours) plus 1–5 forced raycasts.
+2. **Vision area ↔ unit body pairs** (the ~26k idle pairs that remain). Every moving unit, and every moving vision circle, has to re-pair against everything within 100 px. That's inherent to `Area2D` vision.
+
+### Candidate next round (to be specced)
+| # | Change | Size | Notes |
+|---|---|---|---|
+| 1 | Physics at 30 Hz + 2D physics interpolation | Project settings only | Roughly halves all physics cost; visuals stay smooth. Easiest A/B. Watch camera jitter and teleports. |
+| 2 | Replace monitoring `VisionRange` with timed, staggered `intersect_shape` queries (e.g. every 0.2 s) | Medium refactor of `Unit.gd` vision + FogOfWar's `units_in_vision_range` | Removes the ~26–42k area pairs. Scales to ranged-unit target acquisition. A custom spatial grid is the step after, if needed. |
+| 3 | Melee crowding: units blocked by allies stop pushing / retarget; lower `max_slides` | Small–medium | Cuts `move_and_slide` work in the blob; also a gameplay improvement. |
+| 4 | Throttle `closest_enemy()` scans; Fog of War incremental work | Small | Lower priority. |
+
+### ExpeditionBridge regression (open)
+After Fix A, clicking directly on a bridge doesn't make units cross; they still cross in roundabout ways.
+
+What was checked against the tile data:
+- The bridge tiles (grey minimap colour) all have navigation polygons: deck `4:8` (full square), railings `6:3`/`7:3`, edges `4:7`/`4:9`, and the end pieces.
+- No tile uses flips/alternatives.
+- `TerrainLayer` is empty on this map.
+
+So the *input* to the bake should match the old per-tile geometry, which points at the bake step (or something non-geometric). Diagnostics are pending:
+1. **Debug → Visible Navigation:** is the bridge deck covered?
+2. **Output panel:** any errors or warnings at load?
+3. **Confirm the old behaviour:** temporarily skip `_bake_navigation()` and leave `navigation_enabled` on, and check the bridge works the old way.
+
+---
+
+## Part 8 — Round 3 changes (2026-10-04)
+
+Apply **one at a time** in this order and re-profile between them.
+
+### 8.0 — ExpeditionBridge regression: diagnosis + fix
+
+**Diagnosis.** The dev confirmed the baked navmesh covers the bridge, but the whole map is made of long, thin triangles, and pathing over them is erratic. With the bake disabled (per-tile squares), pathing is fine.
+
+The culprit is the agents' **`path_postprocessing = 1` (Edge Centered)** in `Lizardkin.tscn`, `LizardkinScout.tscn`, and `Deathknight.tscn`. Edge Centered puts a waypoint at the **midpoint of every polygon edge** the path crosses:
+- On 32 px tile squares, those midpoints sit near the straight line, so paths look fine.
+- On a long sliver triangle, an edge midpoint can be hundreds of pixels off to the side, so the unit zig-zags.
+- Clicking the bridge deck can send the unit to a far-off midpoint first.
+
+The default, **Corridorfunnel**, pulls the path tight through the same polygons, so polygon shape stops mattering.
+
+**Fix:**
+1. In each of `Lizardkin.tscn`, `LizardkinScout.tscn`, `Deathknight.tscn`: `NavigationAgent2D` → Pathfinding → **Path Postprocessing = Corridorfunnel**. (`Unit.tscn` already uses the default.)
+2. In `maps/templates/TileMapLayer.gd`: `const NAV_AGENT_RADIUS := 8.0`.
+   - Corridor funnel hugs corners tightly. That's probably why Edge Centered was picked originally: on tile squares it kept units off corners.
+   - Baking with an agent radius about the size of the unit body (7.5) builds that clearance into the navmesh instead.
+   - One-tile-wide passages (32 px) stay passable: 16 px remain after shrinking 8 px from each side.
+
+**Verify:** on ExpeditionBridge, click directly on bridge decks, across bridges, and along shorelines. Visible Navigation should show the navmesh pulled back ~8 px from water.
+
+**Fallback if paths still look off:** bake in chunks (e.g. 8×8 tiles per `NavigationRegion2D`). That caps how long any polygon can be. Regions join through Godot's edge connections. Only build this if needed.
+
+### 8.1 — 30 Hz physics + physics interpolation (settings only)
+
+Project → Project Settings → turn on **Advanced Settings** (toggle, top right):
+- **Physics → Common → Physics Ticks per Second:** `60` → `30`
+- **Physics → Common → Physics Interpolation:** On
+- Leave **Max Physics Steps per Frame** at 8.
+
+Things to watch:
+- **Camera jitter.** `Camera.gd` moves the camera in input/process code, not physics. If panning stutters, select the `Camera2D` → Inspector → Node → **Physics Interpolation → Mode: Off**. Do the same for `SelectDraw` or any other node moved outside physics that looks laggy.
+- **Teleports.** If a unit visibly slides in from somewhere when spawned or loaded, call `reset_physics_interpolation()` right after setting its position.
+- **Gameplay sanity.** Per-tick steps grow: 3.3 px for 100 px/s units, 5.3 px for the 160 px/s Scout. `target_max` (6) and `target_desired_distance` (5) still exceed that, so arrival checks hold. Check that the Scout still stops cleanly.
+- The `[perf]` print should now show `physics_ticks/s` ≈ 30.
+
+### 8.2 — Vision on a timer instead of always-on `Area2D`s
+
+Each unit runs a circle `intersect_shape` query every 0.2 s, staggered randomly so they don't all scan on the same tick. The query rebuilds `possible_targets` and `units_in_vision_range`, which `closest_enemy()` and FogOfWar already read, so nothing downstream changes. This removes all vision area pairs from the physics engine.
+
+**Scene changes:** delete the **`VisionRange`** node (and its child) from `Unit.tscn`, `Lizardkin.tscn`, `LizardkinScout.tscn`, `Deathknight.tscn`. Deleting it in the editor also removes its two signal connections.
+
+**`Unit.gd` changes:**
+
+1. Remove `@onready var vision_range_collision = $VisionRange/VisionCollision`.
+2. Add these next to the other combat variables:
+
+```gdscript
+# Vision is polled on a timer rather than monitored by an Area2D: in dense
+# armies, always-on vision areas created tens of thousands of physics pairs.
+const VISION_SCAN_INTERVAL := 0.2
+# Large enough for a Scout (425 vision) looking into a 400-unit blob.
+const VISION_MAX_RESULTS := 256
+var _vision_query: PhysicsShapeQueryParameters2D
+var _vision_scan_cooldown := 0.0
+```
+
+3. Replace `_initialize_stats()`:
+
+```gdscript
+func _initialize_stats():
+	movement_speed = stats.movement_speed
+	attack_range = stats.attack_range
+	damage = stats.damage
+	score_bounty = stats.score_bounty
+	health_component.initialize_healthbar(stats.max_health)
+	_initialize_vision_query()
+
+func _initialize_vision_query() -> void:
+	var vision_shape := CircleShape2D.new()
+	vision_shape.radius = stats.vision_range
+	_vision_query = PhysicsShapeQueryParameters2D.new()
+	_vision_query.shape = vision_shape
+	_vision_query.collide_with_bodies = true
+	_vision_query.collide_with_areas = false
+	# Unit bodies live on layer 1.
+	_vision_query.collision_mask = 1
+	_vision_query.exclude = [get_rid()]
+	# Stagger units so they don't all scan on the same physics tick.
+	_vision_scan_cooldown = randf() * VISION_SCAN_INTERVAL
+```
+
+4. Add a physics tick to `Unit` (it doesn't have one yet):
+
+```gdscript
+func _physics_process(delta: float) -> void:
+	_vision_scan_cooldown -= delta
+	if _vision_scan_cooldown <= 0.0:
+		_vision_scan_cooldown += VISION_SCAN_INTERVAL
+		_scan_vision()
+
+func _scan_vision() -> void:
+	_vision_query.transform = Transform2D(0.0, global_position)
+	var results := get_world_2d().direct_space_state.intersect_shape(_vision_query, VISION_MAX_RESULTS)
+	possible_targets.clear()
+	units_in_vision_range.clear()
+	for result in results:
+		var body = result.collider
+		if body == null or not body.is_in_group("Unit"):
+			continue
+		# NOTE: This is checking for the Player node's identity, not
+		# team identity. This will have to change for Co-Op mode.
+		if body.unit_owner != unit_owner:
+			possible_targets.append(body)
+		units_in_vision_range.append(body)
+```
+
+5. Delete `_on_VisionRange_body_entered()` and `_on_VisionRange_body_exited()`.
+
+6. Replace `closest_enemy()`. Dying units must now be skipped explicitly: before, disabling their collision shape fired `body_exited` immediately; now they can linger in `possible_targets` until the next scan (≤ 0.2 s).
+
+```gdscript
+func closest_enemy():
+	var closest = null
+	var closest_distance := INF
+	for target in possible_targets:
+		if not is_instance_valid(target) or target.is_dying():
+			continue
+		var distance := position.distance_squared_to(target.position)
+		if distance < closest_distance:
+			closest_distance = distance
+			closest = target
+	return closest
+```
+
+**Behaviour change:** units notice enemies up to 0.2 s later than before. Units no longer count themselves in `units_in_vision_range` (they used to). FogOfWar only uses it to reveal enemies, so that's harmless. Lower `VISION_SCAN_INTERVAL` to 0.1 if reactions feel sluggish.
+
+**Verify:**
+- S0 collision pairs should fall to roughly the number of touching units (low thousands at most).
+- Units still auto-acquire, attack-move still stops to fight, and Fog of War still reveals and hides enemies correctly.
+- Scouts still reveal at long range.
+
+### 8.3 — Melee crowding
+
+Two changes. Both reduce `move_and_slide()` grinding in the blob, and both make the fighting look better.
+
+**(a) Retarget to the closest enemy while engaging.** At the moment a unit locks onto whatever enemy was closest when it started engaging, then pushes through the crowd to reach it. In `UnitStateMachine._get_transition()`, replace the whole `State.ENGAGING:` branch:
+
+```gdscript
+		State.ENGAGING:
+			if not parent.has_valid_attack_target():
+				_set_state(State.IDLE)
+			elif parent.attack_target.get_ref().is_dying():
+				_set_state(State.IDLE)
+				parent.attack_target = null
+			else:
+				var closest = parent.closest_enemy()
+				if closest != null and closest.position.distance_to(parent.position) < parent.attack_range:
+					parent.attack_target = weakref(closest)
+					_set_state(State.ATTACKING)
+				elif closest != null and closest != parent.attack_target.get_ref():
+					# Chase whoever is closest now, not whoever was closest when we
+					# engaged; in a crowd the original target is often behind a wall
+					# of other units.
+					# NOTE: Once explicit right-click attack orders exist, skip this
+					# retarget for them.
+					parent.attack_target = weakref(closest)
+```
+
+(This also folds `closest_enemy_within_range()` into one `closest_enemy()` scan per tick.)
+
+**(b) Blocked units pause instead of grinding.** In `Unit.gd`, add these variables next to the others:
+
+```gdscript
+# Melee crowding: an engaging unit pinned behind other units stops pushing for
+# a moment instead of running move_and_slide() into the crowd every tick.
+const BLOCKED_PROGRESS_RATIO := 0.25 # Moved less than 25% of the intended step.
+const BLOCKED_TIME_LIMIT := 0.2 # Seconds of being blocked before pausing.
+const BLOCKED_WAIT_TIME := 0.3 # Seconds to pause before trying again.
+var _blocked_time := 0.0
+var _blocked_wait := 0.0
+```
+
+and replace `move_to_target()`:
+
+```gdscript
+# Not to be confused with "move_along_path", "move_to_target" is for moving
+# toward targets to attack.
+func move_to_target(target_position: Vector2):
+	var delta := get_physics_process_delta_time()
+	if _blocked_wait > 0.0:
+		_blocked_wait -= delta
+		velocity = Vector2.ZERO
+		return
+	velocity = position.direction_to(target_position) * movement_speed
+	var start_position := position
+	_move_with_avoidance()
+	var intended_step := movement_speed * delta
+	if position.distance_to(start_position) < intended_step * BLOCKED_PROGRESS_RATIO:
+		_blocked_time += delta
+		if _blocked_time >= BLOCKED_TIME_LIMIT:
+			_blocked_time = 0.0
+			_blocked_wait = BLOCKED_WAIT_TIME
+	else:
+		_blocked_time = 0.0
+```
+
+A paused unit keeps its walk animation and its target. Thanks to (a), it switches to an enemy that comes into range, because the ENGAGING transition still runs every tick.
+
+**(c) Optional Inspector A/B:** on each unit's root `CharacterBody2D`, lower **Max Slides** from 4 to 2. That's fewer collision-resolution passes per `move_and_slide()`. Units may slide along each other a little less smoothly, so keep it only if the profile shows a real gain.
+
+**Verify:**
+- In the S5 peak frame, `_move_with_avoidance` drops well below the 75 ms it measured in round 2.
+- In combat, the back ranks wait their turn or fan out to the nearest enemy instead of jittering into the backs of their own front line.
