@@ -47,9 +47,17 @@ var load_state
 @onready var navigation_agent = $NavigationAgent2D
 @onready var rays = $Rays
 @onready var ray_front = $Rays/RayFront
-@onready var vision_range_collision = $VisionRange/VisionCollision
+# @onready var vision_range_collision = $VisionRange/VisionCollision
 @onready var multiplayer_synchronizer = $MultiplayerSynchronizer
 var active_commander
+
+# Vision is polled on a timer rather than monitored by an Area2D: in dense
+# armies, always-on vision areas created tens of thousands of physics pairs.
+const VISION_SCAN_INTERVAL := 0.2
+# Large enough for a Scout (425 vision) looking into a 400-unit blob.
+const VISION_MAX_RESULTS := 256
+var _vision_query: PhysicsShapeQueryParameters2D
+var _vision_scan_cooldown := 0.0
 
 func _ready() -> void:
 	$MultiplayerSynchronizer.set_multiplayer_authority(1)
@@ -64,6 +72,12 @@ func _ready() -> void:
 	# DEBUG (profiling 2026-10-03)
 	navigation_agent.path_changed.connect(_debug_on_path_changed)
 
+func _physics_process(delta: float) -> void:
+	_vision_scan_cooldown -= delta
+	if _vision_scan_cooldown <= 0.0:
+		_vision_scan_cooldown += VISION_SCAN_INTERVAL
+		_scan_vision()
+
 # DEBUG (profiling 2026-10-03)
 func _debug_on_path_changed() -> void:
 	debug_path_changes += 1
@@ -74,8 +88,22 @@ func _initialize_stats():
 	damage = stats.damage
 	score_bounty = stats.score_bounty
 	health_component.initialize_healthbar(stats.max_health)
-	vision_range_collision.shape = vision_range_collision.shape.duplicate()
-	vision_range_collision.shape.radius = stats.vision_range
+	_initialize_vision_query()
+	#vision_range_collision.shape = vision_range_collision.shape.duplicate()
+	#vision_range_collision.shape.radius = stats.vision_range
+
+func _initialize_vision_query() -> void:
+	var vision_shape := CircleShape2D.new()
+	vision_shape.radius = stats.vision_range
+	_vision_query = PhysicsShapeQueryParameters2D.new()
+	_vision_query.shape = vision_shape
+	_vision_query.collide_with_bodies = true
+	_vision_query.collide_with_areas = false
+	# Unit bodies live on layer 1.
+	_vision_query.collision_mask = 1
+	_vision_query.exclude = [get_rid()]
+	# Stagger units so they don't all scan on the same physics tick.
+	_vision_scan_cooldown = randf() * VISION_SCAN_INTERVAL
 
 func set_load_state(unit_state):
 	load_state = unit_state
@@ -218,21 +246,36 @@ func _move_with_avoidance():
 func recalculate_path():
 	navigation_agent.target_position = movement_target
 
-func _on_VisionRange_body_entered(body: Node2D) -> void:
-	if body.is_in_group("Unit"):
+func _scan_vision() -> void:
+	_vision_query.transform = Transform2D(0.0, global_position)
+	var results := get_world_2d().direct_space_state.intersect_shape(_vision_query, VISION_MAX_RESULTS)
+	possible_targets.clear()
+	units_in_vision_range.clear()
+	for result in results:
+		var body = result.collider
+		if body == null or not body.is_in_group("Unit"):
+			continue
 		# NOTE: This is checking for the Player node's identity, not
 		# team identity. This will have to change for Co-Op mode.
 		if body.unit_owner != unit_owner:
 			possible_targets.append(body)
-			# possible_targets.sort_custom(_is_a_closer_than_b)
 		units_in_vision_range.append(body)
 
-func _on_VisionRange_body_exited(body: Node2D) -> void:
-	if possible_targets.has(body):
-		possible_targets.erase(body)
-		# possible_targets.sort_custom(_is_a_closer_than_b)
-	if units_in_vision_range.has(body):
-		units_in_vision_range.erase(body)
+#func _on_VisionRange_body_entered(body: Node2D) -> void:
+	#if body.is_in_group("Unit"):
+		## NOTE: This is checking for the Player node's identity, not
+		## team identity. This will have to change for Co-Op mode.
+		#if body.unit_owner != unit_owner:
+			#possible_targets.append(body)
+			## possible_targets.sort_custom(_is_a_closer_than_b)
+		#units_in_vision_range.append(body)
+#
+#func _on_VisionRange_body_exited(body: Node2D) -> void:
+	#if possible_targets.has(body):
+		#possible_targets.erase(body)
+		## possible_targets.sort_custom(_is_a_closer_than_b)
+	#if units_in_vision_range.has(body):
+		#units_in_vision_range.erase(body)
 
 func _is_a_closer_than_b(target_a, target_b):
 	# Target a is dead, so target b is "closer".
@@ -256,7 +299,7 @@ func closest_enemy():
 	var closest = null
 	var closest_distance := INF
 	for target in possible_targets:
-		if not is_instance_valid(target):
+		if not is_instance_valid(target) or target.is_dying():
 			continue
 		var distance := position.distance_squared_to(target.position)
 		if distance < closest_distance:
