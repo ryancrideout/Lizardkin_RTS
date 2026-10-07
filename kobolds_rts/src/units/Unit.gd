@@ -327,6 +327,10 @@ func set_last_attacker_team(enemy_player_team):
 
 func deal_damage() -> void:
 	# NOTE: Damage is dealt via Method Track in the AnimationPlayer.
+	# Every peer plays the attack animation, but only the host applies damage,
+	# the same way only the host declares deaths.
+	if not is_multiplayer_authority():
+		return
 	if attack_target:
 		if attack_target.get_ref():
 			attack_target.get_ref().set_last_attacker_team(unit_owner.team if unit_owner else null)

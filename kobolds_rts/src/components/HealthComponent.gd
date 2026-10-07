@@ -6,6 +6,6 @@ func initialize_healthbar(health_value):
 	value = health_value
 	max_value = health_value
 
-@rpc("any_peer", "call_local", "reliable")
+@rpc("authority", "call_local", "reliable")
 func receive_damage(damage_value):
 	value -= damage_value
