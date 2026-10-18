@@ -2,14 +2,6 @@ extends TileMapLayer
 
 @onready var terrain_layer = $"../TerrainLayer"
 
-#func _use_tile_data_runtime_update(coords: Vector2i) -> bool:
-	#if coords in terrain_layer.get_used_cells():
-		#return true
-	#return false
-	#
-#func _tile_data_runtime_update(_coords: Vector2i, tile_data: TileData) -> void:
-	#tile_data.set_navigation_polygon(0, null)
-
 # Per-tile navigation makes one navmesh polygon per tile (~64k on StressTestMap),
 # and every path query pays for all of them (~25 ms each). Instead, merge the
 # walkable tiles and bake a single navmesh once at load.

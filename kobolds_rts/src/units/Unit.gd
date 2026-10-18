@@ -19,7 +19,6 @@ var previous_movement_target = Vector2.ZERO
 var target_max = 6.0 # How far away we stop from the target
 var previous_distance_to_target
 const movement_threshold = 0.5 # How much movement we need to do to determine if we're making progress.
-# var movement_group = []
 var movement_group = {}
 
 # Combat Parameters
@@ -127,8 +126,6 @@ func _initialize_stats():
 	score_bounty = stats.score_bounty
 	health_component.initialize_healthbar(stats.max_health)
 	_initialize_vision_query()
-	#vision_range_collision.shape = vision_range_collision.shape.duplicate()
-	#vision_range_collision.shape.radius = stats.vision_range
 
 func _initialize_vision_query() -> void:
 	var vision_shape := CircleShape2D.new()
@@ -205,13 +202,6 @@ func deselect():
 
 # Not to be confused with "move_along_path", "move_to_target" is for moving
 # toward targets to attack.
-#func move_to_target(target_position: Vector2):
-	#velocity = Vector2.ZERO
-	## Calculate the velocity to target, if applicible.
-	#velocity = position.direction_to(target_position) * movement_speed
-	#_move_with_avoidance()
-# Not to be confused with "move_along_path", "move_to_target" is for moving
-# toward targets to attack.
 func move_to_target(target_position: Vector2):
 	var delta := get_physics_process_delta_time()
 	var to_target := position.direction_to(target_position)
@@ -274,20 +264,6 @@ func _check_for_movement_progress():
 			previous_distance_to_target = position.distance_to(movement_target)
 			movement_command_timer.start()
 
-#func _check_for_colliders_reaching_target():
-	## TODO: Change this to be compatible with shift commands.
-	#if stop_timer.is_stopped():
-		## Might be better to do a check to see what the final position is, and if far enough away, 
-		## Try to get closer.
-		#for i in get_slide_collision_count():
-			#var collider = get_slide_collision(i).get_collider()
-			#for unit in movement_group:
-				#if unit.get_ref():
-					#if unit.get_ref() == collider:
-						#if collider._has_reached_target():
-							#if position.distance_to(movement_target) < target_max * 4.0:
-								#stop_timer.start()
-
 func _check_for_colliders_reaching_target():
 	# TODO: Change this to be compatible with shift commands.
 	if not stop_timer.is_stopped():
@@ -347,22 +323,6 @@ func _scan_vision() -> void:
 			possible_targets.append(body)
 		units_in_vision_range.append(body)
 
-#func _on_VisionRange_body_entered(body: Node2D) -> void:
-	#if body.is_in_group("Unit"):
-		## NOTE: This is checking for the Player node's identity, not
-		## team identity. This will have to change for Co-Op mode.
-		#if body.unit_owner != unit_owner:
-			#possible_targets.append(body)
-			## possible_targets.sort_custom(_is_a_closer_than_b)
-		#units_in_vision_range.append(body)
-#
-#func _on_VisionRange_body_exited(body: Node2D) -> void:
-	#if possible_targets.has(body):
-		#possible_targets.erase(body)
-		## possible_targets.sort_custom(_is_a_closer_than_b)
-	#if units_in_vision_range.has(body):
-		#units_in_vision_range.erase(body)
-
 func _is_a_closer_than_b(target_a, target_b):
 	# Target a is dead, so target b is "closer".
 	if not is_instance_valid(target_a):
@@ -377,11 +337,6 @@ func _is_a_closer_than_b(target_a, target_b):
 		return false
 
 func closest_enemy():
-	#if possible_targets.size() > 0:
-		## possible_targets.sort_custom(_is_a_closer_than_b)
-		#return possible_targets[0]
-	#else:
-		#return null
 	var closest = null
 	var closest_distance := INF
 	for target in possible_targets:
@@ -394,13 +349,6 @@ func closest_enemy():
 	return closest
 
 func closest_enemy_within_range():
-	#if closest_enemy():
-		#if closest_enemy().position.distance_to(position) < attack_range:
-			#return closest_enemy()
-		#else:
-			#return null
-	#else:
-		#return null
 	var enemy = closest_enemy()
 	if enemy != null and enemy.position.distance_to(position) < attack_range:
 		return enemy

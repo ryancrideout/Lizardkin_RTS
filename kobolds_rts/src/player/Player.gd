@@ -143,9 +143,6 @@ func _deselect_all():
 	command_card_ui.selection_panel.update_from_selection(selected)
 	_movement_group_snapshot = null
 
-#func get_movement_group():
-	#return weakref_selected
-
 func get_movement_group() -> Dictionary:
 	# Built once per selection and shared by every unit given the same order.
 	# Never mutated after it's built: selection changes swap in a fresh one, so

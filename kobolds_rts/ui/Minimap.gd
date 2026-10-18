@@ -62,11 +62,6 @@ func _draw() -> void:
 			blip_color = Color.DIM_GRAY
 			is_own_team = false
 		else:
-			#is_own_team = fog_of_war_ref != null and unit.unit_owner.team == fog_of_war_ref.local_team
-			#var color_option = PlayerColorRegistry.get_option(unit.unit_owner.player_color)
-			#if color_option == null:
-				#continue
-			#blip_color = _get_blip_color(unit.unit_owner.player_color)
 			is_own_team = fog_of_war_ref != null and unit.unit_owner.team == fog_of_war_ref.local_team
 			var cached_color = _get_blip_color(unit.unit_owner.player_color)
 			if cached_color == null:
