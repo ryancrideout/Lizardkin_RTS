@@ -191,7 +191,7 @@ func _get_transition():
 						parent.attack_target = weakref(enemy_in_range)
 						_set_state(State.ATTACKING)
 				Commands.ATTACK_MOVE, Commands.PATROL:
-					var enemy = parent.best_enemy()
+					var enemy = parent.best_enemy_target()
 					if enemy != null and parent.stats.can_attack:
 						parent.attack_target = weakref(enemy)
 						_set_state(State.ENGAGING)
@@ -199,13 +199,13 @@ func _get_transition():
 						parent.recalculate_path()
 						_set_state(State.MOVING)
 				Commands.NONE:
-					var enemy = parent.best_enemy()
+					var enemy = parent.best_enemy_target()
 					if enemy != null and parent.stats.can_attack:
 						parent.attack_target = weakref(enemy)
 						_set_state(State.ENGAGING)
 
 		State.MOVING:
-			var enemy = parent.best_enemy() if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) else null
+			var enemy = parent.best_enemy_target() if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) else null
 			if enemy != null and parent.stats.can_attack:
 				parent.attack_target = weakref(enemy)
 				_set_state(State.ENGAGING)

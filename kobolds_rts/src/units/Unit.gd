@@ -38,7 +38,7 @@ var attack_target = null:
 				new_target.attackers_count += 1
 var attack_range
 var damage
-var movement_speed
+var movement_speed: float
 var score_bounty
 var possible_targets: Array = []
 var units_in_vision_range: Array = []
