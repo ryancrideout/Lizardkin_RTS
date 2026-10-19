@@ -189,7 +189,7 @@ func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath
 	query.collide_with_bodies = false
 	query.collide_with_areas = true
 	# Scope the query to MouseDetection's own dedicated layer (4, bit value 3) so
-	# VisionRange's overlapping Area2Ds never compete for the same intersect_shape()
+	# other overlapping shapes never compete for the same intersect_shape()
 	# result buffer.
 	query.collision_mask = 8
 	# Any collision shapes in this area are "selected"

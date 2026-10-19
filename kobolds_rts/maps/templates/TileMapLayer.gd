@@ -5,9 +5,6 @@ extends TileMapLayer
 # Per-tile navigation makes one navmesh polygon per tile (~64k on StressTestMap),
 # and every path query pays for all of them (~25 ms each). Instead, merge the
 # walkable tiles and bake a single navmesh once at load.
-# 0.0 matches the old per-tile behaviour. Raising it (e.g. 8.0, the Lizardkin
-# body radius) keeps paths off boulder corners, but check ExpeditionBridge's
-# bridge still has navmesh across it if you do.
 const NAV_AGENT_RADIUS := 8.0
 
 func _ready() -> void:
@@ -55,7 +52,6 @@ func _bake_navigation() -> void:
 	region.navigation_layers = tile_set.get_navigation_layer_layers(0)
 	region.navigation_polygon = nav_polygon
 	add_child(region)
-	print("[nav] %s: baked %d polygons in %d ms" % [get_parent().name, nav_polygon.get_polygon_count(), Time.get_ticks_msec() - start_msec])
 
 func _is_full_tile(nav_poly: NavigationPolygon, half: Vector2) -> bool:
 	# True for the plain square tile polygon (corners at +/- half a tile).

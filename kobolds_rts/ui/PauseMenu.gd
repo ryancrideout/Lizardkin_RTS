@@ -63,6 +63,8 @@ func _on_exit_to_main_menu_pressed() -> void:
 	
 	# Probably redundant, but I have this as a failsafe in case it's needed.
 	GameManager.is_loaded_game = false
+	# Free the ScoreManagers (and their combo timers) along with the old game.
+	GameManager.reset_teams()
 	
 	# Get rid of the previous scene.
 	present_scene.queue_free()

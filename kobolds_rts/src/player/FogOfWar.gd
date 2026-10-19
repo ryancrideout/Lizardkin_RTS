@@ -46,7 +46,6 @@ func set_should_be_visible(value: bool) -> void:
 func _on_update_timer_timeout() -> void:
 	var team_units := []
 	var enemy_units := []
-	# var team_units := _get_local_team_units()
 	for unit in get_tree().get_nodes_in_group("Unit"):
 		if not is_instance_valid(unit):
 			continue
@@ -57,7 +56,6 @@ func _on_update_timer_timeout() -> void:
 	var previously_visible_cells := currently_visible_cells
 	_stamp_vision(team_units)
 	_update_enemy_unit_visibility(team_units, enemy_units)
-	# _rebuild_fog_texture()
 	_update_fog_texture(previously_visible_cells)
 
 func _update_enemy_unit_visibility(team_units: Array, enemy_units: Array) -> void:
@@ -71,8 +69,6 @@ func _update_enemy_unit_visibility(team_units: Array, enemy_units: Array) -> voi
 	for unit in enemy_units:
 		if not is_instance_valid(unit):
 			continue
-		#if unit.unit_owner != null and unit.unit_owner.team == local_team:
-			#continue # always show my own team's units
 		
 		var should_show := currently_seen.has(unit)
 		if not should_show and unit.is_dying() and visible_enemy_units.has(unit):

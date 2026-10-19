@@ -13,8 +13,6 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_imqu3"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_ootur"]
-
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_sf030"]
 properties/0/path = NodePath(".:position")
 properties/0/spawn = true
@@ -54,14 +52,6 @@ shape = SubResource("RectangleShape2D_imqu3")
 
 [node name="HealthComponent" parent="." unique_id=752982875 instance=ExtResource("3_koxk3")]
 z_as_relative = false
-
-[node name="VisionRange" type="Area2D" parent="." unique_id=1266067911]
-visible = false
-collision_layer = 0
-monitorable = false
-
-[node name="VisionCollision" type="CollisionShape2D" parent="VisionRange" unique_id=729082388]
-shape = SubResource("CircleShape2D_ootur")
 
 [node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=254181850]
 path_max_distance = 10.0
@@ -104,5 +94,3 @@ replication_config = SubResource("SceneReplicationConfig_sf030")
 [connection signal="animation_finished" from="AnimationPlayer" to="UnitStateMachine" method="_on_AnimationPlayer_animation_finished"]
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]
 [connection signal="timeout" from="MovementCommandTimer" to="UnitStateMachine" method="_on_MovementCommandTimer_timeout"]
-[connection signal="body_entered" from="VisionRange" to="." method="_on_VisionRange_body_entered"]
-[connection signal="body_exited" from="VisionRange" to="." method="_on_VisionRange_body_exited"]
