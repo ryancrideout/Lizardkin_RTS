@@ -15,6 +15,7 @@ z_as_relative = false
 script = ExtResource("1_kl6od")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=443815907]
+process_callback = 0
 limit_left = 0
 limit_top = 0
 limit_right = 928

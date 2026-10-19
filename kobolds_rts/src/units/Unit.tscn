@@ -13,8 +13,6 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_imqu3"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_ootur"]
-
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_sf030"]
 properties/0/path = NodePath(".:position")
 properties/0/spawn = true
@@ -37,7 +35,7 @@ use_parent_material = true
 
 [node name="MouseDetection" type="Area2D" parent="." unique_id=589154964]
 collision_layer = 8
-collision_mask = 8
+collision_mask = 0
 
 [node name="MouseCollision" type="CollisionShape2D" parent="MouseDetection" unique_id=1608942794]
 shape = SubResource("RectangleShape2D_imqu3")
@@ -55,12 +53,6 @@ shape = SubResource("RectangleShape2D_imqu3")
 [node name="HealthComponent" parent="." unique_id=752982875 instance=ExtResource("3_koxk3")]
 z_as_relative = false
 
-[node name="VisionRange" type="Area2D" parent="." unique_id=1266067911]
-visible = false
-
-[node name="VisionCollision" type="CollisionShape2D" parent="VisionRange" unique_id=729082388]
-shape = SubResource("CircleShape2D_ootur")
-
 [node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=254181850]
 path_max_distance = 10.0
 navigation_layers = 256
@@ -68,26 +60,31 @@ navigation_layers = 256
 [node name="Rays" type="Node2D" parent="." unique_id=1727610971]
 
 [node name="RayFront" type="RayCast2D" parent="Rays" unique_id=748513674]
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="RayRight2" type="RayCast2D" parent="Rays" unique_id=1782266481]
 rotation = 1.0472
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="RayRight" type="RayCast2D" parent="Rays" unique_id=2034660444]
 rotation = 0.523599
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="RayLeft2" type="RayCast2D" parent="Rays" unique_id=1957230863]
 rotation = -1.0472
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="RayLeft" type="RayCast2D" parent="Rays" unique_id=2136566091]
 rotation = -0.523599
+enabled = false
 target_position = Vector2(40, 0)
 collision_mask = 2
 
@@ -97,5 +94,3 @@ replication_config = SubResource("SceneReplicationConfig_sf030")
 [connection signal="animation_finished" from="AnimationPlayer" to="UnitStateMachine" method="_on_AnimationPlayer_animation_finished"]
 [connection signal="timeout" from="StopTimer" to="UnitStateMachine" method="_on_StopTimer_timeout"]
 [connection signal="timeout" from="MovementCommandTimer" to="UnitStateMachine" method="_on_MovementCommandTimer_timeout"]
-[connection signal="body_entered" from="VisionRange" to="." method="_on_VisionRange_body_entered"]
-[connection signal="body_exited" from="VisionRange" to="." method="_on_VisionRange_body_exited"]

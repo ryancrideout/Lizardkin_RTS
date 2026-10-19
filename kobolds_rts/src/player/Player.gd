@@ -25,6 +25,7 @@ var command_name_list = []
 var command_position_list = []
 var unit_command_modifier
 var command_issued
+var _movement_group_snapshot = null
 
 # Multiplayer variables
 @export var command_list: Array = []
@@ -140,9 +141,19 @@ func _deselect_all():
 	_set_pending_command_type(Command.Type.NONE)
 	
 	command_card_ui.selection_panel.update_from_selection(selected)
+	_movement_group_snapshot = null
 
-func get_movement_group():
-	return weakref_selected
+func get_movement_group() -> Dictionary:
+	# Built once per selection and shared by every unit given the same order.
+	# Never mutated after it's built: selection changes swap in a fresh one, so
+	# units already moving keep the squad they were ordered with.
+	if _movement_group_snapshot == null:
+		_movement_group_snapshot = {}
+		for weak_unit in weakref_selected:
+			var unit = weak_unit.get_ref()
+			if unit:
+				_movement_group_snapshot[unit.get_instance_id()] = true
+	return _movement_group_snapshot
 
 # This might make more sense under the SelectDraw class
 func _start_box_selection(event):
@@ -178,7 +189,7 @@ func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath
 	query.collide_with_bodies = false
 	query.collide_with_areas = true
 	# Scope the query to MouseDetection's own dedicated layer (4, bit value 3) so
-	# VisionRange's overlapping Area2Ds never compete for the same intersect_shape()
+	# other overlapping shapes never compete for the same intersect_shape()
 	# result buffer.
 	query.collision_mask = 8
 	# Any collision shapes in this area are "selected"
@@ -207,6 +218,7 @@ func _execute_box_selection(unit_paths: Array[NodePath]):
 			unit.select()
 			unit.active_commander = self
 	command_card_ui.selection_panel.update_from_selection(selected)
+	_movement_group_snapshot = null
 
 func _on_unit_died(unit_instance):
 	selected.erase(unit_instance)
