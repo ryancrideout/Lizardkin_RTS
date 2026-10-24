@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dh7ch5y7gvltv" path="res://src/units/Unit.gd" id="1_q6g0w"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="2_tcpql"]
 [ext_resource type="Resource" uid="uid://c7rpt4ka57vxb" path="res://resources/unit_data/lizardkin.tres" id="2_tnsxs"]
+[ext_resource type="PackedScene" uid="uid://dr1noof7jfnk5" path="res://src/components/VisionComponent.tscn" id="3_0gf57"]
 [ext_resource type="PackedScene" uid="uid://b2dctrm4f4e3m" path="res://src/units/AnimationController.tscn" id="3_3rnj0"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="3_koxk3"]
 [ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="4_qeok4"]
@@ -43,6 +44,8 @@ shape = SubResource("RectangleShape2D_imqu3")
 [node name="StopTimer" type="Timer" parent="." unique_id=1563209271]
 
 [node name="MovementCommandTimer" type="Timer" parent="." unique_id=1983469719]
+
+[node name="VisionComponent" parent="." unique_id=1958945812 instance=ExtResource("3_0gf57")]
 
 [node name="UnitStateMachine" parent="." unique_id=45671854 instance=ExtResource("2_tcpql")]
 

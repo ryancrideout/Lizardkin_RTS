@@ -12,7 +12,6 @@ func _ready() -> void:
 	_bake_navigation()
 
 func _bake_navigation() -> void:
-	var start_msec := Time.get_ticks_msec()
 	var half := Vector2(tile_set.tile_size) / 2.0
 
 	# Cells covered by terrain (e.g., boulders) are never walkable.

@@ -4,6 +4,7 @@
 [ext_resource type="Resource" uid="uid://c6qypsqcm7fo7" path="res://resources/unit_data/deathknight.tres" id="2_ikpm8"]
 [ext_resource type="Texture2D" uid="uid://kgt2h17048kx" path="res://assets/Selected_32px.png" id="3_xfp6u"]
 [ext_resource type="Texture2D" uid="uid://clcgp3ti5g2cg" path="res://assets/deathknight/Deathknight_Spritesheet.png" id="4_aew75"]
+[ext_resource type="PackedScene" uid="uid://dr1noof7jfnk5" path="res://src/components/VisionComponent.tscn" id="5_7c5kn"]
 [ext_resource type="PackedScene" uid="uid://b2dctrm4f4e3m" path="res://src/units/AnimationController.tscn" id="5_aew75"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="5_m2gg0"]
 [ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="6_uam2l"]
@@ -385,6 +386,8 @@ shape = SubResource("RectangleShape2D_8i2r0")
 [node name="StopTimer" type="Timer" parent="." unique_id=302757813]
 
 [node name="MovementCommandTimer" type="Timer" parent="." unique_id=260310408]
+
+[node name="VisionComponent" parent="." unique_id=1958945812 instance=ExtResource("5_7c5kn")]
 
 [node name="UnitStateMachine" parent="." unique_id=1656282173 instance=ExtResource("5_m2gg0")]
 

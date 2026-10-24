@@ -61,7 +61,7 @@ func _on_update_timer_timeout() -> void:
 func _update_enemy_unit_visibility(team_units: Array, enemy_units: Array) -> void:
 	var currently_seen: Dictionary = {}
 	for unit in team_units:
-		for seen in unit.units_in_vision_range:
+		for seen in unit.vision.units_in_vision_range:
 			if is_instance_valid(seen):
 				currently_seen[seen] = true
 				

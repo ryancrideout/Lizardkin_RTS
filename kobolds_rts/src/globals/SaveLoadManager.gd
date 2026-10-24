@@ -137,7 +137,7 @@ func load_game():
 				attacker.set_attack_target(unit_instance)
 			# Add the units in the possible targets
 			for target_index in parameters.possible_target_indices:
-				unit_instance.possible_targets.append(unit_parameters[target_index].unit_object)
+				unit_instance.vision.possible_targets.append(unit_parameters[target_index].unit_object)
 		
 		base_map.instantiate_units()
 		
@@ -233,7 +233,7 @@ func save_units(units: Array) -> void:
 		else:
 			unit_data_copy.attack_target_index = null
 			
-		for target in unit.possible_targets:
+		for target in unit.vision.possible_targets:
 			if is_instance_valid(target):
 				unit_data_copy.possible_target_indices.append(index_by_instance_id[target.get_instance_id()])
 
