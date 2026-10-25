@@ -17,7 +17,8 @@ enum Commands {
 	MOVE,
 	ATTACK_MOVE,
 	HOLD,
-	PATROL
+	PATROL,
+	ATTACK
 }
 var active_command_type: Commands = Commands.NONE
 var active_command = null
@@ -68,6 +69,18 @@ func _execute_command(issued_command: Dictionary):
 		Command.Type.STOP:
 			active_command_type = Commands.NONE
 			_set_state(State.IDLE)
+		Command.Type.ATTACK:
+			active_command_type = Commands.ATTACK
+			var target = parent.get_node_or_null(issued_command.target_path)
+			if target != null and is_instance_valid(target):
+				parent.set_attack_target(target)
+				_set_state(State.ENGAGING)
+			else:
+				# Target already gone by the time this executed (died between click and
+				# RPC arrival, or - see the save/load note below - a stale path from a
+				# reloaded, previously-queued command). Just idle out instead of erroring.
+				active_command_type = Commands.NONE
+				_set_state(State.IDLE)
 
 func _on_command_completed():
 	if state == State.DYING:
@@ -147,6 +160,12 @@ func _get_transition():
 			elif target.is_dying():
 				_set_state(State.IDLE)
 				parent.targeting.clear_target()
+				if active_command_type == Commands.ATTACK:
+					active_command_type = Commands.NONE
+					command_completed.emit()
+			elif active_command_type == Commands.ATTACK:
+				if parent.attack_target_within_range():
+					_set_state(State.ATTACKING)
 			else:
 				var enemy_in_range = parent.targeting.closest_enemy_within_range()
 				if enemy_in_range != null:
@@ -162,6 +181,9 @@ func _get_transition():
 			if target != null and target.is_dying():
 				_set_state(State.IDLE)
 				parent.targeting.clear_target()
+				if active_command_type == Commands.ATTACK:
+						active_command_type = Commands.NONE
+						command_completed.emit()
 
 		State.DYING:
 			pass

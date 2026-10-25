@@ -138,6 +138,12 @@ func load_game():
 			# Add the units in the possible targets
 			for target_index in parameters.possible_target_indices:
 				unit_instance.vision.possible_targets.append(unit_parameters[target_index].unit_object)
+			# Resolve any queued/active ATTACK command's target back into a real NodePath -
+			# can't do this during the instantiation pass above, since a queued command may
+			# reference a unit with a higher save-index that doesn't exist yet at that point.
+			_resolve_command_target(unit_instance.state_machine.active_command, unit_parameters)
+			for command_dict in unit_instance.state_machine.command_queue:
+				_resolve_command_target(command_dict, unit_parameters)
 		
 		base_map.instantiate_units()
 		
@@ -248,11 +254,42 @@ func save_units(units: Array) -> void:
 		unit_data_copy.active_command_type = unit.state_machine.active_command_type
 
 		if unit.state_machine.active_command != null:
-			unit_data_copy.active_command = unit.state_machine.active_command
+			unit_data_copy.active_command = _prepare_command_dict_for_save(unit.state_machine.active_command, unit, index_by_instance_id)
 		else:
 			unit_data_copy.active_command = null
 
 		for command_dict in unit.state_machine.command_queue:
-			unit_data_copy.command_queue.append(command_dict)
+			unit_data_copy.command_queue.append(_prepare_command_dict_for_save(command_dict, unit, index_by_instance_id))
 	
 		contents_to_save.Units.append(unit_data_copy)
+
+# A command's target_path (a NodePath) can't survive a save/load round-trip - the reloaded
+# unit tree is freshly instantiated and won't share the same paths. Mirrors how
+# attack_target/possible_targets are made save-safe below: swap the live NodePath for a
+# save-order index (the same index_by_instance_id used for those), and resolve it back
+# into a real NodePath once every unit exists again - see load_game()'s resolution loop.
+func _prepare_command_dict_for_save(command_dict: Dictionary, unit: Node, index_by_instance_id: Dictionary) -> Dictionary:
+	var prepared: Dictionary = command_dict.duplicate()
+	prepared.erase("target_path")
+	if prepared.type == Command.Type.ATTACK:
+		var target_node = unit.get_node_or_null(command_dict.target_path)
+		if target_node != null and index_by_instance_id.has(target_node.get_instance_id()):
+			prepared.target_index = index_by_instance_id[target_node.get_instance_id()]
+		else:
+			prepared.target_index = -1
+	return prepared
+
+# Counterpart to _prepare_command_dict_for_save() - turns a saved target_index back into a
+# real NodePath now that every unit for this load has been instantiated. Mutates the dict
+# in place - command_dict here is the actual Dictionary object load_data() already assigned
+# into the unit's state_machine.active_command / command_queue, not a copy, so there's
+# nothing to write back.
+func _resolve_command_target(command_dict, unit_parameters: Dictionary) -> void:
+	if command_dict == null:
+		return
+	if command_dict.type == Command.Type.ATTACK:
+		var target_index = command_dict.get("target_index", -1)
+		if target_index >= 0 and unit_parameters.has(target_index):
+			command_dict.target_path = unit_parameters[target_index].unit_object.get_path()
+		else:
+			command_dict.target_path = NodePath()

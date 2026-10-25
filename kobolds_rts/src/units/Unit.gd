@@ -61,6 +61,11 @@ var _blocked_time := 0.0
 var _sidestep_time_left := 0.0
 var _sidestep_side := 1.0
 
+const TARGET_FLASH_COLOR := Color(1, 0, 0, 1)
+const TARGET_FLASH_DURATION := 0.3
+
+var _target_flash_tween: Tween = null
+
 func _ready() -> void:
 	$MultiplayerSynchronizer.set_multiplayer_authority(1)
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
@@ -285,3 +290,16 @@ func deal_damage() -> void:
 	if target != null:
 		target.set_last_attacker_team(unit_owner.team if unit_owner else null)
 		target.health_component.receive_damage.rpc(damage)
+
+func flash_attack_target() -> void:
+	if _target_flash_tween and _target_flash_tween.is_valid():
+		_target_flash_tween.kill()
+	$Selected.modulate = TARGET_FLASH_COLOR
+	$Selected.visible = true
+	_target_flash_tween = create_tween()
+	_target_flash_tween.tween_interval(TARGET_FLASH_DURATION)
+	_target_flash_tween.tween_callback(func():
+		$Selected.modulate = Color.WHITE
+		$Selected.visible = selected
+	)
+	

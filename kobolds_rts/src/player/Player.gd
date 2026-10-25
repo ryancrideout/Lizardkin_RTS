@@ -202,6 +202,21 @@ func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath
 				paths.append(area.collider.get_parent().get_path())
 	return paths
 
+func _query_unit_at_point(world_position: Vector2) -> Node:
+	var space = get_world_2d().direct_space_state
+	var query = PhysicsPointQueryParameters2D.new()
+	query.position = world_position
+	query.collide_with_bodies = false
+	query.collide_with_areas = true
+	# Same dedicated MouseDetection layer box-selection already scopes to (layer 4 / mask 8) -
+	# keeps VisionRange's overlapping Area2D out of this query too.
+	query.collision_mask = 8
+	var hits := space.intersect_point(query, 8)
+	for hit in hits:
+		if hit.collider.name == "MouseDetection":
+			return hit.collider.get_parent()
+	return null
+
 @rpc("any_peer", "call_local", "reliable")
 func _execute_box_selection(unit_paths: Array[NodePath]):
 	for path in unit_paths:
@@ -354,9 +369,22 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 			if is_shift_command:
 				previous_mouse_location = world_position
 		MOUSE_BUTTON_RIGHT:
-			if pending_command_type == Command.Type.NONE:
-				_set_pending_command_type(Command.Type.MOVE)
-			command_issued = Command.new(pending_command_type, world_position, Time.get_ticks_msec())
+			var target_path: NodePath = NodePath()
+			var effective_command_type := pending_command_type
+			if effective_command_type == Command.Type.NONE:
+				var target_unit := _query_unit_at_point(world_position)
+				# "Enemy" here means not on my team - deliberately unit_owner.team, not
+				# valid_commanders (which is about direct command authority, not team
+				# membership; using valid_commanders here would let you "attack" a
+				# teammate's units in any future multi-player-per-team mode).
+				if target_unit != null and target_unit.unit_owner != null and target_unit.unit_owner.team != team:
+					effective_command_type = Command.Type.ATTACK
+					target_path = target_unit.get_path()
+					target_unit.flash_attack_target()
+				else:
+					effective_command_type = Command.Type.MOVE
+				_set_pending_command_type(effective_command_type)
+			command_issued = Command.new(pending_command_type, world_position, Time.get_ticks_msec(), target_path)
 			if is_shift_command:
 				shift_command_queue.append(command_issued.to_dict())
 				previous_mouse_location = world_position
