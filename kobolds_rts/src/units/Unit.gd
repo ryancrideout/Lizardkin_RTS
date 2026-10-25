@@ -19,25 +19,10 @@ const movement_threshold = 0.5 # How much movement we need to do to determine if
 var movement_group = {}
 
 # Combat Parameters
-# Every assignment goes through this setter so the target's attackers_count
-# stays correct, no matter which code path sets or clears it.
-var attack_target = null:
-	set(value):
-		if attack_target != null:
-			var old_target = attack_target.get_ref()
-			if old_target != null:
-				old_target.attackers_count -= 1
-		attack_target = value
-		if attack_target != null:
-			var new_target = attack_target.get_ref()
-			if new_target != null:
-				new_target.attackers_count += 1
 var attack_range
 var damage
 var movement_speed: float
 var score_bounty
-var possible_targets: Array = []
-var units_in_vision_range: Array = []
 var last_attacker_team
 var bounty_claimed := false
 
@@ -56,25 +41,11 @@ var load_state
 @onready var rays = $Rays
 @onready var ray_front = $Rays/RayFront
 @onready var multiplayer_synchronizer = $MultiplayerSynchronizer
+@onready var vision = $VisionComponent
+@onready var targeting = $TargetingComponent
 var active_commander
 
-# Vision is polled on a timer rather than monitored by an Area2D: in dense
-# armies, always-on vision areas created tens of thousands of physics pairs.
-const VISION_SCAN_INTERVAL := 0.2
-# Large enough for a Scout (425 vision) looking into a 400-unit blob.
-const VISION_MAX_RESULTS := 256
-var _vision_query: PhysicsShapeQueryParameters2D
-var _vision_scan_cooldown := 0.0
-
-# --- Melee crowd behaviour ---
-# How many melee attackers fit around one target before it counts as "full".
-# NOTE: Ranged units (future) should probably skip the slot penalty.
-const MELEE_SLOTS := 4
-# A full target scores this many pixels "farther away" per extra attacker, so
-# back ranks pick open enemies along the line and on the flanks instead.
-const FULL_TARGET_PENALTY := 48.0
-# Only switch targets when the new one scores at least this much better.
-const RETARGET_MARGIN := 16.0
+# --- Melee sidestepping ---
 # Moving less than this fraction of the intended step...
 const BLOCKED_PROGRESS_RATIO := 0.25
 # ...for this many seconds counts as blocked.
@@ -86,8 +57,6 @@ const SIDESTEP_SCAN_RADIUS := 96.0
 # How much of a sidestep still presses toward the target (0 = purely sideways).
 const SIDESTEP_FORWARD_BIAS := 0.25
 
-# How many units currently have this unit as their attack_target.
-var attackers_count := 0
 var _blocked_time := 0.0
 var _sidestep_time_left := 0.0
 var _sidestep_side := 1.0
@@ -103,38 +72,17 @@ func _ready() -> void:
 	# Connect the Animation Controller to the State Machine.
 	state_machine.state_changed.connect(animation_controller._on_state_changed)
 
-func _physics_process(delta: float) -> void:
-	_vision_scan_cooldown -= delta
-	if _vision_scan_cooldown <= 0.0:
-		_vision_scan_cooldown += VISION_SCAN_INTERVAL
-		_scan_vision()
-
 func _initialize_stats():
 	movement_speed = stats.movement_speed
 	attack_range = stats.attack_range
 	damage = stats.damage
 	score_bounty = stats.score_bounty
 	health_component.initialize_healthbar(stats.max_health)
-	_initialize_vision_query()
-
-func _initialize_vision_query() -> void:
-	var vision_shape := CircleShape2D.new()
-	vision_shape.radius = stats.vision_range
-	_vision_query = PhysicsShapeQueryParameters2D.new()
-	_vision_query.shape = vision_shape
-	_vision_query.collide_with_bodies = true
-	_vision_query.collide_with_areas = false
-	# Unit bodies live on layer 1.
-	_vision_query.collision_mask = 1
-	_vision_query.exclude = [get_rid()]
-	# Stagger units so they don't all scan on the same physics tick.
-	_vision_scan_cooldown = randf() * VISION_SCAN_INTERVAL
+	# _initialize_vision_query()
+	vision.initialize(stats.vision_range)
 
 func set_load_state(unit_state):
 	load_state = unit_state
-	
-func set_attack_target(unit):
-	attack_target = weakref(unit)
 
 func load_movement_target(loaded_movement_target):
 	movement_target = loaded_movement_target
@@ -227,7 +175,7 @@ func _less_crowded_side(to_target: Vector2) -> float:
 	var sideways := to_target.orthogonal()
 	var radius_squared := SIDESTEP_SCAN_RADIUS * SIDESTEP_SCAN_RADIUS
 	var balance := 0
-	for unit in units_in_vision_range:
+	for unit in vision.units_in_vision_range:
 		if not is_instance_valid(unit) or unit.unit_owner != unit_owner:
 			continue
 		var offset: Vector2 = unit.position - position
@@ -237,7 +185,6 @@ func _less_crowded_side(to_target: Vector2) -> float:
 	if balance == 0:
 		return 1.0 if randf() < 0.5 else -1.0
 	return -1.0 if balance > 0 else 1.0
-
 
 func move_along_path():
 	if !navigation_agent.is_navigation_finished():
@@ -298,82 +245,6 @@ func _move_with_avoidance():
 func recalculate_path():
 	navigation_agent.target_position = movement_target
 
-func _scan_vision() -> void:
-	_vision_query.transform = Transform2D(0.0, global_position)
-	var results := get_world_2d().direct_space_state.intersect_shape(_vision_query, VISION_MAX_RESULTS)
-	possible_targets.clear()
-	units_in_vision_range.clear()
-	for result in results:
-		var body = result.collider
-		if body == null or not body.is_in_group("Unit"):
-			continue
-		# NOTE: This is checking for the Player node's identity, not
-		# team identity. This will have to change for Co-Op mode.
-		if body.unit_owner != unit_owner:
-			possible_targets.append(body)
-		units_in_vision_range.append(body)
-
-func closest_enemy():
-	var closest = null
-	var closest_distance := INF
-	for target in possible_targets:
-		if not is_instance_valid(target) or target.is_dying():
-			continue
-		var distance := position.distance_squared_to(target.position)
-		if distance < closest_distance:
-			closest_distance = distance
-			closest = target
-	return closest
-
-func closest_enemy_within_range():
-	var enemy = closest_enemy()
-	if enemy != null and enemy.position.distance_to(position) < attack_range:
-		return enemy
-	return null
-
-# Like closest_enemy(), but avoids enemies that already have a full ring of
-# melee attackers, so units spread along the front instead of queueing.
-func best_enemy_target():
-	var best = null
-	var best_score := INF
-	for target in possible_targets:
-		if not is_instance_valid(target) or target.is_dying():
-			continue
-		var score := _target_score(target)
-		if score < best_score:
-			best_score = score
-			best = target
-	return best
-
-func _target_score(target) -> float:
-	var score := position.distance_to(target.position)
-	var attackers: int = target.attackers_count
-	# Don't count ourselves as crowding our own target.
-	if attack_target != null and attack_target.get_ref() == target:
-		attackers -= 1
-	if attackers >= MELEE_SLOTS:
-		score += FULL_TARGET_PENALTY * (attackers - MELEE_SLOTS + 1)
-	return score
-
-# Called every tick while ENGAGING: switch to a better (less crowded / closer)
-# enemy if there is one, with a margin so units don't flip-flop.
-func reconsider_attack_target() -> void:
-	var current = attack_target.get_ref() if attack_target != null else null
-	var best = best_enemy_target()
-	if best == null or best == current:
-		return
-	if current == null or _target_score(best) < _target_score(current) - RETARGET_MARGIN:
-		attack_target = weakref(best)
-
-func attack_target_within_range() -> bool:
-	if has_valid_attack_target():
-		if attack_target.get_ref().position.distance_to(position) < attack_range:
-			return true
-		else:
-			return false
-	else:
-		return false
-
 func is_alive() -> bool:
 	# Checks if the unit is alive, and if not, kills them.
 	if health_component.value <= 0:
@@ -386,15 +257,6 @@ func is_alive() -> bool:
 		return false
 	else:
 		return true
-
-func has_valid_attack_target() -> bool:
-	if attack_target != null:
-		if is_instance_valid(attack_target.get_ref()):
-			return true
-		else:
-			return false
-	else:
-		return false
 
 func _obstacle_ahead() -> bool:
 	ray_front.force_raycast_update()
@@ -419,10 +281,7 @@ func deal_damage() -> void:
 	# the same way only the host declares deaths.
 	if not is_multiplayer_authority():
 		return
-	if attack_target:
-		if attack_target.get_ref():
-			attack_target.get_ref().set_last_attacker_team(unit_owner.team if unit_owner else null)
-			attack_target.get_ref().health_component.receive_damage.rpc(damage)
-
-func _exit_tree() -> void:
-	attack_target = null
+	var target = targeting.get_target()
+	if target != null:
+		target.set_last_attacker_team(unit_owner.team if unit_owner else null)
+		target.health_component.receive_damage.rpc(damage)

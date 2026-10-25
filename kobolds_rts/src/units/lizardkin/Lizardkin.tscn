@@ -6,8 +6,10 @@
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="4_ixvd3"]
 [ext_resource type="Texture2D" uid="uid://ddhkj2f2bihhb" path="res://assets/lizardkin/Lizardkin_Spritesheet.png" id="4_soc80"]
 [ext_resource type="PackedScene" uid="uid://b2dctrm4f4e3m" path="res://src/units/AnimationController.tscn" id="5_6jsq3"]
+[ext_resource type="PackedScene" uid="uid://dr1noof7jfnk5" path="res://src/components/VisionComponent.tscn" id="5_7o7li"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="5_nuyb3"]
 [ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="6_dpbuo"]
+[ext_resource type="PackedScene" uid="uid://dk6eofyvawpo4" path="res://src/components/TargetingComponent.tscn" id="6_re6p5"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ep50m"]
 radius = 7.5
@@ -388,6 +390,10 @@ shape = SubResource("RectangleShape2D_8i2r0")
 [node name="StopTimer" type="Timer" parent="." unique_id=1682595905]
 
 [node name="MovementCommandTimer" type="Timer" parent="." unique_id=1410647969]
+
+[node name="VisionComponent" parent="." unique_id=1958945812 instance=ExtResource("5_7o7li")]
+
+[node name="TargetingComponent" parent="." unique_id=1371432479 instance=ExtResource("6_re6p5")]
 
 [node name="UnitStateMachine" parent="." unique_id=1789708375 instance=ExtResource("4_ixvd3")]
 

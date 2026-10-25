@@ -46,7 +46,7 @@ func process_command(issued_command, is_shift_command: bool):
 			_execute_command(command_queue.pop_front())
 
 func _execute_command(issued_command: Dictionary):
-	parent.attack_target = null
+	parent.targeting.clear_target()
 	active_command = issued_command
 	match issued_command.type:
 		Command.Type.MOVE:
@@ -87,11 +87,9 @@ func _state_logic():
 		State.MOVING:
 			parent.move_along_path()
 		State.ENGAGING:
-			if parent.has_valid_attack_target():
-				if parent.attack_target.get_ref():
-					parent.move_to_target(parent.attack_target.get_ref().position)
-				else:
-					_set_state(State.IDLE)
+			var target = parent.targeting.get_target()
+			if target != null:
+				parent.move_to_target(target.position)
 			else:
 				_set_state(State.IDLE)
 		State.ATTACKING:
@@ -104,28 +102,28 @@ func _get_transition():
 		State.IDLE:
 			match active_command_type:
 				Commands.HOLD:
-					var enemy_in_range = parent.closest_enemy_within_range()
+					var enemy_in_range = parent.targeting.closest_enemy_within_range()
 					if enemy_in_range != null and parent.stats.can_attack:
-						parent.attack_target = weakref(enemy_in_range)
+						parent.targeting.set_target(enemy_in_range)
 						_set_state(State.ATTACKING)
 				Commands.ATTACK_MOVE, Commands.PATROL:
-					var enemy = parent.best_enemy_target()
+					var enemy = parent.targeting.best_enemy_target()
 					if enemy != null and parent.stats.can_attack:
-						parent.attack_target = weakref(enemy)
+						parent.targeting.set_target(enemy)
 						_set_state(State.ENGAGING)
 					else:
 						parent.recalculate_path()
 						_set_state(State.MOVING)
 				Commands.NONE:
-					var enemy = parent.best_enemy_target()
+					var enemy = parent.targeting.best_enemy_target()
 					if enemy != null and parent.stats.can_attack:
-						parent.attack_target = weakref(enemy)
+						parent.targeting.set_target(enemy)
 						_set_state(State.ENGAGING)
 
 		State.MOVING:
-			var enemy = parent.best_enemy_target() if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) else null
+			var enemy = parent.targeting.best_enemy_target() if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) else null
 			if enemy != null and parent.stats.can_attack:
-				parent.attack_target = weakref(enemy)
+				parent.targeting.set_target(enemy)
 				_set_state(State.ENGAGING)
 			elif parent.position.distance_to(parent.movement_target) < parent.target_max:
 				if active_command_type == Commands.PATROL:
@@ -143,26 +141,27 @@ func _get_transition():
 					command_completed.emit()
 
 		State.ENGAGING:
-			if not parent.has_valid_attack_target():
+			var target = parent.targeting.get_target()
+			if target == null:
 				_set_state(State.IDLE)
-			elif parent.attack_target.get_ref().is_dying():
+			elif target.is_dying():
 				_set_state(State.IDLE)
-				parent.attack_target = null
+				parent.targeting.clear_target()
 			else:
-				var enemy_in_range = parent.closest_enemy_within_range()
+				var enemy_in_range = parent.targeting.closest_enemy_within_range()
 				if enemy_in_range != null:
-					parent.attack_target = weakref(enemy_in_range)
+					parent.targeting.set_target(enemy_in_range)
 					_set_state(State.ATTACKING)
 				else:
 					# NOTE: Once explicit right-click attack orders exist, skip this
 					# for them so a player-chosen target sticks.
-					parent.reconsider_attack_target()
+					parent.targeting.reconsider_target()
 
 		State.ATTACKING:
-			if parent.has_valid_attack_target():
-				if parent.attack_target.get_ref().is_dying():
-					_set_state(State.IDLE)
-					parent.attack_target = null
+			var target = parent.targeting.get_target()
+			if target != null and target.is_dying():
+				_set_state(State.IDLE)
+				parent.targeting.clear_target()
 
 		State.DYING:
 			pass
@@ -192,7 +191,7 @@ func _enter_state(new_state):
 @rpc("authority", "call_local", "reliable")
 func set_dying_state():
 	_set_state(State.DYING)
-	parent.attack_target = null
+	parent.targeting.clear_target()
 	# Deselect the unit once it is dying.
 	parent.deselect()
 	# Emit signal upon death so unit can be deselected.
@@ -229,14 +228,12 @@ func _on_MovementCommandTimer_timeout() -> void:
 func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 	match state:
 		State.ATTACKING:
-			if parent.has_valid_attack_target():
-				if parent.attack_target.get_ref().is_alive():
-					if parent.attack_target_within_range():
-						_set_state(State.ATTACKING)
-					else:
-						_set_state(State.ENGAGING)
+			var target = parent.targeting.get_target()
+			if target != null and target.is_alive():
+				if parent.targeting.target_within_range():
+					_set_state(State.ATTACKING)
 				else:
-					_set_state(State.IDLE)
+					_set_state(State.ENGAGING)
 			else:
 				_set_state(State.IDLE)
 		State.DYING:

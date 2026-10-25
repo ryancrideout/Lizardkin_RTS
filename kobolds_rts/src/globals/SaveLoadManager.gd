@@ -134,10 +134,10 @@ func load_game():
 			var parameters = unit_parameters[key]
 			var unit_instance = parameters.unit_object
 			for attacker in parameters.attackers:
-				attacker.set_attack_target(unit_instance)
+				attacker.targeting.set_target(unit_instance)
 			# Add the units in the possible targets
 			for target_index in parameters.possible_target_indices:
-				unit_instance.possible_targets.append(unit_parameters[target_index].unit_object)
+				unit_instance.vision.possible_targets.append(unit_parameters[target_index].unit_object)
 		
 		base_map.instantiate_units()
 		
@@ -228,12 +228,13 @@ func save_units(units: Array) -> void:
 		# Note for attack_target and possible_targets, because they reference other units,
 		# we have to save the positions and then use those as identifiers thanks to how
 		# Godot handles saving and loading.
-		if unit.attack_target and is_instance_valid(unit.attack_target.get_ref()):
-			unit_data_copy.attack_target_index = index_by_instance_id[unit.attack_target.get_ref().get_instance_id()]
+		var current_target = unit.targeting.get_target()
+		if current_target != null:
+			unit_data_copy.attack_target_index = index_by_instance_id[current_target.get_instance_id()]
 		else:
 			unit_data_copy.attack_target_index = null
 			
-		for target in unit.possible_targets:
+		for target in unit.vision.possible_targets:
 			if is_instance_valid(target):
 				unit_data_copy.possible_target_indices.append(index_by_instance_id[target.get_instance_id()])
 
