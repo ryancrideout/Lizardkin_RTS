@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://dr1noof7jfnk5" path="res://src/components/VisionComponent.tscn" id="5_7c5kn"]
 [ext_resource type="PackedScene" uid="uid://b2dctrm4f4e3m" path="res://src/units/AnimationController.tscn" id="5_aew75"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="5_m2gg0"]
+[ext_resource type="PackedScene" uid="uid://dk6eofyvawpo4" path="res://src/components/TargetingComponent.tscn" id="6_nrnqo"]
 [ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="6_uam2l"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="7_eqebi"]
 
@@ -388,6 +389,8 @@ shape = SubResource("RectangleShape2D_8i2r0")
 [node name="MovementCommandTimer" type="Timer" parent="." unique_id=260310408]
 
 [node name="VisionComponent" parent="." unique_id=1958945812 instance=ExtResource("5_7c5kn")]
+
+[node name="TargetingComponent" parent="." unique_id=1371432479 instance=ExtResource("6_nrnqo")]
 
 [node name="UnitStateMachine" parent="." unique_id=1656282173 instance=ExtResource("5_m2gg0")]
 

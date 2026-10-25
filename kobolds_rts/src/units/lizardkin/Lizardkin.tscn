@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://dr1noof7jfnk5" path="res://src/components/VisionComponent.tscn" id="5_7o7li"]
 [ext_resource type="PackedScene" uid="uid://baqslvlc8uymg" path="res://src/components/HealthComponent.tscn" id="5_nuyb3"]
 [ext_resource type="PackedScene" uid="uid://bcfogfwl75ya8" path="res://src/units/AnimationHandler.tscn" id="6_dpbuo"]
+[ext_resource type="PackedScene" uid="uid://dk6eofyvawpo4" path="res://src/components/TargetingComponent.tscn" id="6_re6p5"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ep50m"]
 radius = 7.5
@@ -391,6 +392,8 @@ shape = SubResource("RectangleShape2D_8i2r0")
 [node name="MovementCommandTimer" type="Timer" parent="." unique_id=1410647969]
 
 [node name="VisionComponent" parent="." unique_id=1958945812 instance=ExtResource("5_7o7li")]
+
+[node name="TargetingComponent" parent="." unique_id=1371432479 instance=ExtResource("6_re6p5")]
 
 [node name="UnitStateMachine" parent="." unique_id=1789708375 instance=ExtResource("4_ixvd3")]
 

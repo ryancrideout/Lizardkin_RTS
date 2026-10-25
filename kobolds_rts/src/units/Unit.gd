@@ -19,19 +19,6 @@ const movement_threshold = 0.5 # How much movement we need to do to determine if
 var movement_group = {}
 
 # Combat Parameters
-# Every assignment goes through this setter so the target's attackers_count
-# stays correct, no matter which code path sets or clears it.
-var attack_target = null:
-	set(value):
-		if attack_target != null:
-			var old_target = attack_target.get_ref()
-			if old_target != null:
-				old_target.attackers_count -= 1
-		attack_target = value
-		if attack_target != null:
-			var new_target = attack_target.get_ref()
-			if new_target != null:
-				new_target.attackers_count += 1
 var attack_range
 var damage
 var movement_speed: float
@@ -55,17 +42,10 @@ var load_state
 @onready var ray_front = $Rays/RayFront
 @onready var multiplayer_synchronizer = $MultiplayerSynchronizer
 @onready var vision = $VisionComponent
+@onready var targeting = $TargetingComponent
 var active_commander
 
-# --- Melee crowd behaviour ---
-# How many melee attackers fit around one target before it counts as "full".
-# NOTE: Ranged units (future) should probably skip the slot penalty.
-const MELEE_SLOTS := 4
-# A full target scores this many pixels "farther away" per extra attacker, so
-# back ranks pick open enemies along the line and on the flanks instead.
-const FULL_TARGET_PENALTY := 48.0
-# Only switch targets when the new one scores at least this much better.
-const RETARGET_MARGIN := 16.0
+# --- Melee sidestepping ---
 # Moving less than this fraction of the intended step...
 const BLOCKED_PROGRESS_RATIO := 0.25
 # ...for this many seconds counts as blocked.
@@ -77,8 +57,6 @@ const SIDESTEP_SCAN_RADIUS := 96.0
 # How much of a sidestep still presses toward the target (0 = purely sideways).
 const SIDESTEP_FORWARD_BIAS := 0.25
 
-# How many units currently have this unit as their attack_target.
-var attackers_count := 0
 var _blocked_time := 0.0
 var _sidestep_time_left := 0.0
 var _sidestep_side := 1.0
@@ -105,9 +83,6 @@ func _initialize_stats():
 
 func set_load_state(unit_state):
 	load_state = unit_state
-	
-func set_attack_target(unit):
-	attack_target = weakref(unit)
 
 func load_movement_target(loaded_movement_target):
 	movement_target = loaded_movement_target
@@ -211,7 +186,6 @@ func _less_crowded_side(to_target: Vector2) -> float:
 		return 1.0 if randf() < 0.5 else -1.0
 	return -1.0 if balance > 0 else 1.0
 
-
 func move_along_path():
 	if !navigation_agent.is_navigation_finished():
 		var next_path_position = navigation_agent.get_next_path_position()
@@ -271,67 +245,6 @@ func _move_with_avoidance():
 func recalculate_path():
 	navigation_agent.target_position = movement_target
 
-func closest_enemy():
-	var closest = null
-	var closest_distance := INF
-	for target in vision.possible_targets:
-		if not is_instance_valid(target) or target.is_dying():
-			continue
-		var distance := position.distance_squared_to(target.position)
-		if distance < closest_distance:
-			closest_distance = distance
-			closest = target
-	return closest
-
-func closest_enemy_within_range():
-	var enemy = closest_enemy()
-	if enemy != null and enemy.position.distance_to(position) < attack_range:
-		return enemy
-	return null
-
-# Like closest_enemy(), but avoids enemies that already have a full ring of
-# melee attackers, so units spread along the front instead of queueing.
-func best_enemy_target():
-	var best = null
-	var best_score := INF
-	for target in vision.possible_targets:
-		if not is_instance_valid(target) or target.is_dying():
-			continue
-		var score := _target_score(target)
-		if score < best_score:
-			best_score = score
-			best = target
-	return best
-
-func _target_score(target) -> float:
-	var score := position.distance_to(target.position)
-	var attackers: int = target.attackers_count
-	# Don't count ourselves as crowding our own target.
-	if attack_target != null and attack_target.get_ref() == target:
-		attackers -= 1
-	if attackers >= MELEE_SLOTS:
-		score += FULL_TARGET_PENALTY * (attackers - MELEE_SLOTS + 1)
-	return score
-
-# Called every tick while ENGAGING: switch to a better (less crowded / closer)
-# enemy if there is one, with a margin so units don't flip-flop.
-func reconsider_attack_target() -> void:
-	var current = attack_target.get_ref() if attack_target != null else null
-	var best = best_enemy_target()
-	if best == null or best == current:
-		return
-	if current == null or _target_score(best) < _target_score(current) - RETARGET_MARGIN:
-		attack_target = weakref(best)
-
-func attack_target_within_range() -> bool:
-	if has_valid_attack_target():
-		if attack_target.get_ref().position.distance_to(position) < attack_range:
-			return true
-		else:
-			return false
-	else:
-		return false
-
 func is_alive() -> bool:
 	# Checks if the unit is alive, and if not, kills them.
 	if health_component.value <= 0:
@@ -344,15 +257,6 @@ func is_alive() -> bool:
 		return false
 	else:
 		return true
-
-func has_valid_attack_target() -> bool:
-	if attack_target != null:
-		if is_instance_valid(attack_target.get_ref()):
-			return true
-		else:
-			return false
-	else:
-		return false
 
 func _obstacle_ahead() -> bool:
 	ray_front.force_raycast_update()
@@ -377,10 +281,7 @@ func deal_damage() -> void:
 	# the same way only the host declares deaths.
 	if not is_multiplayer_authority():
 		return
-	if attack_target:
-		if attack_target.get_ref():
-			attack_target.get_ref().set_last_attacker_team(unit_owner.team if unit_owner else null)
-			attack_target.get_ref().health_component.receive_damage.rpc(damage)
-
-func _exit_tree() -> void:
-	attack_target = null
+	var target = targeting.get_target()
+	if target != null:
+		target.set_last_attacker_team(unit_owner.team if unit_owner else null)
+		target.health_component.receive_damage.rpc(damage)
