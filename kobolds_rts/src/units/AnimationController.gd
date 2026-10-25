@@ -13,8 +13,9 @@ func _physics_process(_delta: float) -> void:
 		parent.state_machine.State.MOVING:
 			_update_directional_facing(parent.navigation_agent.get_next_path_position(), "Walking")
 		parent.state_machine.State.ENGAGING:
-			if parent.has_valid_attack_target():
-				_update_directional_facing(parent.attack_target.get_ref().position, "Walking")
+			var target = parent.targeting.get_target()
+			if target != null:
+				_update_directional_facing(target.position, "Walking")
 
 func _update_directional_facing(target: Vector2, verb: String) -> void:
 	direction_degree = animation_handler.determine_direction(parent.position, target)
@@ -42,8 +43,9 @@ func _on_state_changed(new_state) -> void:
 			animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Walking")
 			
 		parent.state_machine.State.ENGAGING:
-			if parent.has_valid_attack_target():
-				direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+			var target = parent.targeting.get_target()
+			if target != null:
+				direction_degree = animation_handler.determine_direction(parent.position, target.position)
 			else:
 				# We SHOULDN'T hit the case of not having a valid attack target, but just in case.
 				direction_degree = animation_handler.determine_direction(parent.position, parent.movement_target)
@@ -54,8 +56,9 @@ func _on_state_changed(new_state) -> void:
 			animation_handler.play_directional_animation(direction_degree, parent.animation_player, "Walking")
 				
 		parent.state_machine.State.ATTACKING:
-			if parent.has_valid_attack_target():
-				direction_degree = animation_handler.determine_direction(parent.position, parent.attack_target.get_ref().position)
+			var target = parent.targeting.get_target()
+			if target != null:
+				direction_degree = animation_handler.determine_direction(parent.position, target.position)
 			else:
 				# We SHOULDN'T hit the case of not having a valid attack target, but just in case.
 				direction_degree = animation_handler.determine_direction(parent.position, parent.movement_target)
