@@ -2,13 +2,15 @@
 
 **Status:** Design proposals with full code, not yet applied. Written for three Phase 6 roadmap lines: "Mouse Cursor Animations (this includes mouse wheel click)," "Control Groups," and "Select Unit by type / Double click to select unit by type." Framed with an eye toward an eventual public (itch.io) release — these are exactly the kind of thing a new player either doesn't notice (because it's polished) or bounces off of (because it's missing), more than they're things you'd hit while developing solo.
 **Phase:** Phase 6, input/UX polish.
-**Relates to:** `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md` and `notes/2026-09-20_shift-click-append-selection/shift_click_append_selection.md` — both introduce `Player._query_unit_at_point()`, which every feature below also reuses. If any of those two land first, don't re-derive that function a second or third time; if this lands first, write it once and the others can copy it.
+**Relates to:** `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md` and `notes/2026-09-20_shift-click-append-selection/shift_click_append_selection.md`. `Player._query_unit_at_point()` exists on branch `right_click_attack` and every feature below reuses it. The right-click doc proposes retyping it to return `Unit` (Bug 4) and skipping fogged/dying units (Bug 5). The `:=` usages below assume the retype.
+
+**2026-10-25 check against the components refactor and right-click attack:** nothing here touches targeting or vision, so the components refactor doesn't change this design. Updated: line references; the order-ping hook (written against the right-click doc's proposed `_build_click_command()`); the cursor hover logic (with the attack-move proposal, attack-move armed + hovering *any* unit means "attack"); and a typed-array bug in control-group recall.
 
 ---
 
 ## 1. Mouse Cursor Animations
 
-The roadmap line is genuinely two related-but-different things, and there's already a hint of both in the code: `Player.gd:114-117` has a commented-out stub —
+The roadmap line is genuinely two related-but-different things, and there's already a hint of both in the code: `Player.gd:115-118` has a commented-out stub —
 
 ```gdscript
 ## This is how / where we could implement cursor animations.
@@ -25,7 +27,7 @@ The roadmap line is genuinely two related-but-different things, and there's alre
 
 **Why the old stub as written wouldn't have worked:** it positions the animation node using raw `event.position` (screen coordinates). Every other command call site in `Player.gd` deliberately converts screen coordinates to world coordinates first (`(((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())`) before using them for anything gameplay-related — `Camera.pan_position`/zoom mean screen and world coordinates only match at one specific zoom/pan state. A ping meant to mark "this spot on the ground" needs to live in world space and use that same converted `world_position`, not the raw event position.
 
-**Design:** add a child node directly to `Player` (not under its `CanvasLayer`, which is screen-space UI — this needs to pan and zoom with the map) — an `AnimatedSprite2D` named e.g. `OrderPing`, starting hidden, with a short one-shot animation (even a simple expanding-ring/fade works; doesn't need real art to start with a placeholder circle). Trigger it from the exact two places that already compute a converted `world_position` for a command — `_queue_command_at_world_position()`'s two branches — so no new coordinate math is needed anywhere:
+**Design:** add a child node directly to `Player` (not under its `CanvasLayer`, which is screen-space UI — this needs to pan and zoom with the map) — an `AnimatedSprite2D` named e.g. `OrderPing`, starting hidden, with a short one-shot animation (even a simple expanding-ring/fade works; doesn't need real art to start with a placeholder circle). Trigger it from `_queue_command_at_world_position()`, which already has the converted `world_position`, so no new coordinate math is needed anywhere:
 
 ```gdscript
 # Player.gd
@@ -42,7 +44,7 @@ func _show_order_ping(world_position: Vector2, command_type: Command.Type) -> vo
 	order_ping.play("ping")
 ```
 
-Call `_show_order_ping(world_position, effective_command_type)` right after each branch in `_queue_command_at_world_position()` appends to `command_list`/`shift_command_queue` (both `MOUSE_BUTTON_LEFT`'s and `MOUSE_BUTTON_RIGHT`'s branches already have `world_position` and the resolved command type in scope at that point). This is local-only, exactly like the right-click-attack flash — no RPC, purely a convenience for the clicking player, so multiplayer peers never see each other's pings.
+Call `_show_order_ping(world_position, command_issued.type)` right after each branch in `_queue_command_at_world_position()` appends to `command_list`/`shift_command_queue`. This assumes the right-click doc's proposed `_build_click_command()` has landed; both branches then build `command_issued` through it, so its `.type` is already the resolved type (`MOVE` for a default right-click, `ATTACK` when the click landed on a target). In the `MOUSE_BUTTON_LEFT` branch, only ping inside the `if pending_command_type != NONE` block, since a left-click with nothing armed isn't an order. For `ATTACK` you may want to skip the ground ping entirely, because the target's red ring flash (`Unit.flash_attack_target()`) already confirms the order on the unit itself. This is local-only, exactly like the right-click-attack flash — no RPC, purely a convenience for the clicking player, so multiplayer peers never see each other's pings.
 
 **Not in scope here:** real animation art. This is a placeholder-friendly design (a plain shrinking circle via `AnimationPlayer` on a `Sprite2D` works fine to validate the mechanism) — swap in real frames later without touching any of the trigger logic above.
 
@@ -95,15 +97,17 @@ func _update_cursor_state(event: InputEventMouseMotion) -> void:
 	if camera.panning:
 		cursor_controller.set_state(CursorController.State.PANNING)
 		return
-	if pending_command_type != Command.Type.NONE:
-		cursor_controller.set_state(CursorController.State.COMMAND_ARMED)
-		return
 	if selected.is_empty():
 		cursor_controller.set_state(CursorController.State.DEFAULT)
 		return
 	var world_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 	var hovered_unit := _query_unit_at_point(world_position)
-	if hovered_unit == null:
+	if pending_command_type == Command.Type.ATTACK_MOVE and hovered_unit != null:
+		# Attack-move onto any hitbox (own units too) becomes a direct attack.
+		cursor_controller.set_state(CursorController.State.HOVER_ENEMY)
+	elif pending_command_type != Command.Type.NONE:
+		cursor_controller.set_state(CursorController.State.COMMAND_ARMED)
+	elif hovered_unit == null:
 		cursor_controller.set_state(CursorController.State.DEFAULT)
 	elif hovered_unit.unit_owner != null and hovered_unit.unit_owner.team != team:
 		cursor_controller.set_state(CursorController.State.HOVER_ENEMY)
@@ -113,7 +117,7 @@ func _update_cursor_state(event: InputEventMouseMotion) -> void:
 		cursor_controller.set_state(CursorController.State.DEFAULT)
 ```
 
-Note `HOVER_ENEMY` uses the same `unit_owner.team != team` test the right-click-attack design uses — deliberately, so the cursor never promises something right-click won't actually do. `HOVER_OWN_UNIT` uses `valid_commanders`, matching selection's own authority check, for the same reason.
+Note `HOVER_ENEMY` mirrors the proposed `_build_click_command()`'s rules exactly: with nothing armed it uses the same `unit_owner.team != team` test, and with Attack-Move armed any hovered unit counts. That way the cursor never promises something the click won't actually do. If those rules ever change, change both (or have both call one shared `_would_attack(unit, command_type)` helper). `HOVER_OWN_UNIT` uses `valid_commanders`, matching selection's own authority check, for the same reason.
 
 **Scope note:** start with just `DEFAULT`/`PANNING`/`COMMAND_ARMED` if `HOVER_ENEMY`/`HOVER_OWN_UNIT` art isn't ready yet — the per-frame hover query is only needed for those last two states; if you're not showing a distinct hover cursor yet, skip calling `_query_unit_at_point()` at all in `_update_cursor_state()` and this is a near-zero-cost feature until the art exists to justify it.
 
@@ -154,8 +158,12 @@ func _recall_control_group(slot: int) -> void:
 	var is_double_tap := _last_recall_time_by_group.has(slot) and (now - _last_recall_time_by_group[slot]) < DOUBLE_TAP_WINDOW_MS
 	_last_recall_time_by_group[slot] = now
 
+	# _execute_box_selection() takes a typed Array[NodePath]; map() returns an
+	# untyped Array, so copy into a typed one first.
+	var paths: Array[NodePath] = []
+	paths.assign(alive_units.map(func(u): return u.get_path()))
 	_deselect_all.rpc()
-	_execute_box_selection.rpc(alive_units.map(func(u): return u.get_path()))
+	_execute_box_selection.rpc(paths)
 
 	if is_double_tap:
 		var centroid := Vector2.ZERO
