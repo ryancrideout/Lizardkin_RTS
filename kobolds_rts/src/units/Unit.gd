@@ -288,7 +288,11 @@ func deal_damage() -> void:
 		return
 	var target = targeting.get_target()
 	if target != null:
-		target.set_last_attacker_team(unit_owner.team if unit_owner else null)
+		var attacker_team = unit_owner.team if unit_owner else null
+		# Attack-move can target your own units. Don't let killing one pay out
+		# its score bounty to your own team.
+		if target.unit_owner == null or attacker_team != target.unit_owner.team:
+			target.set_last_attacker_team(attacker_team)
 		target.health_component.receive_damage.rpc(damage)
 
 func flash_attack_target() -> void:

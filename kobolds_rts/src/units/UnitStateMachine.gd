@@ -70,16 +70,21 @@ func _execute_command(issued_command: Dictionary):
 			active_command_type = Commands.NONE
 			_set_state(State.IDLE)
 		Command.Type.ATTACK:
-			active_command_type = Commands.ATTACK
 			var target = parent.get_node_or_null(issued_command.target_path)
-			if target != null and is_instance_valid(target):
-				parent.set_attack_target(target)
+			if not parent.stats.can_attack:
+				# Unarmed units just walk to where the target was clicked.
+				active_command_type = Commands.MOVE
+				parent.set_movement_target(issued_command.position)
+				_set_state(State.MOVING)
+			elif target != null and is_instance_valid(target) and target != parent:
+				active_command_type = Commands.ATTACK
+				parent.targeting.set_target(target)
 				_set_state(State.ENGAGING)
 			else:
 				# Target already gone by the time this executed (died between click and
 				# RPC arrival, or - see the save/load note below - a stale path from a
 				# reloaded, previously-queued command). Just idle out instead of erroring.
-				active_command_type = Commands.NONE
+				active_command_type = Commands.ATTACK
 				_set_state(State.IDLE)
 
 func _on_command_completed():
@@ -132,6 +137,11 @@ func _get_transition():
 					if enemy != null and parent.stats.can_attack:
 						parent.targeting.set_target(enemy)
 						_set_state(State.ENGAGING)
+				Commands.ATTACK:
+					# Every way a direct attack ends (target died, was freed, or never
+					# existed) lands here, so this is the one place it completes.
+					active_command_type = Commands.NONE
+					command_completed.emit()
 
 		State.MOVING:
 			var enemy = parent.targeting.best_enemy_target() if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) else null
@@ -160,11 +170,11 @@ func _get_transition():
 			elif target.is_dying():
 				_set_state(State.IDLE)
 				parent.targeting.clear_target()
-				if active_command_type == Commands.ATTACK:
-					active_command_type = Commands.NONE
-					command_completed.emit()
+				#if active_command_type == Commands.ATTACK:
+					#active_command_type = Commands.NONE
+					#command_completed.emit()
 			elif active_command_type == Commands.ATTACK:
-				if parent.attack_target_within_range():
+				if parent.targeting.target_within_range():
 					_set_state(State.ATTACKING)
 			else:
 				var enemy_in_range = parent.targeting.closest_enemy_within_range()
@@ -172,8 +182,6 @@ func _get_transition():
 					parent.targeting.set_target(enemy_in_range)
 					_set_state(State.ATTACKING)
 				else:
-					# NOTE: Once explicit right-click attack orders exist, skip this
-					# for them so a player-chosen target sticks.
 					parent.targeting.reconsider_target()
 
 		State.ATTACKING:
@@ -181,9 +189,9 @@ func _get_transition():
 			if target != null and target.is_dying():
 				_set_state(State.IDLE)
 				parent.targeting.clear_target()
-				if active_command_type == Commands.ATTACK:
-						active_command_type = Commands.NONE
-						command_completed.emit()
+				#if active_command_type == Commands.ATTACK:
+					#active_command_type = Commands.NONE
+					#command_completed.emit()
 
 		State.DYING:
 			pass
