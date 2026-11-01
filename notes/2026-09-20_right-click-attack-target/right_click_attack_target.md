@@ -1,6 +1,7 @@
 # Right-Click-to-Attack a Specific Unit (2026-09-20, reviewed 2026-10-25)
 
-**Status:** First pass implemented on branch `right_click_attack` (commit `8ba33e7`), not yet play-tested. A 2026-10-25 review against the components refactor found the bugs listed below. **None of them are fixed in code yet.** Each one has a proposed fix to apply by hand. This doc also proposes the StarCraft-style "attack-move onto a hitbox becomes a direct attack" rule, which isn't implemented yet either.
+**Status (2026-11-01):** Bugs 1-7 and the attack-move proposal were applied in `a63dcfc`. Attack-move onto a unit works in play-testing, but the right-click branch kept its old pre-query block, which broke plain right-click attacks. See **`right_click_review_2_and_follow.md`** for that fix, three more bugs, and the new Follow command.
+**Original status:** First pass implemented on branch `right_click_attack` (commit `8ba33e7`). A 2026-10-25 review against the components refactor found the bugs listed below.
 **Phase:** Phase 6, command/input polish.
 **Relates to:** `src/player/Player.gd`, `src/globals/Command.gd`, `src/units/UnitStateMachine.gd`, `src/units/Unit.gd`, `src/globals/SaveLoadManager.gd`, `src/components/TargetingComponent.gd`.
 **Follow-ups (same folder):**
