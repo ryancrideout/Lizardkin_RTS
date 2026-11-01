@@ -283,14 +283,14 @@ func _on_command_card_pressed(command_type: Command.Type) -> void:
 
 func _on_minimap_left_clicked(world_position: Vector2) -> void:
 	if pending_command_type != Command.Type.NONE:
-		_queue_command_at_world_position(world_position, MOUSE_BUTTON_LEFT)
+		_queue_command_at_world_position(world_position, MOUSE_BUTTON_LEFT, false, false)
 	else:
 		camera.position = world_position
 		camera.reset_smoothing()
 		camera._fix_out_of_bounds_camera()
 
 func _on_minimap_right_clicked(world_position: Vector2) -> void:
-	_queue_command_at_world_position(world_position, MOUSE_BUTTON_RIGHT)
+	_queue_command_at_world_position(world_position, MOUSE_BUTTON_RIGHT, false, false)
 
 func _read_shift_command(event):
 	if event is InputEventKey:
@@ -372,22 +372,6 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 			if is_shift_command:
 				previous_mouse_location = world_position
 		MOUSE_BUTTON_RIGHT:
-			# var target_path: NodePath = NodePath()
-			var effective_command_type := pending_command_type
-			if effective_command_type == Command.Type.NONE:
-				var target_unit := _query_unit_at_point(world_position)
-				# "Enemy" here means not on my team - deliberately unit_owner.team, not
-				# valid_commanders (which is about direct command authority, not team
-				# membership; using valid_commanders here would let you "attack" a
-				# teammate's units in any future multi-player-per-team mode).
-				if target_unit != null and target_unit.unit_owner != null and target_unit.unit_owner.team != team:
-					effective_command_type = Command.Type.ATTACK
-					# var target_path = target_unit.get_path()
-					target_unit.flash_attack_target()
-				else:
-					effective_command_type = Command.Type.MOVE
-				_set_pending_command_type(effective_command_type)
-			# command_issued = Command.new(pending_command_type, world_position, Time.get_ticks_msec(), target_path)
 			command_issued = _build_click_command(pending_command_type, world_position, can_target_units)
 			if is_shift_command:
 				shift_command_queue.append(command_issued.to_dict())

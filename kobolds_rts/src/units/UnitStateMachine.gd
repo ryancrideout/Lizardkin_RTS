@@ -76,7 +76,7 @@ func _execute_command(issued_command: Dictionary):
 				active_command_type = Commands.MOVE
 				parent.set_movement_target(issued_command.position)
 				_set_state(State.MOVING)
-			elif target != null and is_instance_valid(target) and target != parent:
+			elif target != null and target != parent:
 				active_command_type = Commands.ATTACK
 				parent.targeting.set_target(target)
 				_set_state(State.ENGAGING)
@@ -170,9 +170,6 @@ func _get_transition():
 			elif target.is_dying():
 				_set_state(State.IDLE)
 				parent.targeting.clear_target()
-				#if active_command_type == Commands.ATTACK:
-					#active_command_type = Commands.NONE
-					#command_completed.emit()
 			elif active_command_type == Commands.ATTACK:
 				if parent.targeting.target_within_range():
 					_set_state(State.ATTACKING)
@@ -189,9 +186,6 @@ func _get_transition():
 			if target != null and target.is_dying():
 				_set_state(State.IDLE)
 				parent.targeting.clear_target()
-				#if active_command_type == Commands.ATTACK:
-					#active_command_type = Commands.NONE
-					#command_completed.emit()
 
 		State.DYING:
 			pass
@@ -214,9 +208,12 @@ func _enter_state(new_state):
 			parent.set_collision_layer_value(2, false)
 			
 	match new_state:
-		State.IDLE, State.ATTACKING, State.DYING:
-			# Stop movement command timer as we're no longer in a movement command.
+		State.IDLE, State.ENGAGING, State.ATTACKING, State.DYING:
+			# Both timers only track progress along a move path. Stop them as soon as
+			# we're doing anything else, so a leftover timeout from an earlier move
+			# can't cancel the command that replaced it.
 			parent.movement_command_timer.stop()
+			parent.stop_timer.stop()
 
 @rpc("authority", "call_local", "reliable")
 func set_dying_state():

@@ -62,7 +62,7 @@ var _sidestep_time_left := 0.0
 var _sidestep_side := 1.0
 
 const TARGET_FLASH_COLOR := Color(1, 0, 0, 1)
-const TARGET_FLASH_DURATION := 0.3
+const TARGET_FLASH_DURATION := 1.0
 
 var _target_flash_tween: Tween = null
 
