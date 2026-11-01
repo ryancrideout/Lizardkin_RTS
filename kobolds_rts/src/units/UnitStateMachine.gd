@@ -18,10 +18,18 @@ enum Commands {
 	ATTACK_MOVE,
 	HOLD,
 	PATROL,
-	ATTACK
+	ATTACK,
+	FOLLOW
 }
 var active_command_type: Commands = Commands.NONE
 var active_command = null
+
+# Follow: stop once this close to the target, start again once it gets farther
+# than RESUME (the gap stops twitching), and re-path once the target has moved
+# REPATH away from where our current path leads. Unit radii are ~8 px.
+const FOLLOW_STOP_DISTANCE := 24.0
+const FOLLOW_RESUME_DISTANCE := 40.0
+const FOLLOW_REPATH_DISTANCE := 16.0
 
 func _ready():
 	if get_parent().load_state != null:
@@ -86,6 +94,15 @@ func _execute_command(issued_command: Dictionary):
 				# reloaded, previously-queued command). Just idle out instead of erroring.
 				active_command_type = Commands.ATTACK
 				_set_state(State.IDLE)
+		Command.Type.FOLLOW:
+			active_command_type = Commands.FOLLOW
+			var follow_target = _get_follow_target()
+			if follow_target != null:
+				parent.set_movement_target(follow_target.position)
+				_set_state(State.MOVING)
+			else:
+				# Target gone, or ourselves. IDLE completes it next tick.
+				_set_state(State.IDLE)
 
 func _on_command_completed():
 	if state == State.DYING:
@@ -142,8 +159,28 @@ func _get_transition():
 					# existed) lands here, so this is the one place it completes.
 					active_command_type = Commands.NONE
 					command_completed.emit()
+				Commands.FOLLOW:
+					var follow_target = _get_follow_target()
+					if follow_target == null:
+						# Target died or was freed. Like ATTACK, this is the one place
+						# a follow completes.
+						active_command_type = Commands.NONE
+						command_completed.emit()
+					elif parent.position.distance_to(follow_target.position) > FOLLOW_RESUME_DISTANCE:
+						parent.set_movement_target(follow_target.position)
+						_set_state(State.MOVING)
 
 		State.MOVING:
+			if active_command_type == Commands.FOLLOW:
+				var follow_target = _get_follow_target()
+				if follow_target == null:
+					_set_state(State.IDLE)
+				elif parent.position.distance_to(follow_target.position) < FOLLOW_STOP_DISTANCE:
+					parent.movement_target = parent.position
+					_set_state(State.IDLE)
+				elif follow_target.position.distance_to(parent.movement_target) > FOLLOW_REPATH_DISTANCE:
+					parent.set_movement_target(follow_target.position)
+				return
 			var enemy = parent.targeting.best_enemy_target() if (active_command_type == Commands.ATTACK_MOVE or active_command_type == Commands.PATROL) else null
 			if enemy != null and parent.stats.can_attack:
 				parent.targeting.set_target(enemy)
@@ -231,7 +268,9 @@ func _on_StopTimer_timeout():
 	if state != State.DYING:
 		_set_state(State.IDLE)
 		parent.movement_target = parent.position
-		active_command_type = Commands.NONE
+		# A follow never ends just because we stopped moving - IDLE restarts it.
+		if active_command_type != Commands.FOLLOW:
+			active_command_type = Commands.NONE
 
 # Timer signal that runs when it has been determined that a command should clock out.
 func _on_MovementCommandTimer_timeout() -> void:
@@ -239,6 +278,10 @@ func _on_MovementCommandTimer_timeout() -> void:
 		if parent.previous_distance_to_target != null:
 			var current_distance_to_target = parent.position.distance_to(parent.movement_target)
 			if abs(current_distance_to_target - parent.previous_distance_to_target) < parent.movement_threshold:
+				if active_command_type == Commands.FOLLOW:
+					# Stuck while following: pause, but keep following.
+					_set_state(State.IDLE)
+					parent.movement_target = parent.position
 				# If the array isn't empty, we're working with a shift command and want to move 
 				# onto the next command.
 				if command_queue.size() != 0:
@@ -268,3 +311,12 @@ func _on_AnimationPlayer_animation_finished(_anim_name: StringName) -> void:
 			# Set the parent object to be null as it can still techncially exist after a 
 			# queue_free call.
 			parent = null
+
+# The unit an active FOLLOW is following, or null once it's gone, dying, or us.
+func _get_follow_target():
+	if active_command == null:
+		return null
+	var target = parent.get_node_or_null(active_command.get("target_path", NodePath()))
+	if target == null or target == parent or target.is_dying():
+		return null
+	return target

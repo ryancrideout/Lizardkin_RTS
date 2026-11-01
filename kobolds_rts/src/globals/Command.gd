@@ -9,7 +9,8 @@ enum Type {
 	PATROL,
 	HOLD,
 	STOP,
-	ATTACK
+	ATTACK,
+	FOLLOW
 }
 
 var type: Command.Type
@@ -28,3 +29,7 @@ func to_dict() -> Dictionary:
 
 static func from_dict(data: Dictionary) -> Command:
 	return Command.new(data.type, data.position, data.timestamp, data.get("target_path", NodePath()))
+
+# Commands whose target_path points at a unit (needs save/load remapping).
+static func targets_unit(command_type: int) -> bool:
+	return command_type == Type.ATTACK or command_type == Type.FOLLOW

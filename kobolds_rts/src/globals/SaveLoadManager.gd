@@ -271,7 +271,7 @@ func save_units(units: Array) -> void:
 func _prepare_command_dict_for_save(command_dict: Dictionary, unit: Node, index_by_instance_id: Dictionary) -> Dictionary:
 	var prepared: Dictionary = command_dict.duplicate()
 	prepared.erase("target_path")
-	if prepared.type == Command.Type.ATTACK:
+	if Command.targets_unit(prepared.type):
 		var target_node = unit.get_node_or_null(command_dict.target_path)
 		if target_node != null and index_by_instance_id.has(target_node.get_instance_id()):
 			prepared.target_index = index_by_instance_id[target_node.get_instance_id()]
@@ -287,7 +287,7 @@ func _prepare_command_dict_for_save(command_dict: Dictionary, unit: Node, index_
 func _resolve_command_target(command_dict, unit_parameters: Dictionary) -> void:
 	if command_dict == null:
 		return
-	if command_dict.type == Command.Type.ATTACK:
+	if Command.targets_unit(command_dict.type):
 		var target_index = command_dict.get("target_index", -1)
 		if target_index >= 0 and unit_parameters.has(target_index):
 			command_dict.target_path = unit_parameters[target_index].unit_object.get_path()

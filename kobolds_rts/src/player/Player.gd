@@ -408,21 +408,26 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 		unit_index += 1
 
 # Builds the command for a click. Like StarCraft, a click that lands on a unit's
-# hitbox can become a direct ATTACK on it:
-# - Attack-move: any unit, including your own.
-# - Default right-click (nothing armed): enemies only, otherwise it's a plain move.
+# hitbox can target that unit:
+# - Attack-move: ATTACK any unit, including your own.
+# - Default right-click (nothing armed): ATTACK an enemy, FOLLOW an own/allied
+#   unit, otherwise it's a plain move.
 # Move/Patrol ignore hitboxes. Minimap clicks pass can_target_units = false, since
 # a minimap pixel covers too much ground to mean "that unit".
 func _build_click_command(command_type: Command.Type, world_position: Vector2, can_target_units: bool) -> Command:
 	var timestamp := Time.get_ticks_msec()
 	if can_target_units and (command_type == Command.Type.ATTACK_MOVE or command_type == Command.Type.NONE):
 		var target_unit := _query_unit_at_point(world_position)
-		# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
-		# about command authority.
-		if target_unit != null and (command_type == Command.Type.ATTACK_MOVE or
-				(target_unit.unit_owner != null and target_unit.unit_owner.team != team)):
-			target_unit.flash_attack_target()
-			return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
+		if target_unit != null:
+			# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
+			# about command authority.
+			var is_enemy: bool = target_unit.unit_owner != null and target_unit.unit_owner.team != team
+			if command_type == Command.Type.ATTACK_MOVE or is_enemy:
+				target_unit.flash_command_target(Unit.ATTACK_FLASH_COLOR)
+				return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
+			if target_unit.unit_owner != null:
+				target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
+				return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
 	if command_type == Command.Type.NONE:
 		command_type = Command.Type.MOVE
 	return Command.new(command_type, world_position, timestamp)
