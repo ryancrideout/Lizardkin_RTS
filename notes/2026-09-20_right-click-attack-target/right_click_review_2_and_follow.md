@@ -4,6 +4,82 @@
 **Relates to:** `src/player/Player.gd`, `src/globals/Command.gd`, `src/units/UnitStateMachine.gd`, `src/units/Unit.gd`, `src/globals/SaveLoadManager.gd`.
 **Parent doc:** `right_click_attack_target.md` (Bugs 1-7 and the attack-move proposal there are applied on the branch, except where noted below).
 
+**Update (2026-11-01, commit `d29de81`):** Bug A, Bug B, Bug C, and Follow are applied, and Follow works in play-testing. Right-click on an enemy still didn't attack. That was **my design error (Bug D below), not a transcription mistake.** The review also found one small transcription slip (Bug E).
+
+---
+
+## Bug D: right-click on an enemy turns into a MOVE when the enemy has no owner (design error in this doc)
+
+**Symptoms seen in play-testing (both have this one cause):**
+1. Right-click an enemy: no red flash, and the units just walk over to it.
+2. The "Attack walks to the click spot first" quirk: units ignore the target even once it's in range and walking into them. They only fight after reaching the spot that was clicked. That's because the order **was a `MOVE`** to the click point. On arrival the unit goes `IDLE` + `NONE`, and normal auto-acquire then picks the enemy. A real `ATTACK` checks `target_within_range()` every tick while `ENGAGING`, so it would swing as soon as the target came into range.
+
+**Cause:** single-player only registers one player. `MapSetup._on_start_button_pressed()` adds only `GameManager.Players[0]`. The test map's enemy Lizardkin have `player_id = 1`, so `BaseMap.set_unit_owner()` finds no player for them and leaves `unit_owner == null`. The `_build_click_command()` I wrote treats them like this:
+- `is_enemy = unit_owner != null and unit_owner.team != team` gives `false`
+- `if target_unit.unit_owner != null:` (Follow) also fails
+- so it falls through to `MOVE`, with no flash
+
+Attack-move worked because it doesn't look at owners. Follow worked because your own units do have an owner.
+
+The rest of the game already treats "no owner" as hostile:
+- `VisionComponent` adds anything whose `unit_owner != unit.unit_owner` to `possible_targets`.
+- `FogOfWar` only reveals units whose `unit_owner.team == local_team`.
+- `deal_damage()`'s bounty guard has its own `unit_owner == null` case.
+
+The click builder should agree. **Fix (`Player._build_click_command()`):** only units on your own team are friendly, so anything else gets attacked, and Follow becomes the plain `else`:
+
+```gdscript
+func _build_click_command(command_type: Command.Type, world_position: Vector2, can_target_units: bool) -> Command:
+	var timestamp := Time.get_ticks_msec()
+	if can_target_units and (command_type == Command.Type.ATTACK_MOVE or command_type == Command.Type.NONE):
+		var target_unit := _query_unit_at_point(world_position)
+		if target_unit != null:
+			# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
+			# about command authority. Ownerless units (e.g. a test map's units for a
+			# player slot nobody filled) count as enemies, matching VisionComponent.
+			var is_enemy: bool = target_unit.unit_owner == null or target_unit.unit_owner.team != team
+			if command_type == Command.Type.ATTACK_MOVE or is_enemy:
+				target_unit.flash_command_target(Unit.ATTACK_FLASH_COLOR)
+				return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
+			target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
+			return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
+	if command_type == Command.Type.NONE:
+		command_type = Command.Type.MOVE
+	return Command.new(command_type, world_position, timestamp)
+```
+
+Also update the `Right-click | Empty ground, or an ownerless unit | MOVE` row in the Follow table below. Ownerless units are now attacked.
+
+**Side note on the test setup:** in a real skirmish against a second player or AI, enemies have an owner and the old code would have worked. The bug only shows up in single-player test maps with units for an unfilled slot. The fix is still right, because ownerless units shouldn't be followable or invisible to right-click.
+
+## Bug E: the stuck-timer guard was transcribed as `if`, not `elif` (`UnitStateMachine.gd:287`)
+
+In `_on_MovementCommandTimer_timeout()`, the line after the `FOLLOW` block reads `if command_queue.size() != 0:`. It should be `elif`. As written, a stuck follower first pauses correctly, and then:
+- with an empty queue, it falls into the `else` and sets `active_command_type = Commands.NONE`, which ends the follow;
+- with a shift queue, it emits `command_completed` and skips to the next command.
+
+You'd see this when followers jam behind each other in a tight spot. They stop following for good instead of starting again. Fix:
+
+```gdscript
+				if active_command_type == Commands.FOLLOW:
+					# Stuck while following: pause, but keep following.
+					_set_state(State.IDLE)
+					parent.movement_target = parent.position
+				# If the array isn't empty, we're working with a shift command and want to move
+				# onto the next command.
+				elif command_queue.size() != 0:
+					command_completed.emit()
+```
+
+## Rest of the `d29de81` check
+
+Matches the doc: the right-click branch, the minimap `false, false` arguments, the `_enter_state()` timer stops, the `FOLLOW` enum/constants/`_execute_command()`/IDLE/MOVING branches, `_get_follow_target()`, and the `_on_StopTimer_timeout()` guard. Your `ATTACK` case also dropped the redundant `is_instance_valid()`, which is fine.
+
+**Re-test after D and E:**
+- Right-click an enemy Lizardkin on the single-player test map → red flash, chase, and it swings **as soon as** the target is in range, including when the target walks into it before the attacker reaches the click spot.
+- Right-click your own unit → still a green flash and Follow.
+- Jam two or three followers through a narrow gap → they keep following once they're through (Bug E).
+
 ---
 
 ## Bug A: right-click on an enemy never makes a real attack (root cause of the play-test bug)
@@ -92,7 +168,7 @@ The same leak exists for attack-move today (`MOVING` → `ENGAGING` keeps the mo
 |---|---|---|
 | Right-click, nothing armed | Enemy unit | `ATTACK` it, red flash (Bug A fix) |
 | Right-click, nothing armed | Own or allied unit | **`FOLLOW` it, green flash (new)** |
-| Right-click, nothing armed | Empty ground, or an ownerless unit | `MOVE` |
+| Right-click, nothing armed | Empty ground | `MOVE` (ownerless units are attacked, see Bug D) |
 | Attack-move | Any unit | `ATTACK` it (unchanged) |
 | Move / Patrol armed, or any minimap click | Anything | Hitboxes ignored (unchanged) |
 
