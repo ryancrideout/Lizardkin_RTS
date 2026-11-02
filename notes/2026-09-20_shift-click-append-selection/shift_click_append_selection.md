@@ -2,13 +2,15 @@
 
 **Status:** Design proposal with full code, not yet applied. Written for the Phase 6 roadmap line: "Append new units to an existing selection of units — I think we'll have to change Shift Click so that left click alone doesn't issue commands, but rather can append units to selection if it intersects with the unit hit box."
 **Phase:** Phase 6, command/input polish.
-**Relates to:** `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md` (reuses that doc's `_query_unit_at_point()` helper as-is — see the note at the end of this doc).
+**Relates to:** `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md`. That feature added `Player._query_unit_at_point()` on branch `right_click_attack`; this doc reuses it.
+
+**2026-10-25 check against the components refactor and right-click attack:** nothing here touches targeting or vision, so the components refactor doesn't change this design. Updated: line references, the `_query_unit_at_point()` note (it exists on the branch; the right-click doc proposes retyping it to `Unit` and skipping fogged/dying units), the append RPC (it was missing the `_movement_group_snapshot` reset), and the testing checklist (once the right-click doc's attack-move proposal lands, attack-move onto your own unit becomes an attack; also a few expectations were wrong about what a shift-left-click with nothing armed does today).
 
 ---
 
 ## What Shift currently means, and the conflict
 
-Today, Shift is a single, unconditional modifier in `Player._unhandled_input()` (`Player.gd:76-107`): whenever `Input.is_action_pressed("shift")` is true and something's selected, **every** input event — mouse or keyboard — routes into `_read_shift_command()`, whose entire job is queuing commands (drawing the little path-preview lines, appending to `shift_command_queue`). There's no path anywhere today where holding Shift and clicking means "select," only "queue."
+Today, Shift is a single, unconditional modifier in `Player._unhandled_input()` (`Player.gd:77-118`): whenever `Input.is_action_pressed("shift")` is true and something's selected, **every** input event — mouse or keyboard — routes into `_read_shift_command()`, whose entire job is queuing commands (drawing the little path-preview lines, appending to `shift_command_queue`). There's no path anywhere today where holding Shift and clicking means "select," only "queue."
 
 That's exactly the conflict the roadmap line is calling out: the desired new meaning ("shift-click a unit to add it to my selection") only makes sense for a **left**-click that **lands on a unit's hitbox** — everything else Shift already does (queuing a move/attack-move/patrol waypoint on empty ground, shift-queuing with the keyboard hotkeys, shift-right-click) needs to keep working exactly as it does now.
 
@@ -16,9 +18,9 @@ That's exactly the conflict the roadmap line is calling out: the desired new mea
 
 ## Design
 
-**Only intercept the narrowest case that actually needs to change:** a Shift+left-click, on press, while nothing's explicitly armed (`pending_command_type == Command.Type.NONE`). That last condition isn't arbitrary — it's the exact same precondition normal (non-shift) left-click selection already requires before it'll start a box-selection (`Player.gd:79,82`: a click with a command armed always confirms that command, shift or not). Piggybacking on that existing boundary means:
+**Only intercept the narrowest case that actually needs to change:** a Shift+left-click, on press, while nothing's explicitly armed (`pending_command_type == Command.Type.NONE`). That last condition isn't arbitrary — it's the exact same precondition normal (non-shift) left-click selection already requires before it'll start a box-selection (`Player.gd:80,83`: a click with a command armed always confirms that command, shift or not). Piggybacking on that existing boundary means:
 
-- If a command is armed and you shift-click anywhere (unit or not) → unchanged, still confirms the armed command at that position, exactly as today.
+- If a command is armed and you shift-click anywhere → unchanged, still goes through `_queue_command_at_world_position()` exactly as today. Note that once the right-click doc's attack-move proposal lands, a click on *any* unit (yours included) with Attack-Move armed becomes a direct `ATTACK` on it. That's intended, and it's another reason this interception must stay behind the `pending_command_type == NONE` guard.
 - If nothing's armed and your click **doesn't** land on a unit you own → falls through untouched to the existing `_read_shift_command()` path below it. Empty-ground shift-clicks, shift-clicks on enemies, shift+right-click, shift+keyboard hotkeys: all completely unaffected.
 - If nothing's armed and your click **does** land on a unit you own → append it to the selection instead, and stop (don't also let it fall into the command-queue path).
 
@@ -45,7 +47,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Shift+left-click directly on a unit's hitbox appends it to the current selection
 		# instead of being swallowed by the shift-command dispatch below. Only applies with
 		# nothing explicitly armed - matches the same precondition normal left-click
-		# selection already requires (Player.gd:82 above), so an armed command's behavior
+		# selection already requires (Player.gd:83 above), so an armed command's behavior
 		# under shift is completely untouched. A shift+click that misses every unit (empty
 		# ground, an enemy) is deliberately left alone here and falls through unchanged.
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed \
@@ -69,11 +71,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		# ...unchanged from here down (shift-release, non-shift command reading, escape)...
 ```
 
-Note the check uses `target_unit.valid_commanders.has(player_id)` — the same "can I actually command this unit" test box-selection already uses (`Player.gd:190`), not the `unit_owner.team != team` test the right-click-attack design uses. That's deliberate, not an inconsistency between the two docs: selecting is a command-authority question ("is this unit mine to select"), attacking is a team question ("is this unit an enemy") — the codebase already draws exactly this distinction elsewhere (`FogOfWar` uses team for friend/foe, box-selection uses `valid_commanders` for "can I select it"), and each feature here is using the one that actually matches what it's deciding.
+Note the check uses `target_unit.valid_commanders.has(player_id)` — the same "can I actually command this unit" test box-selection already uses (`Player.gd:201`), not the `unit_owner.team != team` test the right-click-attack design uses. That's deliberate, not an inconsistency between the two docs: selecting is a command-authority question ("is this unit mine to select"), attacking is a team question ("is this unit an enemy") — the codebase already draws exactly this distinction elsewhere (`FogOfWar` uses team for friend/foe, box-selection uses `valid_commanders` for "can I select it"), and each feature here is using the one that actually matches what it's deciding.
 
 ### The append RPC
 
-Mirrors `_execute_box_selection()`'s per-unit bookkeeping (`Player.gd:195-209`) — connect the death-pruning signal, call `select()`, set `active_commander`, refresh the command-card's selection panel — just for one unit instead of a list, and skipping any unit that's already selected (append, not toggle):
+Mirrors `_execute_box_selection()`'s per-unit bookkeeping (`Player.gd:220-236`) — connect the death-pruning signal, call `select()`, set `active_commander`, refresh the command-card's selection panel, and drop the cached movement group — just for one unit instead of a list, and skipping any unit that's already selected (append, not toggle):
 
 ```gdscript
 # Player.gd
@@ -92,7 +94,11 @@ func _append_unit_to_selection(unit_path: NodePath) -> void:
 	unit.select()
 	unit.active_commander = self
 	command_card_ui.selection_panel.update_from_selection(selected)
+	# Selection changed, so the next order needs a fresh movement group (see get_movement_group()).
+	_movement_group_snapshot = null
 ```
+
+Don't skip the `_movement_group_snapshot = null` line. `get_movement_group()` caches the selection the first time an order is given. Without the reset, the appended unit isn't in the cached group, so `_check_for_colliders_reaching_target()` won't treat it as a squad-mate when arriving at a move target.
 
 ---
 
@@ -102,7 +108,7 @@ func _append_unit_to_selection(unit_path: NodePath) -> void:
 
 **This is append-only, not toggle.** Shift-clicking a unit that's already selected today is a no-op (the `if selected.has(unit): return` guard). Some RTS conventions instead *remove* an already-selected unit on a second shift-click. The roadmap line says "append," so that's what's built — flip that one guard into a remove-instead-of-return if you decide you want toggle behavior later; it's a one-line change, not a design change.
 
-**Reuses `_query_unit_at_point()` from the right-click-attack design — don't re-derive it.** If `right_click_attack_target.md`'s feature lands first, this is a straight import of the exact same function already sitting in `Player.gd`. If this feature lands first instead, write `_query_unit_at_point()` once (copy it from that doc) and both features share it.
+**Reuses `_query_unit_at_point()` — don't re-derive it.** It exists in `Player.gd` on branch `right_click_attack`. On the branch it returns `Node`, so `target_unit.valid_commanders` below depends on the right-click doc's **Bug 4** fix (retype to `Unit`). The same doc's **Bug 5** fix (skip fogged/dying units) is also correct for selection, since your own units are never fogged.
 
 ---
 
@@ -110,7 +116,9 @@ func _append_unit_to_selection(unit_path: NodePath) -> void:
 
 - Select a unit, shift-click a second (different) unit directly → both end up selected.
 - Shift-click a unit that's already selected → no change (not removed, not duplicated).
-- Shift-click empty ground with units selected → still queues a move command there exactly as before (unaffected fallback path).
-- Shift-click an enemy unit → falls through to the existing shift-command path (queues a command at that position) rather than trying to "select" an enemy — confirms the `valid_commanders` guard is doing its job.
-- Arm a command (e.g. Patrol) from the command card, then shift-click a friendly unit → the armed command still executes at that position; the unit is not appended to selection. (This is what the `pending_command_type == Command.Type.NONE` guard exists to preserve.)
+- Shift-click empty ground with units selected and nothing armed → unchanged from today. That means a preview line is drawn but nothing is queued, because a left-click with nothing armed never queues a command.
+- Shift-click an enemy unit with nothing armed → not selected; falls through to the existing shift-command path, same as empty ground. This confirms the `valid_commanders` guard is doing its job.
+- Arm Patrol, then shift-click a friendly unit → a patrol waypoint is queued at that position; the unit is not appended to the selection. (This is what the `pending_command_type == Command.Type.NONE` guard exists to preserve.)
+- Arm Attack-Move, then shift-click a friendly unit → not an append. Today this queues an attack-move to that point; after the attack-move proposal it queues a direct `ATTACK` on that unit.
+- Shift-click to append a unit, then right-click to move → the appended unit stops with the group at the destination (tests the `_movement_group_snapshot` reset).
 - Shift+right-click, and shift+keyboard hotkeys (M/A/P/H/S while shift held) → completely unaffected, still queue as before.

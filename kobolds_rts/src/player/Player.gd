@@ -202,6 +202,23 @@ func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath
 				paths.append(area.collider.get_parent().get_path())
 	return paths
 
+func _query_unit_at_point(world_position: Vector2) -> Unit:
+	var space = get_world_2d().direct_space_state
+	var query = PhysicsPointQueryParameters2D.new()
+	query.position = world_position
+	query.collide_with_bodies = false
+	query.collide_with_areas = true
+	query.collision_mask = 8
+	var hits := space.intersect_point(query, 8)
+	for hit in hits:
+		if hit.collider.name == "MouseDetection":
+			var unit: Unit = hit.collider.get_parent()
+			# Fog of war hides enemies via 'visible', so this keeps you from clicking
+			# onto units you can't see. Corpses mid-death-animation don't count either.
+			if unit.visible and not unit.is_dying():
+				return unit
+	return null
+
 @rpc("any_peer", "call_local", "reliable")
 func _execute_box_selection(unit_paths: Array[NodePath]):
 	for path in unit_paths:
@@ -266,14 +283,14 @@ func _on_command_card_pressed(command_type: Command.Type) -> void:
 
 func _on_minimap_left_clicked(world_position: Vector2) -> void:
 	if pending_command_type != Command.Type.NONE:
-		_queue_command_at_world_position(world_position, MOUSE_BUTTON_LEFT)
+		_queue_command_at_world_position(world_position, MOUSE_BUTTON_LEFT, false, false)
 	else:
 		camera.position = world_position
 		camera.reset_smoothing()
 		camera._fix_out_of_bounds_camera()
 
 func _on_minimap_right_clicked(world_position: Vector2) -> void:
-	_queue_command_at_world_position(world_position, MOUSE_BUTTON_RIGHT)
+	_queue_command_at_world_position(world_position, MOUSE_BUTTON_RIGHT, false, false)
 
 func _read_shift_command(event):
 	if event is InputEventKey:
@@ -340,11 +357,12 @@ func _set_pending_command_type(new_type: Command.Type) -> void:
 	command_card_ui.command_card.set_armed_command(new_type)
 	command_card_ui.minimap_panel.set_command_armed(new_type != Command.Type.NONE)
 
-func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false) -> void:
+func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false, can_target_units: bool = true) -> void:
 	match button_index:
 		MOUSE_BUTTON_LEFT:
 			if pending_command_type != Command.Type.NONE:
-				command_issued = Command.new(pending_command_type, world_position, Time.get_ticks_msec())
+				# command_issued = Command.new(pending_command_type, world_position, Time.get_ticks_msec())
+				command_issued = _build_click_command(pending_command_type, world_position, can_target_units)
 				if is_shift_command:
 					shift_command_queue.append(command_issued.to_dict())
 				else:
@@ -354,9 +372,7 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 			if is_shift_command:
 				previous_mouse_location = world_position
 		MOUSE_BUTTON_RIGHT:
-			if pending_command_type == Command.Type.NONE:
-				_set_pending_command_type(Command.Type.MOVE)
-			command_issued = Command.new(pending_command_type, world_position, Time.get_ticks_msec())
+			command_issued = _build_click_command(pending_command_type, world_position, can_target_units)
 			if is_shift_command:
 				shift_command_queue.append(command_issued.to_dict())
 				previous_mouse_location = world_position
@@ -390,3 +406,28 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 			if is_instance_valid(unit):
 				unit.state_machine.process_command(command_copy, is_shift_command)
 		unit_index += 1
+
+# Builds the command for a click. Like StarCraft, a click that lands on a unit's
+# hitbox can target that unit:
+# - Attack-move: ATTACK any unit, including your own.
+# - Default right-click (nothing armed): ATTACK an enemy, FOLLOW an own/allied
+#   unit, otherwise it's a plain move.
+# Move/Patrol ignore hitboxes. Minimap clicks pass can_target_units = false, since
+# a minimap pixel covers too much ground to mean "that unit".
+func _build_click_command(command_type: Command.Type, world_position: Vector2, can_target_units: bool) -> Command:
+	var timestamp := Time.get_ticks_msec()
+	if can_target_units and (command_type == Command.Type.ATTACK_MOVE or command_type == Command.Type.NONE):
+		var target_unit := _query_unit_at_point(world_position)
+		if target_unit != null:
+			# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
+			# about command authority. Ownerless units (e.g. a test map's units for a
+			# player slot nobody filled) count as enemies, matching VisionComponent.
+			var is_enemy: bool = target_unit.unit_owner == null or target_unit.unit_owner.team != team
+			if command_type == Command.Type.ATTACK_MOVE or is_enemy:
+				target_unit.flash_command_target(Unit.ATTACK_FLASH_COLOR)
+				return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
+			target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
+			return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
+	if command_type == Command.Type.NONE:
+		command_type = Command.Type.MOVE
+	return Command.new(command_type, world_position, timestamp)

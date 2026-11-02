@@ -61,6 +61,12 @@ var _blocked_time := 0.0
 var _sidestep_time_left := 0.0
 var _sidestep_side := 1.0
 
+const ATTACK_FLASH_COLOR := Color(1, 0, 0, 1)
+const FOLLOW_FLASH_COLOR := Color(0, 1, 0, 1)
+const TARGET_FLASH_DURATION := 1.0
+
+var _target_flash_tween: Tween = null
+
 func _ready() -> void:
 	$MultiplayerSynchronizer.set_multiplayer_authority(1)
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
@@ -283,5 +289,22 @@ func deal_damage() -> void:
 		return
 	var target = targeting.get_target()
 	if target != null:
-		target.set_last_attacker_team(unit_owner.team if unit_owner else null)
+		var attacker_team = unit_owner.team if unit_owner else null
+		# Attack-move can target your own units. Don't let killing one pay out
+		# its score bounty to your own team.
+		if target.unit_owner == null or attacker_team != target.unit_owner.team:
+			target.set_last_attacker_team(attacker_team)
 		target.health_component.receive_damage.rpc(damage)
+
+func flash_command_target(color: Color) -> void:
+	if _target_flash_tween and _target_flash_tween.is_valid():
+		_target_flash_tween.kill()
+	$Selected.modulate = color
+	$Selected.visible = true
+	_target_flash_tween = create_tween()
+	_target_flash_tween.tween_interval(TARGET_FLASH_DURATION)
+	_target_flash_tween.tween_callback(func():
+		$Selected.modulate = Color.WHITE
+		$Selected.visible = selected
+	)
+	

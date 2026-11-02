@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="4_5kc3v"]
 [ext_resource type="PackedScene" uid="uid://dripfj85vjulb" path="res://src/units/deathknight/Deathknight.tscn" id="5_yuyhk"]
 [ext_resource type="Script" uid="uid://dd7qd5bknn40b" path="res://src/units/deathknight/Deathknight.gd" id="6_imicg"]
+[ext_resource type="PackedScene" uid="uid://bdsxhg125gs5b" path="res://src/units/lizardkin_scout/LizardkinScout.tscn" id="7_db52v"]
 
 [node name="Game" type="Node2D" unique_id=763450558 groups=["Game"]]
 y_sort_enabled = true
@@ -57,4 +58,8 @@ player_id = 1
 [node name="Deathknight" parent="." unique_id=1728570250 instance=ExtResource("5_yuyhk")]
 position = Vector2(107, 110)
 script = ExtResource("6_imicg")
+valid_commanders = [0]
+
+[node name="LizardkinScout" parent="." unique_id=286515104 instance=ExtResource("7_db52v")]
+position = Vector2(110, 46)
 valid_commanders = [0]
