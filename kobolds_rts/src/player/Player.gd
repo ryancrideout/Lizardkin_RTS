@@ -420,14 +420,14 @@ func _build_click_command(command_type: Command.Type, world_position: Vector2, c
 		var target_unit := _query_unit_at_point(world_position)
 		if target_unit != null:
 			# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
-			# about command authority.
-			var is_enemy: bool = target_unit.unit_owner != null and target_unit.unit_owner.team != team
+			# about command authority. Ownerless units (e.g. a test map's units for a
+			# player slot nobody filled) count as enemies, matching VisionComponent.
+			var is_enemy: bool = target_unit.unit_owner == null or target_unit.unit_owner.team != team
 			if command_type == Command.Type.ATTACK_MOVE or is_enemy:
 				target_unit.flash_command_target(Unit.ATTACK_FLASH_COLOR)
 				return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
-			if target_unit.unit_owner != null:
-				target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
-				return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
+			target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
+			return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
 	if command_type == Command.Type.NONE:
 		command_type = Command.Type.MOVE
 	return Command.new(command_type, world_position, timestamp)

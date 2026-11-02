@@ -284,7 +284,7 @@ func _on_MovementCommandTimer_timeout() -> void:
 					parent.movement_target = parent.position
 				# If the array isn't empty, we're working with a shift command and want to move 
 				# onto the next command.
-				if command_queue.size() != 0:
+				elif command_queue.size() != 0:
 					command_completed.emit()
 				# In this case, array is empty so we DON'T have a shift command, it's regular.
 				else:
