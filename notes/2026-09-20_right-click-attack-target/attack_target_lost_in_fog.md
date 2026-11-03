@@ -1,6 +1,6 @@
 # Drop a Direct Attack When the Target Leaves Vision (2026-10-25)
 
-**Status:** Design proposal, not applied. Depends on `right_click_attack_target.md`'s Bugs 1-2 being fixed first; this design relies on Bug 2's IDLE completion point.
+**Status:** Design proposal, not applied. Its dependency, `right_click_attack_target.md`'s Bugs 1-2 (including the IDLE completion point this design relies on), is fixed and on `main` (PR #79).
 **Phase:** Phase 6, command/input polish.
 **Relates to:** `src/units/UnitStateMachine.gd`, `src/globals/GameManager.gd`, `src/player/FogOfWar.gd`, `notes/notes_multiplayer.md` (Issues 1 and 3).
 
@@ -138,6 +138,7 @@ A melee unit in attack range can always see its target, so the `ATTACKING` hook 
 ### 3. Interaction with the other proposals
 
 - **Own-unit targets (attack-move proposal):** your own units are always visible to your team, so this never fires for them.
+- **Follow (`right_click_review_2_and_follow.md`):** not covered, and doesn't need to be yet. A default right-click only follows own or allied units, which your team always sees. That changes if the Scout is switched to following enemies (review 2's "Possible follow-up"). Then `FOLLOW` needs the same rule: run `_check_attack_target_visibility()` for `Commands.FOLLOW` in `MOVING`/`IDLE`, and have the lost-target RPC end the follow.
 - **Issuing the order:** Bug 5's hit-test filter already stops orders on fogged units. This feature covers a target that *leaves* vision after the order was given.
 - **Pathfinding chase (`attack_chase_pathfinding.md`):** independent. The move-to-last-seen fallback goes through `set_movement_target()`, so it already uses the navmesh.
 - **Save/load:** `_target_unseen_time` isn't saved, and doesn't need to be. After a load the countdown restarts from zero, which costs at most one extra grace period.

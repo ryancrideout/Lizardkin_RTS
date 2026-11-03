@@ -1,5 +1,6 @@
 # Right-Click-to-Attack a Specific Unit (2026-09-20, reviewed 2026-10-25)
 
+**Status (2026-11-02): applied and merged to `main` (PR #79).** Bugs 1-7 and the attack-move proposal landed in `a63dcfc`. The follow-up fixes and the Follow command from **`right_click_review_2_and_follow.md`** landed in `d29de81`/`491b853`. Right-click attack, attack-move onto a unit, and Follow all work in play-testing. **Read the review 2 doc for the current behaviour.** The "What's on the branch" section and the code snippets below describe the code as of this review and are kept for history.
 **Status (2026-11-01):** Bugs 1-7 and the attack-move proposal were applied in `a63dcfc`. Attack-move onto a unit works in play-testing, but the right-click branch kept its old pre-query block, which broke plain right-click attacks. See **`right_click_review_2_and_follow.md`** for that fix, three more bugs, and the new Follow command.
 **Original status:** First pass implemented on branch `right_click_attack` (commit `8ba33e7`). A 2026-10-25 review against the components refactor found the bugs listed below.
 **Phase:** Phase 6, command/input polish.
@@ -29,6 +30,13 @@ Always use `set_target()`/`clear_target()`. The `_target_ref` setter is what kee
 
 ## What's on the branch (and works)
 
+> **Since changed (review 2 / Follow):**
+> - A default right-click on an own or allied unit is now `FOLLOW` (green flash), not `MOVE`.
+> - Ownerless units count as enemies (Bug D).
+> - `flash_attack_target()` is now `flash_command_target(color)`, which takes `ATTACK_FLASH_COLOR` or `FOLLOW_FLASH_COLOR`. The flash lasts `TARGET_FLASH_DURATION`.
+> - `target_path` is no longer only read when a command starts. An active `FOLLOW` re-reads it every tick (`_get_follow_target()`).
+> - Save/load remaps it for both `ATTACK` and `FOLLOW` through `Command.targets_unit()`.
+
 - `Command.Type.ATTACK` and `UnitStateMachine.Commands.ATTACK` are both **appended** to their enums. That's correct, because `SaveLoadManager` stores `active_command_type` as a raw int.
 - `Command.target_path: NodePath` is carried through `to_dict()`/`from_dict()`, with `from_dict()` defaulting it to an empty `NodePath()`. It works across peers for the same reason `_execute_box_selection(unit_paths)` does: identical node names on every peer.
 - `Player._query_unit_at_point()`: point query on the `MouseDetection` layer (mask 8).
@@ -44,7 +52,7 @@ Always use `set_target()`/`clear_target()`. The `_target_ref` setter is what kee
 
 ---
 
-## Bugs found in review (not fixed yet)
+## Bugs found in review (all fixed in `a63dcfc`)
 
 ### Bug 1: crash on the first right-click attack (must fix)
 
@@ -222,11 +230,13 @@ If an enemy damaged the unit earlier, that enemy still gets credit for the kill.
 
 ## Testing checklist
 
+(Superseded where they conflict by the checklist in `right_click_review_2_and_follow.md`.)
+
 On the branch, after Bugs 1-7:
-- Right-click an enemy (nothing armed) → units chase and attack it; its ring flashes red for ~0.3 s, on the clicker's screen only.
+- Right-click an enemy (nothing armed) → units chase and attack it; its ring flashes red for `TARGET_FLASH_DURATION`, on the clicker's screen only.
 - With units locked on, walk another enemy between them and the target → they keep chasing the original target.
 - `M` or `P` + click on an enemy → move/patrol to that point, no attack.
-- Right-click a friendly unit or empty ground → plain move.
+- Right-click empty ground → plain move. (Right-click a friendly unit → **Follow** now, green flash; see review 2.)
 - Right-click a fogged unit, or a corpse mid-death-animation → treated as empty ground (Bug 5).
 - Select a Scout, right-click an enemy → walks there, no attack animation (Bug 3).
 - Shift-right-click two enemies → attacks run in order. Then kill the second target *before* the first dies → when the first dies, the unit continues to any later queued commands instead of standing still (Bug 2).

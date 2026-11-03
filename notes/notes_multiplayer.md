@@ -8,7 +8,7 @@ Not a refactor doc — this is an analysis of the current multiplayer implementa
 
 - **Damage, death and bounty are already host-authoritative.** `HealthComponent.receive_damage`, `UnitStateMachine.set_dying_state` and `GameManager.sync_score_bounty` are all `@rpc("authority", ...)`. `Unit.deal_damage()` early-returns on non-authority peers, so only the host applies damage, the same way only the host declares deaths. Issue 1's table and the Priority Summary below are updated to match. The `request_damage` validation step is still optional future work.
 - **Components refactor:** `VisionComponent`/`TargetingComponent` are plain child nodes with no RPCs, so the network surface didn't change.
-- **Right-click attack adds a `NodePath` to commands.** `Command.target_path` travels inside the `issue_units_command` dict, which works because `NodePath` is a valid RPC Variant. It is resolved with `get_node_or_null()` on each peer. This relies on the same assumption as `_execute_box_selection(unit_paths)`: every peer has identical unit node names. If unit spawning ever lets names diverge (e.g. auto-generated `@Unit@123` names from runtime spawns on different peers), both selection and targeted attacks break the same way. At that point, switch to a stable per-unit network ID.
+- **Right-click attack adds a `NodePath` to commands** (both `ATTACK` and, since PR #79, `FOLLOW`). `Command.target_path` travels inside the `issue_units_command` dict, which works because `NodePath` is a valid RPC Variant. It is resolved with `get_node_or_null()` on each peer. This relies on the same assumption as `_execute_box_selection(unit_paths)`: every peer has identical unit node names. If unit spawning ever lets names diverge (e.g. auto-generated `@Unit@123` names from runtime spawns on different peers), selection, targeted attacks and follows all break the same way. At that point, switch to a stable per-unit network ID.
 - **Determinism (Issue 3) is now actually at risk:** see the new `randf()` note there.
 
 ---
@@ -23,7 +23,7 @@ Checked this specifically for functional correctness, not best practices, per re
 
 One nuance worth knowing but not urgent: the array-sharing bug in `issue_units_command()` (units in `selected` sharing one command-queue array instead of each getting its own copy) happens *after* RPC delivery, using whatever `selected` and the deserialized command data look like on that specific peer. `call_local` shares object references locally while remote peers get independently-deserialized copies, so the exact objects differ by peer — but the bug (units on a given peer corrupting each other's queues) fires identically on all of them regardless, so simulation consistency between peers isn't at risk, just per-peer correctness (already covered in the other doc).
 
-**One factual correction needed below, in "How the Planned Refactors Interact With Multiplayer":** that table currently claims `issue_units_command` deserializes typed dicts via `Command.from_dict()`. It doesn't — that method is never called anywhere in the current implementation (and is missing the `static` keyword it would need to be called as a class-level function — see `command_refactor_progress_review.md` §3.4). `issue_units_command` reads plain `Dictionary` values via GDScript's dot-access sugar without ever reconstructing a real `Command` object. This still works fine over RPC today — plain dictionaries need no special handling — but the claim about deserialization happening is wrong. Corrected in the table.
+**One factual correction needed below, in "How the Planned Refactors Interact With Multiplayer":** that table currently claims `issue_units_command` deserializes typed dicts via `Command.from_dict()`. It doesn't — that method is never called anywhere in the current implementation. (It has since been made `static` (`Command.gd:30`), fixing the issue in `command_refactor_progress_review.md` §3.4, but it's still unused as of 2026-11-02.) `issue_units_command` reads plain `Dictionary` values via GDScript's dot-access sugar without ever reconstructing a real `Command` object. This still works fine over RPC today — plain dictionaries need no special handling — but the claim about deserialization happening is wrong. Corrected in the table.
 
 **Issues 1, 3, 4, 5 are untouched and still fully accurate** — none of the files they reference (`HealthComponent.gd`, `MultiplayerSetup.gd`, the RPC annotations themselves) were touched by the command refactor.
 
@@ -39,7 +39,7 @@ Player nodes use Godot's High-Level Multiplayer API over ENet (port 8910, up to 
 
 **Severity: Medium for LAN with trusted players. High if online play is ever added.**
 
-Every RPC in the project uses `"any_peer"`:
+Every RPC in the project originally used `"any_peer"`. The struck-out rows are now `"authority"`; the rest still use `"any_peer"`:
 
 | RPC | Risk |
 |-----|------|
@@ -49,10 +49,11 @@ Every RPC in the project uses `"any_peer"`:
 | `Player._execute_box_selection` | Any peer can trigger selection logic on any player's node |
 | `Player.issue_units_command` | Any peer can issue commands to any player's units |
 | `MultiplayerSetup.start_game` | Any client can start the game for everyone |
+| `MultiplayerSetup.send_player_information` | Any peer can register or overwrite player info on the host (no `call_local`; clients send it with `rpc_id(1, ...)`) |
 
 ~~`receive_damage` is the most structurally wrong.~~ **Done:** damage now flows host-only (`deal_damage()` returns early off-host, `receive_damage` is `"authority"`). The original reasoning is kept below for context. Still not done: the host doesn't *validate* the hit (attacker alive, target in range). That only matters with untrusted peers.
 
-For `issue_units_command`, the selection-based filtering (`Player.gd:397-420`) means in practice a peer can only command units they own. But the RPC signature itself doesn't enforce this — the filtering happens inside the method, not at the RPC level.
+For `issue_units_command` (`Player.gd:384-408`), the method only loops over that Player node's own `selected` list, so in practice a peer can only command units it selected (and selection is gated by `valid_commanders`). But nothing enforces this at the RPC level, and the method itself does no ownership check.
 
 **Proposed fix:**
 
@@ -76,7 +77,7 @@ For a trusted LAN game, step 3 validation is optional — you can start by just 
 
 ## Issue 2: The `command_list` Sync Mechanism Is Ambiguous
 
-**Severity: Possible silent duplicate command execution in multiplayer. Needs verification.**
+**Severity: ~~Possible silent duplicate command execution in multiplayer. Needs verification.~~ Resolved: `command_list` is not in the replication config (see the status check above).**
 
 `Player.gd:31` declares `@export var command_list: Array = []` with a comment "Multiplayer variables." The `MultiplayerSynchronizer` is a child of `Player`. In `_physics_process`, ALL peers pop from `command_list` and call `issue_units_command.rpc(...)`.
 
@@ -126,7 +127,7 @@ One concrete step worth taking now: avoid introducing any randomness into unit b
 - `VisionComponent.initialize()` staggers scans with `_scan_cooldown = randf() * SCAN_INTERVAL`. Each peer refreshes `vision.possible_targets` on different ticks, so `TargetingComponent.best_enemy_target()`/`closest_enemy_within_range()` can pick different targets on different peers.
 - `Unit._less_crowded_side()` breaks ties with `randf()`, so melee sidestep direction can differ between peers.
 
-Damage is host-only now, so health stays correct. But positions, who-is-attacking-whom, and therefore *when* the host's `deal_damage()` fires can still drift, and clients will show different fights from the host's real one. Cheapest fix: replace both with something deterministic per unit. For example, derive the stagger from a value that's identical on every peer, like a hash of the unit's node name, and break the sidestep tie with a fixed side (or the parity of that same hash). Direct `ATTACK` orders don't add new drift, since the target is fixed by the command, but auto-acquire is exactly what these two calls affect.
+Damage is host-only now, so health stays correct. But positions, who-is-attacking-whom, and therefore *when* the host's `deal_damage()` fires can still drift, and clients will show different fights from the host's real one. Cheapest fix: replace both with something deterministic per unit. For example, derive the stagger from a value that's identical on every peer, like a hash of the unit's node name, and break the sidestep tie with a fixed side (or the parity of that same hash). Direct `ATTACK` and `FOLLOW` orders don't add new drift, since the target is fixed by the command, but auto-acquire is exactly what these two calls affect.
 
 ---
 
@@ -153,7 +154,7 @@ This belongs in the Phase 6 lobby work, not before. The `peer_disconnected` call
 
 **Severity: Cosmetic for now. Needs real work before Phase 10.**
 
-The host is permanently named `"HostMasterDarius"` (`MultiplayerSetup.gd:80`). The default IP is `127.0.0.1` (the `@export` default). There is no UI for entering a server IP, choosing player colors, or seeing who is in the lobby before the game starts. `start_game` always loads `MultiplayerTestMap`.
+The host is permanently named `"HostMasterDarius"` (`MultiplayerSetup.gd:80`), and clients send the placeholder name `"Name_Name"` (`MultiplayerSetup.gd:26`). The default IP is `127.0.0.1` (the `@export` default). There is a color dropdown now (`ColorPickerDropdown`, `MultiplayerSetup.gd:5`), but there is no UI for entering a server IP or seeing who is in the lobby before the game starts. `start_game` always loads `MultiplayerTestMap`.
 
 **Proposed fix:**
 
@@ -171,7 +172,7 @@ The full lobby (color picker, team assignment, map selection) is Phase 10 scope.
 
 | Refactor | Impact on multiplayer |
 |----------|----------------------|
-| `refactor_command_class.md` | `Command.to_dict()` handles RPC serialization — custom objects can't go over RPC, dicts can, and that part works today. **Correction:** the reverse direction doesn't actually happen yet — `issue_units_command` receives plain dicts and reads them via dot-access sugar; `Command.from_dict()` is never called (and isn't `static`, so it would error if it were — see `command_refactor_progress_review.md` §3.4). Functionally harmless over RPC today, but "will receive typed dicts and deserialize them" overstates what's implemented. No multiplayer-specific work needed regardless — this is the same gap in single-player. |
+| `refactor_command_class.md` | `Command.to_dict()` handles RPC serialization — custom objects can't go over RPC, dicts can, and that part works today. **Correction:** the reverse direction doesn't actually happen yet — `issue_units_command` receives plain dicts and reads them via dot-access sugar; `Command.from_dict()` is never called (it's `static` now, so it would work if it were — the §3.4 issue in `command_refactor_progress_review.md` is fixed). Functionally harmless over RPC today, but "will receive typed dicts and deserialize them" overstates what's implemented. No multiplayer-specific work needed regardless — this is the same gap in single-player. |
 | `refactor_unit_state_machine.md` | State enum change is transparent over the wire — states are still ints. `set_dying_state` still exists as an RPC and still works. The `elif` fix and null guards don't affect RPC behavior. |
 | `refactor_animation_controller.md` | Purely cosmetic. No interaction with multiplayer. |
 | `refactor_unit_identity.md` | `valid_commanders` → `player_id` simplifies the selection authorization check. `unit_owner` resolution at load time is already the right pattern for both save/load and multiplayer reconnect scenarios. |

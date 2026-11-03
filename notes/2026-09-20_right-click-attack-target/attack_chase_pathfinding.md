@@ -1,6 +1,6 @@
 # Direct-Attack Chase Along the Navmesh (2026-10-25)
 
-**Status:** Design proposal, not applied. Depends on `right_click_attack_target.md`'s Bugs 1-2 being fixed first.
+**Status:** Design proposal, not applied. Its dependency, `right_click_attack_target.md`'s Bugs 1-2, is fixed and on `main` (PR #79).
 **Phase:** Phase 6, command/input polish.
 **Relates to:** `src/units/Unit.gd` (`move_to_target()`, `move_along_path()`), `src/units/UnitStateMachine.gd` (`ENGAGING`), `notes/notes_multiplayer.md` Issue 3 (determinism).
 
@@ -25,6 +25,10 @@ Path-follow while far, steer straight when close:
 `move_along_path()` belongs to move commands. Besides stepping along the path, it calls:
 - `_check_for_colliders_reaching_target()`: compares against `movement_target` and `movement_group`, and can start `StopTimer`, whose timeout sets `active_command_type = NONE` and idles the unit.
 - `_check_for_movement_progress()`: runs in `ENGAGING` too, and starts `MovementCommandTimer`. That timer's timeout measures progress against `movement_target`, which during a chase is still the *previous* move command's destination. It can decide the unit is stuck and idle it with `active_command_type = NONE`, silently cancelling the attack.
+
+**Update (2026-11-02):** Review 2's Bug C now stops both timers in `_enter_state()` whenever a unit enters `ENGAGING`. That stop only happens once, on entry. `_check_for_movement_progress()` (`Unit.gd:203-208`) still restarts `MovementCommandTimer` on any tick where it runs in `ENGAGING`, so calling `move_along_path()` from the chase would bring the problem back. The reasoning above still holds.
+
+**Precedent:** Follow (`right_click_review_2_and_follow.md`) does use `move_along_path()`. It works because it runs in `MOVING`, owns `movement_target` (it re-paths with `set_movement_target()`), and guards both timer callbacks so they only pause a follow and never end it. A direct attack runs in `ENGAGING` and must not overwrite `movement_target`, so it can't copy that approach as-is.
 
 So the chase gets its own small stepping function that only shares `navigation_agent` and `_move_with_avoidance()`. It never touches `movement_target`, `movement_group`, or either timer.
 
@@ -118,6 +122,6 @@ If melee units get bigger vision ranges later (or ranged units arrive), auto-acq
 - Right-click an enemy on the far side of a wall → units path around the wall, then switch to direct steering for the last ~100 px.
 - Right-click a far enemy that's moving → units keep re-pathing toward it and don't path to where it *was*.
 - Right-click an enemy that's only a short distance away → no visible change from today (direct steering and sidestepping).
-- Issue a move, then right-click a far enemy before arriving → the attack isn't cancelled by `StopTimer`/`MovementCommandTimer` (confirms the chase doesn't use `move_along_path()`).
+- Issue a move, then right-click a far enemy before arriving, and let it chase for several seconds → the attack isn't cancelled by `StopTimer`/`MovementCommandTimer`. (Bug C already covers the timer still running from the earlier move. The several-second chase is what checks that `chase_target()` never restarts a timer itself.)
 - Chase ends (target dies) with nothing queued → the unit idles in place and doesn't wander back to an old move destination.
 - Stress test: 100+ units right-click one far-away enemy → no physics-frame spikes from navigation queries.

@@ -1,14 +1,17 @@
 # Right-Click Attack: Second Review + Follow Command (2026-11-01)
 
-**Status:** Review of commit `a63dcfc` ("Applied bug fixes") on `right_click_attack`. Play-testing showed attack-move onto a unit works, but a plain right-click on an enemy does not attack. This doc has the root cause, the other bugs found in this pass, and a design for the StarCraft-style **Follow** command (right-click on an own or allied unit). None of it is applied in code yet.
+**Status (2026-11-02): all applied and merged to `main` (PR #79).** Bugs A-E and Follow are in the code, and right-click attack and Follow work in play-testing (`491b853`). What's still open: the remaining "Minor cleanup" item, the `active_commander` load risk (see the SaveLoadManager section), and the re-test items below that haven't been run yet.
+**Original status:** Review of commit `a63dcfc` ("Applied bug fixes") on `right_click_attack`. Play-testing showed attack-move onto a unit works, but a plain right-click on an enemy does not attack. This doc has the root cause, the other bugs found in this pass, and a design for the StarCraft-style **Follow** command (right-click on an own or allied unit).
 **Relates to:** `src/player/Player.gd`, `src/globals/Command.gd`, `src/units/UnitStateMachine.gd`, `src/units/Unit.gd`, `src/globals/SaveLoadManager.gd`.
-**Parent doc:** `right_click_attack_target.md` (Bugs 1-7 and the attack-move proposal there are applied on the branch, except where noted below).
+**Parent doc:** `right_click_attack_target.md` (Bugs 1-7 and the attack-move proposal there are applied).
 
 **Update (2026-11-01, commit `d29de81`):** Bug A, Bug B, Bug C, and Follow are applied, and Follow works in play-testing. Right-click on an enemy still didn't attack. That was **my design error (Bug D below), not a transcription mistake.** The review also found one small transcription slip (Bug E).
 
+**Update (2026-11-01, commit `491b853`):** Bug D and Bug E are applied. Right-click on an enemy now attacks.
+
 ---
 
-## Bug D: right-click on an enemy turns into a MOVE when the enemy has no owner (design error in this doc)
+## Bug D: right-click on an enemy turns into a MOVE when the enemy has no owner (design error in this doc) — FIXED in `491b853`
 
 **Symptoms seen in play-testing (both have this one cause):**
 1. Right-click an enemy: no red flash, and the units just walk over to it.
@@ -52,7 +55,7 @@ Also update the `Right-click | Empty ground, or an ownerless unit | MOVE` row in
 
 **Side note on the test setup:** in a real skirmish against a second player or AI, enemies have an owner and the old code would have worked. The bug only shows up in single-player test maps with units for an unfilled slot. The fix is still right, because ownerless units shouldn't be followable or invisible to right-click.
 
-## Bug E: the stuck-timer guard was transcribed as `if`, not `elif` (`UnitStateMachine.gd:287`)
+## Bug E: the stuck-timer guard was transcribed as `if`, not `elif` (`UnitStateMachine.gd:287`) — FIXED in `491b853`
 
 In `_on_MovementCommandTimer_timeout()`, the line after the `FOLLOW` block reads `if command_queue.size() != 0:`. It should be `elif`. As written, a stuck follower first pauses correctly, and then:
 - with an empty queue, it falls into the `else` and sets `active_command_type = Commands.NONE`, which ends the follow;
@@ -82,7 +85,7 @@ Matches the doc: the right-click branch, the minimap `false, false` arguments, t
 
 ---
 
-## Bug A: right-click on an enemy never makes a real attack (root cause of the play-test bug)
+## Bug A: right-click on an enemy never makes a real attack (root cause of the play-test bug) — FIXED in `d29de81`
 
 `Player._queue_command_at_world_position()`, `MOUSE_BUTTON_RIGHT` branch (`Player.gd:374-398`). The old pre-query block was kept when `_build_click_command()` was added, and the two now conflict:
 
@@ -112,7 +115,7 @@ Attack-move worked because the left-click branch passes `ATTACK_MOVE` straight i
 
 This also removes the double hit-test, and stops `ATTACK` from being armed on the command card (old Bug 6, which came back with the leftover block). Also delete the commented-out `# command_issued = Command.new(...)` line in the left-click branch.
 
-## Bug B: minimap clicks still lock onto units
+## Bug B: minimap clicks still lock onto units — FIXED in `d29de81`
 
 `_build_click_command()`'s comment says minimap clicks pass `can_target_units = false`, but `_on_minimap_left_clicked()`/`_on_minimap_right_clicked()` (`Player.gd:284-293`) don't pass it, so it defaults to `true`. An attack-move or right-click on the minimap hit-tests the world at that point and can lock onto one unit (or, with Follow, start following one). Fix:
 
@@ -129,7 +132,7 @@ func _on_minimap_right_clicked(world_position: Vector2) -> void:
 	_queue_command_at_world_position(world_position, MOUSE_BUTTON_RIGHT, false, false)
 ```
 
-## Bug C: timers from the previous command can cancel a new attack (blocks "override mid-command")
+## Bug C: timers from the previous command can cancel a new attack (blocks "override mid-command") — FIXED in `d29de81`
 
 This matters for your requirement that a right-click on a unit always overrides the current command. Overriding already works structurally: a non-shift `process_command()` clears the queue and calls `_execute_command()`, which clears the target. But two timers from the old move survive:
 
@@ -154,9 +157,10 @@ The same leak exists for attack-move today (`MOVING` → `ENGAGING` keeps the mo
 
 ## Minor cleanup
 
-- `UnitStateMachine.gd:173-175` and `:192-194`: delete the commented-out `#if active_command_type == Commands.ATTACK:` blocks. The IDLE completion point replaced them.
-- `UnitStateMachine.gd:79`: `is_instance_valid(target)` is redundant after `get_node_or_null()`. Harmless; drop it if you like.
-- `Player.gd:375, 385, 390`: commented-out `target_path` lines go away with the Bug A fix.
+- ~~`UnitStateMachine.gd:173-175` and `:192-194`: delete the commented-out `#if active_command_type == Commands.ATTACK:` blocks. The IDLE completion point replaced them.~~ Done.
+- ~~`UnitStateMachine.gd:79`: `is_instance_valid(target)` is redundant after `get_node_or_null()`. Harmless; drop it if you like.~~ Done.
+- ~~`Player.gd:375, 385, 390`: commented-out `target_path` lines go away with the Bug A fix.~~ Done.
+- **Still open:** the commented-out `# command_issued = Command.new(pending_command_type, ...)` line in the left-click branch of `_queue_command_at_world_position()` (`Player.gd:364`). `_build_click_command()` replaced it on the next line.
 
 ---
 
@@ -212,7 +216,8 @@ Replace `TARGET_FLASH_COLOR` and `flash_attack_target()` with:
 ```gdscript
 const ATTACK_FLASH_COLOR := Color(1, 0, 0, 1)
 const FOLLOW_FLASH_COLOR := Color(0, 1, 0, 1)
-const TARGET_FLASH_DURATION := 0.3
+# Was 0.3 in this proposal. Raised to 1.0 on purpose during play-testing and still being tuned.
+const TARGET_FLASH_DURATION := 1.0
 
 var _target_flash_tween: Tween = null
 ```
@@ -232,6 +237,8 @@ func flash_command_target(color: Color) -> void:
 ```
 
 ### `Player.gd`: `_build_click_command()`
+
+> **Superseded by Bug D.** This is the version from the original proposal, kept for reference. It treats ownerless units as neither enemy nor followable, which turned right-clicks on them into a plain `MOVE`. **Do not copy this one.** The code on `main` (`Player.gd:417-433`) is the Bug D version at the top of this doc.
 
 ```gdscript
 # Builds the command for a click. Like StarCraft, a click that lands on a unit's
@@ -402,7 +409,7 @@ Both helpers check `== Command.Type.ATTACK`. Switch them to the helper so `FOLLO
 
 An **active** follow at save time works after loading with no other changes. `_resolve_command_target()` rewrites `active_command.target_path` in place, and `_get_follow_target()` reads it every tick.
 
-**Pre-existing risk this will expose:** `Unit.load_data()` sets `active_commander = unit_data.active_commander`, which is the saved **`player_id` int**, not a `Player` node. `set_movement_target()` calls `active_commander.get_movement_group()`. A loaded unit that calls `set_movement_target()` before being reselected (a loaded patrol at its turnaround, and now a loaded follower as soon as its target moves) will hit "Invalid call on int". Worth resolving `active_commander` back to the `Player` node in `load_game()`, or guarding `set_movement_target()`. This is out of scope for this branch, but test it (see the checklist).
+**Pre-existing risk this will expose (still open as of 2026-11-02):** `Unit.load_data()` sets `active_commander = unit_data.active_commander`, which is the saved **`player_id` int**, not a `Player` node. `set_movement_target()` calls `active_commander.get_movement_group()`. A loaded unit that calls `set_movement_target()` before being reselected (a loaded patrol at its turnaround, and now a loaded follower as soon as its target moves) will hit "Invalid call on int". Worth resolving `active_commander` back to the `Player` node in `load_game()`, or guarding `set_movement_target()`. This is out of scope for this branch, but test it (see the checklist).
 
 ### Structures (future)
 

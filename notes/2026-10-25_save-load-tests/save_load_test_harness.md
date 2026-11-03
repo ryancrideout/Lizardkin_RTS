@@ -2,7 +2,7 @@
 
 **Status:** Plan, not started. No code written.
 **Scope:** save/load only. Other systems can join the same harness later, but they're explicitly out of scope here.
-**Relates to:** `src/globals/SaveLoadManager.gd`, `ui/PauseMenu.gd:76-91` (where a save is assembled today), `ui/SinglePlayerMenu.gd:21`, `notes/notes_multiplayer.md` Issue 3 (`randf()` determinism), `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md` (the save/load section for `ATTACK` commands).
+**Relates to:** `src/globals/SaveLoadManager.gd`, `ui/PauseMenu.gd:76-91` (where a save is assembled today), `ui/SinglePlayerMenu.gd:21`, `notes/notes_multiplayer.md` Issue 3 (`randf()` determinism), `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md` (the save/load section for `ATTACK` commands), `notes/2026-09-20_right-click-attack-target/right_click_review_2_and_follow.md` (`FOLLOW` commands, which are remapped the same way via `Command.targets_unit()`).
 
 **Why:** save/load is where bugs keep slipping through. Every new field on `Unit` (or a component) has to be added to `unit_data`, `save_units()`, `load_data()`, and sometimes the cross-reference loop in `load_game()`. Forgetting one fails silently, and you only find out by playing, saving, reloading, and noticing something is off. A test that saves, reloads, and compares catches all of that automatically.
 
@@ -49,8 +49,18 @@ extends GutTest
 # silently corrupts every older save, so pin the current values.
 func test_enums_are_append_only():
 	assert_eq(Command.Type.ATTACK, 6)
+	assert_eq(Command.Type.FOLLOW, 7)
 	assert_eq(UnitStateMachine.Commands.ATTACK, 5)
+	assert_eq(UnitStateMachine.Commands.FOLLOW, 6)
 	assert_eq(UnitStateMachine.State.DYING, 4)
+
+# Only unit-targeting commands get their target_path remapped on save/load.
+func test_targets_unit():
+	assert_true(Command.targets_unit(Command.Type.ATTACK))
+	assert_true(Command.targets_unit(Command.Type.FOLLOW))
+	assert_false(Command.targets_unit(Command.Type.MOVE))
+	assert_false(Command.targets_unit(Command.Type.ATTACK_MOVE))
+	assert_false(Command.targets_unit(Command.Type.PATROL))
 
 func test_command_dict_round_trip():
 	var original := Command.new(Command.Type.ATTACK, Vector2(10, 20), 1234, NodePath("/root/Game/Kobold"))
@@ -79,6 +89,20 @@ func test_attack_target_survives_index_round_trip():
 	SaveLoadManager._resolve_command_target(saved, unit_parameters)
 	assert_eq(saved.target_path, target.get_path())
 
+func test_follow_target_survives_index_round_trip():
+	var follower = add_child_autofree(Node2D.new())
+	var leader = add_child_autofree(Node2D.new())
+	var index_by_instance_id := {follower.get_instance_id(): 0, leader.get_instance_id(): 1}
+	var command := Command.new(Command.Type.FOLLOW, Vector2.ZERO, 0, leader.get_path()).to_dict()
+
+	var saved := SaveLoadManager._prepare_command_dict_for_save(command, follower, index_by_instance_id)
+	assert_false(saved.has("target_path"))
+	assert_eq(saved.target_index, 1)
+
+	var unit_parameters := {0: {"unit_object": follower}, 1: {"unit_object": leader}}
+	SaveLoadManager._resolve_command_target(saved, unit_parameters)
+	assert_eq(saved.target_path, leader.get_path())
+
 func test_dead_attack_target_saves_as_minus_one():
 	var attacker = add_child_autofree(Node2D.new())
 	var command := Command.new(Command.Type.ATTACK, Vector2.ZERO, 0, NodePath("/root/Gone")).to_dict()
@@ -102,8 +126,9 @@ This is the main event. File: `test/integration/test_save_load_round_trip.gd`.
 - Idle units only (the baseline).
 - Units mid-move, with `movement_target`/`previous_movement_target` set.
 - A patrol (`previous_movement_target` matters here).
-- Units mid-fight: `attack_target_index`, `attackers_count`, damaged health, `last_attacker_team`.
+- Units mid-fight: `attack_target_index`, damaged health, `last_attacker_team`. `TargetingComponent.attackers_count` isn't saved (it's rebuilt by `targeting.set_target()` during load), so a save-dict comparison can't see it. Check it with a separate assertion on the live nodes after loading.
 - A shift-queued `ATTACK` on a unit with a **higher save index** than the attacker (the case `_resolve_command_target()` exists for).
+- An active or shift-queued `FOLLOW` on a unit with a higher save index (same remapping path as `ATTACK`).
 - A unit mid-death-animation (`state = DYING`).
 - Fog: `explored_cells` survive.
 - Score/combo values survive.

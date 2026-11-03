@@ -2,7 +2,9 @@
 
 **Status:** Design proposals with full code, not yet applied. Written for three Phase 6 roadmap lines: "Mouse Cursor Animations (this includes mouse wheel click)," "Control Groups," and "Select Unit by type / Double click to select unit by type." Framed with an eye toward an eventual public (itch.io) release — these are exactly the kind of thing a new player either doesn't notice (because it's polished) or bounces off of (because it's missing), more than they're things you'd hit while developing solo.
 **Phase:** Phase 6, input/UX polish.
-**Relates to:** `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md` and `notes/2026-09-20_shift-click-append-selection/shift_click_append_selection.md`. `Player._query_unit_at_point()` exists on branch `right_click_attack` and every feature below reuses it. The right-click doc proposes retyping it to return `Unit` (Bug 4) and skipping fogged/dying units (Bug 5). The `:=` usages below assume the retype.
+**Relates to:** `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md` and `notes/2026-09-20_shift-click-append-selection/shift_click_append_selection.md`. `Player._query_unit_at_point()` is on main (merged with `right_click_attack`, PR #79) and every feature below reuses it. It already returns `Unit` and skips fogged/dying units (`Player.gd:205-220`), so the `:=` usages below work as written.
+
+**2026-11-02 check against the right-click/Follow merge (PR #79):** `_build_click_command()` has landed (`Player.gd:417-433`). A default right-click on an own or allied unit is now `FOLLOW`, ownerless units count as enemies, and `Unit.flash_attack_target()` became `Unit.flash_command_target(color)`. Updated the ping hook and the cursor hover rules to match.
 
 **2026-10-25 check against the components refactor and right-click attack:** nothing here touches targeting or vision, so the components refactor doesn't change this design. Updated: line references; the order-ping hook (written against the right-click doc's proposed `_build_click_command()`); the cursor hover logic (with the attack-move proposal, attack-move armed + hovering *any* unit means "attack"); and a typed-array bug in control-group recall.
 
@@ -39,12 +41,17 @@ func _ready():
 
 func _show_order_ping(world_position: Vector2, command_type: Command.Type) -> void:
 	order_ping.global_position = world_position
-	order_ping.modulate = Color(1, 0.3, 0.3) if command_type == Command.Type.ATTACK or command_type == Command.Type.ATTACK_MOVE else Color(1, 1, 1)
+	if command_type == Command.Type.ATTACK or command_type == Command.Type.ATTACK_MOVE:
+		order_ping.modulate = Color(1, 0.3, 0.3)
+	elif command_type == Command.Type.FOLLOW:
+		order_ping.modulate = Color(0.3, 1, 0.3)
+	else:
+		order_ping.modulate = Color(1, 1, 1)
 	order_ping.visible = true
 	order_ping.play("ping")
 ```
 
-Call `_show_order_ping(world_position, command_issued.type)` right after each branch in `_queue_command_at_world_position()` appends to `command_list`/`shift_command_queue`. This assumes the right-click doc's proposed `_build_click_command()` has landed; both branches then build `command_issued` through it, so its `.type` is already the resolved type (`MOVE` for a default right-click, `ATTACK` when the click landed on a target). In the `MOUSE_BUTTON_LEFT` branch, only ping inside the `if pending_command_type != NONE` block, since a left-click with nothing armed isn't an order. For `ATTACK` you may want to skip the ground ping entirely, because the target's red ring flash (`Unit.flash_attack_target()`) already confirms the order on the unit itself. This is local-only, exactly like the right-click-attack flash — no RPC, purely a convenience for the clicking player, so multiplayer peers never see each other's pings.
+Call `_show_order_ping(world_position, command_issued.type)` right after each branch in `_queue_command_at_world_position()` appends to `command_list`/`shift_command_queue`. Both branches build `command_issued` through `_build_click_command()` (`Player.gd:417-433`), so its `.type` is already the resolved type: `MOVE` for a default right-click on ground, `ATTACK` when the click landed on an enemy (or on any unit with Attack-Move armed), `FOLLOW` for a default right-click on an own or allied unit. In the `MOUSE_BUTTON_LEFT` branch, only ping inside the `if pending_command_type != NONE` block, since a left-click with nothing armed isn't an order. For `ATTACK` and `FOLLOW` you may want to skip the ground ping entirely, because the target's flash (`Unit.flash_command_target()`, red for attack and green for follow, lasting `Unit.TARGET_FLASH_DURATION`) already confirms the order on the unit itself. This is local-only, exactly like the right-click-attack flash — no RPC, purely a convenience for the clicking player, so multiplayer peers never see each other's pings.
 
 **Not in scope here:** real animation art. This is a placeholder-friendly design (a plain shrinking circle via `AnimationPlayer` on a `Sprite2D` works fine to validate the mechanism) — swap in real frames later without touching any of the trigger logic above.
 
@@ -103,13 +110,14 @@ func _update_cursor_state(event: InputEventMouseMotion) -> void:
 	var world_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 	var hovered_unit := _query_unit_at_point(world_position)
 	if pending_command_type == Command.Type.ATTACK_MOVE and hovered_unit != null:
-		# Attack-move onto any hitbox (own units too) becomes a direct attack.
+		# Attack-move onto any hitbox (own units too) is a direct attack.
 		cursor_controller.set_state(CursorController.State.HOVER_ENEMY)
 	elif pending_command_type != Command.Type.NONE:
 		cursor_controller.set_state(CursorController.State.COMMAND_ARMED)
 	elif hovered_unit == null:
 		cursor_controller.set_state(CursorController.State.DEFAULT)
-	elif hovered_unit.unit_owner != null and hovered_unit.unit_owner.team != team:
+	elif hovered_unit.unit_owner == null or hovered_unit.unit_owner.team != team:
+		# Ownerless units count as enemies, matching _build_click_command().
 		cursor_controller.set_state(CursorController.State.HOVER_ENEMY)
 	elif hovered_unit.valid_commanders.has(player_id):
 		cursor_controller.set_state(CursorController.State.HOVER_OWN_UNIT)
@@ -117,7 +125,9 @@ func _update_cursor_state(event: InputEventMouseMotion) -> void:
 		cursor_controller.set_state(CursorController.State.DEFAULT)
 ```
 
-Note `HOVER_ENEMY` mirrors the proposed `_build_click_command()`'s rules exactly: with nothing armed it uses the same `unit_owner.team != team` test, and with Attack-Move armed any hovered unit counts. That way the cursor never promises something the click won't actually do. If those rules ever change, change both (or have both call one shared `_would_attack(unit, command_type)` helper). `HOVER_OWN_UNIT` uses `valid_commanders`, matching selection's own authority check, for the same reason.
+Note `HOVER_ENEMY` mirrors `_build_click_command()`'s rules exactly (`Player.gd:425-426`): with nothing armed it uses the same `unit_owner == null or unit_owner.team != team` test, and with Attack-Move armed any hovered unit counts. That way the cursor never promises something the click won't actually do. If those rules ever change, change both (or have both call one shared `_would_attack(unit, command_type)` helper). `HOVER_OWN_UNIT` uses `valid_commanders`, matching selection's own authority check, for the same reason. With Follow merged, `HOVER_OWN_UNIT` now means "select (left) / follow (right)" for your own units.
+
+**Open question:** an allied unit you can't command (same team, not in `valid_commanders`) falls through to `DEFAULT` here, but a right-click on it with nothing armed issues `FOLLOW`. Whether it should get its own cursor, or share `HOVER_OWN_UNIT`, is undecided.
 
 **Scope note:** start with just `DEFAULT`/`PANNING`/`COMMAND_ARMED` if `HOVER_ENEMY`/`HOVER_OWN_UNIT` art isn't ready yet — the per-frame hover query is only needed for those last two states; if you're not showing a distinct hover cursor yet, skip calling `_query_unit_at_point()` at all in `_update_cursor_state()` and this is a near-zero-cost feature until the art exists to justify it.
 
