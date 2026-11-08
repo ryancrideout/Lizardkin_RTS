@@ -136,10 +136,7 @@ func _state_logic():
 		State.ENGAGING:
 			var target = parent.targeting.get_target()
 			if target != null:
-				if active_command_type == Commands.ATTACK:
-					parent.chase_target(target.position)
-				else:
-					parent.move_to_target(target.position)
+				parent.chase_target(target.position)
 			else:
 				_set_state(State.IDLE)
 		State.ATTACKING:
@@ -226,6 +223,11 @@ func _get_transition():
 				_check_attack_target_visibility(target, get_physics_process_delta_time())
 				if parent.targeting.target_within_range():
 					_set_state(State.ATTACKING)
+			elif not parent.vision.possible_targets.has(target):
+				# Auto-acquired target left our own sight. IDLE re-acquires (NONE)
+				# or resumes the path (ATTACK_MOVE / PATROL).
+				parent.targeting.clear_target()
+				_set_state(State.IDLE)
 			else:
 				var enemy_in_range = parent.targeting.closest_enemy_within_range()
 				if enemy_in_range != null:
@@ -269,6 +271,12 @@ func _enter_state(new_state):
 			# can't cancel the command that replaced it.
 			parent.movement_command_timer.stop()
 			parent.stop_timer.stop()
+			
+	match new_state:
+		State.ENGAGING:
+			# Every way into ENGAGING (direct attack, auto-acquire, ATTACKING ->
+			# ENGAGING when the target steps away) starts with a fresh chase path.
+			parent.reset_chase()
 
 @rpc("authority", "call_local", "reliable")
 func set_dying_state():
