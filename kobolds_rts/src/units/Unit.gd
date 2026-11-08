@@ -57,6 +57,18 @@ const SIDESTEP_SCAN_RADIUS := 96.0
 # How much of a sidestep still presses toward the target (0 = purely sideways).
 const SIDESTEP_FORWARD_BIAS := 0.25
 
+# --- Direct-attack chase ---
+# Beyond attack_range + this, chase along the navmesh instead of steering straight.
+const CHASE_DIRECT_DISTANCE := 96.0
+# Re-path at most this often...
+const CHASE_REPATH_INTERVAL := 0.25
+# ...and only if the target has moved at least this far since the last path.
+const CHASE_REPATH_DISTANCE := 16.0
+
+var _chase_repath_cooldown := 0.0
+var _chase_repath_phase := 0.0
+var _chase_path_target := Vector2.INF
+
 var _blocked_time := 0.0
 var _sidestep_time_left := 0.0
 var _sidestep_side := 1.0
@@ -308,3 +320,28 @@ func flash_command_target(color: Color) -> void:
 		$Selected.visible = selected
 	)
 	
+# Called when a direct attack starts, so the first tick paths immediately
+# instead of following whatever the last move command left in the agent.
+func reset_chase() -> void:
+	_chase_path_target = Vector2.INF
+	# Deterministic stagger (NOT randf(), see notes_multiplayer.md Issue 3): spreads
+	# a big group's re-path queries over ticks, identically on every peer.
+	_chase_repath_cooldown = 0.0
+	_chase_repath_phase = float(hash(String(name)) % 1000) / 1000.0 * CHASE_REPATH_INTERVAL
+
+func chase_target(target_position: Vector2) -> void:
+	if position.distance_to(target_position) <= attack_range + CHASE_DIRECT_DISTANCE:
+		move_to_target(target_position)
+		return
+	_chase_repath_cooldown -= get_physics_process_delta_time()
+	if _chase_path_target == Vector2.INF or (_chase_repath_cooldown <= 0.0
+			and _chase_path_target.distance_to(target_position) > CHASE_REPATH_DISTANCE):
+		_chase_repath_cooldown = CHASE_REPATH_INTERVAL + _chase_repath_phase
+		_chase_repath_phase = 0.0
+		_chase_path_target = target_position
+		navigation_agent.target_position = target_position
+	if navigation_agent.is_navigation_finished():
+		move_to_target(target_position)
+		return
+	velocity = position.direction_to(navigation_agent.get_next_path_position()) * movement_speed
+	_move_with_avoidance()
