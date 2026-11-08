@@ -8,7 +8,7 @@ var Players = {}
 var map_width
 var map_height
 
-## Team manager
+# Team manager
 var Teams = {
 	# "players": [],
 	# "score_manager": ScoreManager
@@ -21,6 +21,13 @@ const MULTI_PLAYER = "multi_player"
 var game_type = SINGLE_PLAYER
 var is_loaded_game = false
 var current_map_scene_path = ""
+
+# Matches VisionComponent.SCAN_INTERVAL: vision can't change faster than units rescan.
+const TEAM_VISION_CACHE_MS := 200
+
+# target instance id -> { team -> [is_visible: bool, checked_at_msec: int] }
+# Host-only and local-only, so instance ids are fine as keys here.
+var _team_vision_cache: Dictionary = {}
 
 func instantiate_teams(number_of_teams):
 	var index = 0
@@ -137,3 +144,22 @@ func reset_teams():
 		if is_instance_valid(Teams[team_id].score_manager):
 			Teams[team_id].score_manager.queue_free()
 	Teams = {}
+
+func is_visible_to_team(target: Node2D, team) -> bool:
+	var now := Time.get_ticks_msec()
+	var per_team: Dictionary = _team_vision_cache.get_or_add(target.get_instance_id(), {})
+	var cached = per_team.get(team)
+	if cached != null and now - cached[1] < TEAM_VISION_CACHE_MS:
+		return cached[0]
+	var is_visible := false
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		if not is_instance_valid(unit) or unit.is_dying():
+			continue
+		if unit.unit_owner == null or unit.unit_owner.team != team:
+			continue
+		var vision_range: float = unit.stats.vision_range
+		if unit.position.distance_squared_to(target.position) <= vision_range * vision_range:
+			is_visible = true
+			break
+	per_team[team] = [is_visible, now]
+	return is_visible

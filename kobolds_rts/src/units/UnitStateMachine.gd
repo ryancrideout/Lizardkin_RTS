@@ -31,6 +31,17 @@ const FOLLOW_STOP_DISTANCE := 24.0
 const FOLLOW_RESUME_DISTANCE := 40.0
 const FOLLOW_REPATH_DISTANCE := 16.0
 
+# How long a direct-attack target can be out of team vision before the order
+# drops. Covers vision scans/fog updates landing on different ticks at the edge
+# of vision, so units don't drop and re-acquire as a target skims the fog line.
+const LOST_TARGET_GRACE := 0.5
+# true: walk to where the target was last seen, then stop (SC2-like).
+# false: stop where we are.
+const LOST_TARGET_MOVE_TO_LAST_SEEN := true
+
+var _target_unseen_time := 0.0
+var _target_last_seen_position := Vector2.ZERO
+
 func _ready():
 	if get_parent().load_state != null:
 		call_deferred("_set_state", get_parent().load_state)
@@ -87,6 +98,7 @@ func _execute_command(issued_command: Dictionary):
 			elif target != null and target != parent:
 				active_command_type = Commands.ATTACK
 				parent.targeting.set_target(target)
+				parent.reset_chase()
 				_set_state(State.ENGAGING)
 			else:
 				# Target already gone by the time this executed (died between click and
@@ -124,7 +136,7 @@ func _state_logic():
 		State.ENGAGING:
 			var target = parent.targeting.get_target()
 			if target != null:
-				parent.move_to_target(target.position)
+				parent.chase_target(target.position)
 			else:
 				_set_state(State.IDLE)
 		State.ATTACKING:
@@ -208,8 +220,14 @@ func _get_transition():
 				_set_state(State.IDLE)
 				parent.targeting.clear_target()
 			elif active_command_type == Commands.ATTACK:
+				_check_attack_target_visibility(target, get_physics_process_delta_time())
 				if parent.targeting.target_within_range():
 					_set_state(State.ATTACKING)
+			elif not parent.vision.possible_targets.has(target):
+				# Auto-acquired target left our own sight. IDLE re-acquires (NONE)
+				# or resumes the path (ATTACK_MOVE / PATROL).
+				parent.targeting.clear_target()
+				_set_state(State.IDLE)
 			else:
 				var enemy_in_range = parent.targeting.closest_enemy_within_range()
 				if enemy_in_range != null:
@@ -223,6 +241,8 @@ func _get_transition():
 			if target != null and target.is_dying():
 				_set_state(State.IDLE)
 				parent.targeting.clear_target()
+			elif target != null and active_command_type == Commands.ATTACK:
+				_check_attack_target_visibility(target, get_physics_process_delta_time())
 
 		State.DYING:
 			pass
@@ -251,6 +271,12 @@ func _enter_state(new_state):
 			# can't cancel the command that replaced it.
 			parent.movement_command_timer.stop()
 			parent.stop_timer.stop()
+			
+	match new_state:
+		State.ENGAGING:
+			# Every way into ENGAGING (direct attack, auto-acquire, ATTACKING ->
+			# ENGAGING when the target steps away) starts with a fresh chase path.
+			parent.reset_chase()
 
 @rpc("authority", "call_local", "reliable")
 func set_dying_state():
@@ -320,3 +346,32 @@ func _get_follow_target():
 	if target == null or target == parent or target.is_dying():
 		return null
 	return target
+
+func _check_attack_target_visibility(target, delta: float) -> void:
+	# Host decides, then tells every peer. Same pattern as set_dying_state().
+	if not is_multiplayer_authority() or parent.unit_owner == null:
+		return
+	if GameManager.is_visible_to_team(target, parent.unit_owner.team):
+		_target_unseen_time = 0.0
+		_target_last_seen_position = target.position
+		return
+	_target_unseen_time += delta
+	if _target_unseen_time >= LOST_TARGET_GRACE:
+		_target_unseen_time = 0.0
+		lose_attack_target.rpc(_target_last_seen_position)
+
+@rpc("authority", "call_local", "reliable")
+func lose_attack_target(last_seen_position: Vector2) -> void:
+	# The order may already have ended on this peer (target died, new command).
+	if active_command_type != Commands.ATTACK or state == State.DYING:
+		return
+	parent.targeting.clear_target()
+	if LOST_TARGET_MOVE_TO_LAST_SEEN:
+		# Becomes a plain move; MOVING's arrival check emits command_completed,
+		# so shift-queued commands continue from there.
+		active_command_type = Commands.MOVE
+		parent.set_movement_target(last_seen_position)
+		_set_state(State.MOVING)
+	else:
+		# IDLE completes the ATTACK.
+		_set_state(State.IDLE)

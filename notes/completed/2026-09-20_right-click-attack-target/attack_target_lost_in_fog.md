@@ -1,6 +1,6 @@
 # Drop a Direct Attack When the Target Leaves Vision (2026-10-25)
 
-**Status:** Design proposal, not applied. Its dependency, `right_click_attack_target.md`'s Bugs 1-2 (including the IDLE completion point this design relies on), is fixed and on `main` (PR #79).
+**Status:** Applied in `a09fa88` (`pathfinding_tweaks`). The "Opportunistic engagements" assumption in §3 was wrong; the fix is in `auto_engage_lost_target_and_walls.md` (2026-11-08).
 **Phase:** Phase 6, command/input polish.
 **Relates to:** `src/units/UnitStateMachine.gd`, `src/globals/GameManager.gd`, `src/player/FogOfWar.gd`, `notes/notes_multiplayer.md` (Issues 1 and 3).
 
@@ -143,6 +143,7 @@ A melee unit in attack range can always see its target, so the `ATTACKING` hook 
 - **Pathfinding chase (`attack_chase_pathfinding.md`):** independent. The move-to-last-seen fallback goes through `set_movement_target()`, so it already uses the navmesh.
 - **Save/load:** `_target_unseen_time` isn't saved, and doesn't need to be. After a load the countdown restarts from zero, which costs at most one extra grace period.
 - **Opportunistic engagements (attack-move, idle auto-acquire):** unchanged. Their targets come from the unit's own `vision.possible_targets`, which is already vision-bounded (the target drops out of the list on the next scan, and `reconsider_target()`/`best_enemy_target()` move on).
+  - **Correction (2026-11-08): this was wrong.** The target does drop out of `possible_targets`, but `reconsider_target()` returns early when `best_enemy_target()` is `null` and **keeps** the current target, so the unit chases forever. Found in testing with a neutral Lizardkin. Fixed in `auto_engage_lost_target_and_walls.md` (drop when the target is no longer in the unit's own `possible_targets`).
 
 ---
 
