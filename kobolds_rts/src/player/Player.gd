@@ -88,7 +88,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				_start_box_selection(event)
 			elif is_selecting:
 				_finalize_box_selection(event)
-		
+
+		# Shift+left-click directly on a unit's hitbox appends it to the current selection
+		# instead of being swallowed by the shift-command dispatch below. Only applies with
+		# nothing explicitly armed - matches the same precondition normal left-click
+		# selection already requires (Player.gd:83 above), so an armed command's behavior
+		# under shift is completely untouched. A shift+click that misses every unit (empty
+		# ground, an enemy) is deliberately left alone here and falls through unchanged.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed \
+				and Input.is_action_pressed("shift") and pending_command_type == Command.Type.NONE:
+			var world_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+			var target_unit := _query_unit_at_point(world_position)
+			if target_unit != null and target_unit.valid_commanders.has(player_id):
+				_append_unit_to_selection.rpc(target_unit.get_path())
+				return
+
 		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 		if is_selecting:
 			if event is InputEventMouseMotion:
@@ -431,3 +445,20 @@ func _build_click_command(command_type: Command.Type, world_position: Vector2, c
 	if command_type == Command.Type.NONE:
 		command_type = Command.Type.MOVE
 	return Command.new(command_type, world_position, timestamp)
+
+@rpc("any_peer", "call_local", "reliable")
+func _append_unit_to_selection(unit_path: NodePath) -> void:
+	var unit = get_node_or_null(unit_path)
+	if unit == null or not is_instance_valid(unit):
+		return
+	if selected.has(unit):
+		return
+	selected.append(unit)
+	weakref_selected.append(weakref(unit))
+	if not unit.state_machine.unit_died.is_connected(_on_unit_died):
+		unit.state_machine.unit_died.connect(_on_unit_died)
+	unit.select()
+	unit.active_commander = self
+	command_card_ui.selection_panel.update_from_selection(selected)
+	# Selection changed, so the next order needs a fresh movement group (see get_movement_group()).
+	_movement_group_snapshot = null
