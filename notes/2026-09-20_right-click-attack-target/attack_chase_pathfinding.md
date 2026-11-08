@@ -1,6 +1,6 @@
 # Direct-Attack Chase Along the Navmesh (2026-10-25)
 
-**Status:** Design proposal, not applied. Its dependency, `right_click_attack_target.md`'s Bugs 1-2, is fixed and on `main` (PR #79).
+**Status:** Applied in `a09fa88` (`pathfinding_tweaks`). The "Optional extension" below turned out to be needed and is in `auto_engage_lost_target_and_walls.md` (2026-11-08).
 **Phase:** Phase 6, command/input polish.
 **Relates to:** `src/units/Unit.gd` (`move_to_target()`, `move_along_path()`), `src/units/UnitStateMachine.gd` (`ENGAGING`), `notes/notes_multiplayer.md` Issue 3 (determinism).
 
@@ -95,6 +95,8 @@ The first path is requested immediately, so a fresh order reacts at once. The ph
 
 Opportunistic engagements (idle, attack-move, patrol, hold) stay exactly as they are. Their targets come from `vision.possible_targets`, so they're always within `vision_range`.
 
+**Correction (2026-11-08):** being within `vision_range` doesn't mean being reachable in a straight line. Testing showed a neutral Lizardkin stuck behind stone walls while chasing an auto-acquired Scout. `auto_engage_lost_target_and_walls.md` switches all of ENGAGING to `chase_target()` and moves `reset_chase()` into `_enter_state()`.
+
 ### After the chase
 
 When the attack ends (see the IDLE completion point, Bug 2), the next command sets `navigation_agent.target_position` itself (`set_movement_target()`). With an empty queue the unit idles. IDLE's `ATTACK_MOVE`/`PATROL` branch calls `recalculate_path()`, which re-aims the agent at `movement_target`, so leftover chase state doesn't leak into later movement.
@@ -112,6 +114,8 @@ When the attack ends (see the IDLE completion point, Bug 2), the next command se
 The NavigationServer gives the same path for the same map and inputs, so the chase is deterministic as long as positions agree. The stagger uses a hash of the node name, which is identical on every peer, instead of `randf()` or `get_instance_id()`, which differ per peer. This is the same rule as `notes_multiplayer.md` Issue 3.
 
 ## Optional extension
+
+**Update (2026-11-08): needed now, applied in `auto_engage_lost_target_and_walls.md`.** Walls inside the existing 100 px vision range were already enough to cause it.
 
 If melee units get bigger vision ranges later (or ranged units arrive), auto-acquired targets can also end up across walls. Using `chase_target()` for all `ENGAGING` would then be a one-line change: drop the `Commands.ATTACK` check in `_state_logic()`.
 
