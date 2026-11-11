@@ -82,8 +82,8 @@ func _physics_process(_delta) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
-		# Left click functionality - select units if none selected.
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not Input.is_action_pressed("shift"):
+		# Left click functionality - start/finish a selection, or confirm an armed command.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			var is_shift_held := Input.is_action_pressed("shift")
 			if event.pressed:
 				if pending_command_type != Command.Type.NONE:
@@ -94,10 +94,8 @@ func _unhandled_input(event: InputEvent) -> void:
 						_queue_command_at_world_position(event_position, MOUSE_BUTTON_LEFT)
 						return
 				else:
-					# Nothing armed, so this click starts a selection. Without shift it
-					# replaces the current selection; with shift it adds to / toggles it.
-					if not is_shift_held:
-						_deselect_all.rpc()
+					# Nothing armed, so this press starts a selection. Whether it replaces the
+					# current selection is decided on release (see _finalize_box_selection).
 					_start_box_selection(event, is_shift_held)
 					return
 			elif is_selecting:
@@ -207,18 +205,27 @@ func _finalize_box_selection(event):
 	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 
+	var is_click: bool = event.position.distance_to(_selection_start_screen) < CLICK_DRAG_THRESHOLD
+
 	# Shift+click (barely moved): toggle the own unit under the cursor, if any.
 	# Clicking empty ground or an enemy does nothing.
-	if _selection_is_append and event.position.distance_to(_selection_start_screen) < CLICK_DRAG_THRESHOLD:
+	if _selection_is_append and is_click:
 		var target_unit := _query_unit_at_point(selection_end)
 		if target_unit != null and target_unit.valid_commanders.has(player_id):
 			_toggle_unit_in_selection.rpc(target_unit.get_path())
 		return
-	
+
 	# Resolve locally on the authority only - the rectangle itself never needs to be
 	# re-queried by other peers, since physics query order isn't guaranteed to match
 	# across independently-simulated physics worlds.
 	var unit_paths: Array[NodePath] = _query_units_in_rectangle(selection_end, selection_start)
+
+	if not _selection_is_append:
+		# Age of Empires style: a plain click always replaces the selection (so clicking
+		# empty ground clears it), but a drag that catches none of your units keeps it.
+		if unit_paths.is_empty() and not is_click:
+			return
+		_deselect_all.rpc()
 	_execute_box_selection.rpc(unit_paths)
 	
 func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath]:
