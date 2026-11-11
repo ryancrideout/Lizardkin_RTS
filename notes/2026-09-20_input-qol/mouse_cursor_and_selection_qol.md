@@ -4,6 +4,8 @@
 **Phase:** Phase 6, input/UX polish.
 **Relates to:** `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md` and `notes/2026-09-20_shift-click-append-selection/shift_click_append_selection.md`. `Player._query_unit_at_point()` is on main (merged with `right_click_attack`, PR #79) and every feature below reuses it. It already returns `Unit` and skips fogged/dying units (`Player.gd:205-220`), so the `:=` usages below work as written.
 
+**2026-11-11 cursor design update:** section 1b has been rewritten around the real sprite sheet and the `MouseSprite2D` + `MouseAnimationPlayer` nodes on the `mouse_cursor_animations` branch. It now has four cursors (Idle, Hover, Drag, Target with static and flashing flavors), green/red tinting, a baked black outline, a screen-space `CursorLayer`, and a shared `_click_target_type()` helper so the cursor and `_build_click_command()` can't disagree. Sections 1a, 2 and 3 are unchanged.
+
 **2026-11-02 check against the right-click/Follow merge (PR #79):** `_build_click_command()` has landed (`Player.gd:417-433`). A default right-click on an own or allied unit is now `FOLLOW`, ownerless units count as enemies, and `Unit.flash_attack_target()` became `Unit.flash_command_target(color)`. Updated the ping hook and the cursor hover rules to match.
 
 **2026-10-25 check against the components refactor and right-click attack:** nothing here touches targeting or vision, so the components refactor doesn't change this design. Updated: line references; the order-ping hook (written against the right-click doc's proposed `_build_click_command()`); the cursor hover logic (with the attack-move proposal, attack-move armed + hovering *any* unit means "attack"); and a typed-array bug in control-group recall.
@@ -55,81 +57,274 @@ Call `_show_order_ping(world_position, command_issued.type)` right after each br
 
 **Not in scope here:** real animation art. This is a placeholder-friendly design (a plain shrinking circle via `AnimationPlayer` on a `Sprite2D` works fine to validate the mechanism) — swap in real frames later without touching any of the trigger logic above.
 
-### 1b. Context-sensitive cursor shape
+### 1b. Context-sensitive cursor (rewritten 2026-11-11 for the sprite sheet and node setup)
 
-**What it's for:** the actual mouse pointer changing appearance based on what's under it and what mode you're in — the thing "cursor animations... includes mouse wheel click" is most directly describing, since panning (mouse-wheel-click-drag, `Camera.gd:52-59`) doesn't have a "point in the world" to stamp a ping at the way a move/attack order does; what it *does* have is a mode the pointer itself can reflect (a grab/pan icon while `Camera.panning` is true).
+This replaces the earlier `AnimatedSprite2D` / `CursorController` sketch. It's built on what's already rigged on the `mouse_cursor_animations` branch (commit 02558c1): a `MouseSprite2D` (`Sprite2D` holding `assets/ui/MouseCursor_Spritesheet.png`) and a `MouseAnimationPlayer` whose `root_node` is the sprite.
 
-**Why this needs Godot's "hide the OS cursor, draw your own" approach instead of `Input.set_custom_mouse_cursor()`:** that API swaps in a single static image per call — fine for a one-off shape change, but there's no built-in way to animate it without manually re-calling it from a timer with different sub-images, which is more awkward than just drawing a sprite that already knows how to animate. Standard approach: `Input.mouse_mode = Input.MOUSE_MODE_HIDDEN` (hides the OS pointer while motion events keep flowing normally) plus your own `AnimatedSprite2D` that tracks the mouse position every frame.
+#### The four cursors
 
-**Design:** a new small script, e.g. `ui/CursorController.gd`, as a child of `Player`'s existing `$CanvasLayer` (screen-space, alongside `ScoreHUD`/`CommandCardUI` — this is a per-player UI subsystem exactly like those, so it belongs in the same place, following the same "Player tells it what it needs to know" pattern those already use rather than cramming more logic into the already-large `Player.gd`):
+| Animation | When it shows | Color |
+|---|---|---|
+| **Idle** | Nothing else applies: empty ground, over the command card/minimap/menus with nothing armed, while panning, while paused | Green |
+| **Hover** | Nothing armed, mouse over a unit | Red over an enemy, green otherwise |
+| **Drag** | A box selection that has moved past `CLICK_DRAG_THRESHOLD` | Green |
+| **Target** | A command is armed (Move/Attack-Move/Patrol, including shift waypoints). Two flavors: **static** when the click won't lock onto anything under the mouse, **flashing** when it will | Red when the click would attack, green otherwise |
+
+**Panning (decided 2026-11-11):** no dedicated cursor for now. Panning shows Idle. A Pan cursor can be added later as a fifth state once there's a frame for it.
+
+**When Target flashes (decided 2026-11-11):** only when the click would actually lock onto the unit under the mouse, so the cursor never promises something the click won't do. Today that's only Attack-Move armed over any unit (a direct `ATTACK`). With Move or Patrol armed, `_build_click_command()` ignores units and acts on the ground under them, so Target stays static and green even over an enemy. If a future armed command targets units (e.g. a Follow or Repair button), it flashes automatically through the shared helper below.
+
+"Unit / object" means `Unit` for now, since `_query_unit_at_point()` is the only thing that finds interactables. It already skips fogged and dying units, so the cursor can't reveal a unit hidden in fog. When buildings or resources exist, they get picked up wherever that query is extended.
+
+#### Sprite sheet layout
+
+80x40 px, 8x8 cells, 10 columns x 5 rows. Set `MouseSprite2D.hframes = 10` and `vframes = 5`. Frame index = `row * 10 + column`.
+
+| Row | Contents | Frames | Animation |
+|---|---|---|---|
+| 0 | Arrow with a highlight that travels along it | 0-4 | `idle` (loop) |
+| 1 | Ring with a dot orbiting it | 10-19 | `hover` (loop) |
+| 2 | Ring with a vertical bar through it | 20 | `drag` |
+| 3 | Ring with a centre dot | 30 | `target` (static) |
+| 4 | Ring with a thicker centre | 40 | `target_flash` alternates 30 and 40 (loop) |
+
+**Hotspot.** The arrow's tip is the click point, at the top-left pixel. The rings' click point is their centre. Set `MouseSprite2D.centered = false` and key `offset` at time 0 in each animation:
+
+- `idle`: `offset = (0, 0)` (tip at the mouse position)
+- `hover`, `drag`, `target`, `target_flash`: `offset = (-4, -4)` (centre of the 8x8 cell at the mouse position)
+
+Each animation then keys two tracks: `frame` (discrete update mode) and `offset`. Suggested timings, to tune by eye: `idle` 5 frames at ~0.1 s, with a ~1 s hold on frame 0 at the end so the glint doesn't run nonstop. `hover` 10 frames at ~0.08 s. `target_flash` 30 → 40 every ~0.15 s. Set the looping ones to loop.
+
+**Color is not animated.** The frames are white, so tinting is just `modulate`, set from code. That keeps color independent of the animation, and "red Hover" and "green Hover" are the same animation.
+
+#### Black outline
+
+Bake it into the art rather than using a shader. `modulate` multiplies, so black pixels stay black under any tint: one sheet gives a green cursor with a black outline and a red one with a black outline.
+
+The catch is space. The arrow already fills all 8 columns of its cell, so a 1 px outline needs bigger cells. Re-export at **10x10 cells** (100x50 sheet, still 10 x 5) with the 8x8 art centred, then add 1 to every hotspot: `idle` offset `(-1, -1)`, rings `(-5, -5)`. `hframes`/`vframes` and the frame indices don't change.
+
+A shader outline would also work, but it needs the same transparent margin around each frame (a shader can't draw outside the sprite's rect), so it's more work for the same result.
+
+#### Size
+
+At 8x8 on the 960x540 canvas, upscaled to 1920x1080, the cursor is 16 physical pixels, about half a typical OS cursor. Try it at `scale = 1` first. If it's hard to track, use `scale = (2, 2)`, which keeps pixels crisp because it's an integer scale. The hotspot offsets scale with it, so they don't need changing.
+
+#### Scene tree change
+
+`MouseSprite2D` is currently a direct child of `Player`, which is a world-space `Node2D`, so it would pan and zoom with the map and draw under the command card. Move both nodes under a new `CanvasLayer` so they're screen-space and drawn on top of everything:
+
+```
+Player
+├── ...existing nodes...
+├── CanvasLayer            (layer 1: PauseMenu, ScoreHUD, CommandCardUI)
+└── CursorLayer            (new CanvasLayer, layer = 100, process_mode = Always)
+    ├── MouseSprite2D      (script: MouseCursor.gd, centered = false, hframes = 10, vframes = 5)
+    └── MouseAnimationPlayer   (root_node = ../MouseSprite2D)
+```
+
+- **`layer = 100`** puts it above the command card and the pause and options menus.
+- **`process_mode = Always`** matters because the pause menu sets `get_tree().paused = true`. Without it, the cursor would freeze while paused, and with the OS cursor hidden you couldn't see where you're clicking in the pause menu. `PauseMenu.tscn` and `OptionsScreen.tscn` already use `process_mode = 3` (Always) for the same reason.
+
+#### `MouseCursor.gd` (new, on `MouseSprite2D`)
 
 ```gdscript
-# ui/CursorController.gd
-extends Node2D
-class_name CursorController
+# src/player/MouseCursor.gd
+extends Sprite2D
+class_name MouseCursor
 
-@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+enum State { IDLE, HOVER, DRAG, TARGET, TARGET_FLASH }
 
-enum State { DEFAULT, COMMAND_ARMED, HOVER_ENEMY, HOVER_OWN_UNIT, PANNING }
-var _state: State = State.DEFAULT
+const DEFAULT_COLOR := Color(0.3, 1.0, 0.3)
+const ENEMY_COLOR := Color(1.0, 0.3, 0.3)
 
-func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+const ANIMATION_BY_STATE := {
+	State.IDLE: "idle",
+	State.HOVER: "hover",
+	State.DRAG: "drag",
+	State.TARGET: "target",
+	State.TARGET_FLASH: "target_flash",
+}
+
+@onready var animation_player: AnimationPlayer = $"../MouseAnimationPlayer"
+
+# -1 so the first show_state() call always starts an animation.
+var _state: int = -1
+var _hid_os_cursor := false
 
 func _process(_delta: float) -> void:
-	position = get_viewport().get_mouse_position()
+	# floor() keeps the pixel art on whole canvas pixels; with the viewport stretch
+	# mode the mouse position can land on half-pixels.
+	position = get_viewport().get_mouse_position().floor()
+	# Player._process() doesn't run while paused, so fall back to Idle here.
+	if get_tree().paused:
+		show_state(State.IDLE)
 
-func set_state(new_state: State) -> void:
+# Mirrors fog_of_war / command_card_ui: only the local player's cursor is ever shown.
+func set_should_be_visible(value: bool) -> void:
+	visible = value
+	set_process(value)
+	if value:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		_hid_os_cursor = true
+		show_state(State.IDLE)
+
+func _exit_tree() -> void:
+	# Bring the OS cursor back for the main menu (exit to menu, restart, load game).
+	if _hid_os_cursor:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func show_state(new_state: State, is_enemy: bool = false) -> void:
+	modulate = ENEMY_COLOR if is_enemy else DEFAULT_COLOR
 	if new_state == _state:
 		return
 	_state = new_state
-	match _state:
-		State.DEFAULT: sprite.play("default")
-		State.COMMAND_ARMED: sprite.play("command_armed")
-		State.HOVER_ENEMY: sprite.play("attack")
-		State.HOVER_OWN_UNIT: sprite.play("select")
-		State.PANNING: sprite.play("pan")
+	animation_player.play(ANIMATION_BY_STATE[new_state])
 ```
 
-`set_should_be_visible()` should also exist here (mirroring `fog_of_war`/`command_card_ui`'s existing per-player visibility pattern in `Player._ready()`) so a non-authority Player instance's `CursorController` never activates for peers who aren't you.
+`Input.MOUSE_MODE_HIDDEN` only hides the OS pointer. Motion and click events keep flowing exactly as before, and the pointer reappears on its own outside the game window.
 
-Deciding *which* state to show is the one place this needs real per-frame(ish) cost, and it's worth being deliberate about it given this whole project already has a documented "profile before adding per-tick cost" habit: only recompute on `InputEventMouseMotion` (naturally throttled to actual mouse activity, not a fixed 60/sec), from `Player._unhandled_input()`, which already has everything needed in scope:
+#### `Player.gd` changes
+
+**1. Shared targeting helper.** Hover color and Target flash have to agree with what the click will actually do, so pull that decision out of `_build_click_command()` into one helper both use. The earlier version of this doc warned "if those rules ever change, change both"; this removes the need to remember. Full replacement for `_build_click_command()`, plus the new helper:
 
 ```gdscript
-# Player.gd, inside _unhandled_input(), added near the existing is_selecting motion handling
-if event is InputEventMouseMotion:
-	_update_cursor_state(event)
+# Which command a click with `command_type` armed would issue against `target_unit`:
+# ATTACK, FOLLOW, or NONE if the click ignores the unit and acts on the ground.
+# Shared by _build_click_command() and the mouse cursor, so the cursor never
+# promises something the click won't do.
+func _click_target_type(command_type: Command.Type, target_unit: Unit) -> Command.Type:
+	if target_unit == null:
+		return Command.Type.NONE
+	# Only a default click (nothing armed) or Attack-Move can lock onto a unit;
+	# Move and Patrol act on the ground under it.
+	if command_type != Command.Type.ATTACK_MOVE and command_type != Command.Type.NONE:
+		return Command.Type.NONE
+	# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
+	# about command authority. Ownerless units (e.g. a test map's units for a
+	# player slot nobody filled) count as enemies, matching VisionComponent.
+	var is_enemy: bool = target_unit.unit_owner == null or target_unit.unit_owner.team != team
+	if command_type == Command.Type.ATTACK_MOVE or is_enemy:
+		return Command.Type.ATTACK
+	return Command.Type.FOLLOW
 
-func _update_cursor_state(event: InputEventMouseMotion) -> void:
-	if camera.panning:
-		cursor_controller.set_state(CursorController.State.PANNING)
-		return
-	if selected.is_empty():
-		cursor_controller.set_state(CursorController.State.DEFAULT)
-		return
-	var world_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
-	var hovered_unit := _query_unit_at_point(world_position)
-	if pending_command_type == Command.Type.ATTACK_MOVE and hovered_unit != null:
-		# Attack-move onto any hitbox (own units too) is a direct attack.
-		cursor_controller.set_state(CursorController.State.HOVER_ENEMY)
-	elif pending_command_type != Command.Type.NONE:
-		cursor_controller.set_state(CursorController.State.COMMAND_ARMED)
-	elif hovered_unit == null:
-		cursor_controller.set_state(CursorController.State.DEFAULT)
-	elif hovered_unit.unit_owner == null or hovered_unit.unit_owner.team != team:
-		# Ownerless units count as enemies, matching _build_click_command().
-		cursor_controller.set_state(CursorController.State.HOVER_ENEMY)
-	elif hovered_unit.valid_commanders.has(player_id):
-		cursor_controller.set_state(CursorController.State.HOVER_OWN_UNIT)
-	else:
-		cursor_controller.set_state(CursorController.State.DEFAULT)
+# Builds the command for a click. Like StarCraft, a click that lands on a unit's
+# hitbox can target that unit:
+# - Attack-move: ATTACK any unit, including your own.
+# - Default right-click (nothing armed): ATTACK an enemy, FOLLOW an own/allied unit.
+func _build_click_command(command_type: Command.Type, world_position: Vector2, can_target_units: bool) -> Command:
+	var timestamp := Time.get_ticks_msec()
+	if can_target_units:
+		var target_unit := _query_unit_at_point(world_position)
+		match _click_target_type(command_type, target_unit):
+			Command.Type.ATTACK:
+				target_unit.flash_command_target(Unit.ATTACK_FLASH_COLOR)
+				return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
+			Command.Type.FOLLOW:
+				target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
+				return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
+	if command_type == Command.Type.NONE:
+		command_type = Command.Type.MOVE
+	return Command.new(command_type, world_position, timestamp)
 ```
 
-Note `HOVER_ENEMY` mirrors `_build_click_command()`'s rules exactly (`Player.gd:425-426`): with nothing armed it uses the same `unit_owner == null or unit_owner.team != team` test, and with Attack-Move armed any hovered unit counts. That way the cursor never promises something the click won't actually do. If those rules ever change, change both (or have both call one shared `_would_attack(unit, command_type)` helper). `HOVER_OWN_UNIT` uses `valid_commanders`, matching selection's own authority check, for the same reason. With Follow merged, `HOVER_OWN_UNIT` now means "select (left) / follow (right)" for your own units.
+(Keep whatever doc comment `_build_click_command()` has now if it differs from the one above. Behavior is unchanged, except that the point query now also runs for Move and Patrol clicks before being ignored. That's one query per click, so it doesn't matter.)
 
-**Open question:** an allied unit you can't command (same team, not in `valid_commanders`) falls through to `DEFAULT` here, but a right-click on it with nothing armed issues `FOLLOW`. Whether it should get its own cursor, or share `HOVER_OWN_UNIT`, is undecided.
+**2. Node reference and visibility,** alongside the other `@onready`s and in `_ready()`:
 
-**Scope note:** start with just `DEFAULT`/`PANNING`/`COMMAND_ARMED` if `HOVER_ENEMY`/`HOVER_OWN_UNIT` art isn't ready yet — the per-frame hover query is only needed for those last two states; if you're not showing a distinct hover cursor yet, skip calling `_query_unit_at_point()` at all in `_update_cursor_state()` and this is a near-zero-cost feature until the art exists to justify it.
+```gdscript
+@onready var mouse_cursor: MouseCursor = $CursorLayer/MouseSprite2D
+```
+
+```gdscript
+func _ready():
+	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
+	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
+		score_hud.set_should_be_visible(true)
+		command_card_ui.set_should_be_visible(true)
+		fog_of_war.set_should_be_visible(true)
+		mouse_cursor.set_should_be_visible(true)
+		command_card_ui.command_card.command_pressed.connect(_on_command_card_pressed)
+		command_card_ui.minimap_left_clicked.connect(_on_minimap_left_clicked)
+		command_card_ui.minimap_right_clicked.connect(_on_minimap_right_clicked)
+		camera.make_current()
+	else:
+		score_hud.set_should_be_visible(false)
+		command_card_ui.set_should_be_visible(false)
+		fog_of_war.set_should_be_visible(false)
+		mouse_cursor.set_should_be_visible(false)
+		# Only the local player drives a cursor.
+		set_process(false)
+```
+
+**3. Picking the state, every frame.** This runs in `_process()` rather than on mouse motion. Edge scrolling moves the map under a still mouse, and units walk under it, so a motion-only update would leave the cursor stale. Motion also isn't delivered to `_unhandled_input()` while the mouse is over the command card. The cost is one point query per frame on the local player only, which is negligible next to everything else per frame.
+
+```gdscript
+func _process(_delta: float) -> void:
+	_update_mouse_cursor()
+
+func _update_mouse_cursor() -> void:
+	var mouse_screen := get_viewport().get_mouse_position()
+
+	# Box selection, once it has moved far enough to be a drag rather than a click
+	# (same threshold _finalize_box_selection() uses), so a plain click doesn't
+	# flicker to the Drag cursor for a frame.
+	if is_selecting and mouse_screen.distance_to(_selection_start_screen) >= CLICK_DRAG_THRESHOLD:
+		mouse_cursor.show_state(MouseCursor.State.DRAG)
+		return
+
+	# Over the command card, minimap or a menu, or while panning, nothing in the
+	# world is "under" the mouse.
+	var hovered_unit: Unit = null
+	if get_viewport().gui_get_hovered_control() == null and not camera.panning:
+		var world_position = (((mouse_screen - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+		hovered_unit = _query_unit_at_point(world_position)
+
+	var target_type := _click_target_type(pending_command_type, hovered_unit)
+	var is_attack := target_type == Command.Type.ATTACK
+
+	if pending_command_type != Command.Type.NONE:
+		# Armed: flash only when the click would lock onto the hovered unit.
+		# Static Target stays up over the minimap too, since a minimap click
+		# with a command armed still issues it.
+		if target_type != Command.Type.NONE:
+			mouse_cursor.show_state(MouseCursor.State.TARGET_FLASH, is_attack)
+		else:
+			mouse_cursor.show_state(MouseCursor.State.TARGET)
+	elif hovered_unit != null:
+		# Nothing armed: red over anything a right-click would attack (enemies and
+		# ownerless units), green over your own and allied units.
+		mouse_cursor.show_state(MouseCursor.State.HOVER, is_attack)
+	else:
+		mouse_cursor.show_state(MouseCursor.State.IDLE)
+```
+
+Notes on the above:
+- `get_viewport().get_mouse_position()` is in the same 960x540 coordinate space as `event.position` in `_unhandled_input()`. The world conversion is the same formula every click site uses, so hover resolves to exactly the unit a click would.
+- `gui_get_hovered_control()` returns only Controls that take the mouse (`mouse_filter` Stop or Pass). The command card's panels and buttons count. Controls set to Ignore, like most of the HUD, correctly let the world show through.
+- Hover shows even with nothing selected. Clicking an enemy then selects nothing, but red Hover still tells you it's an enemy.
+- The old commented-out `## This is how / where we could implement cursor animations` stub in `_unhandled_input()` is for the order ping (1a), not this, so leave it until 1a is done.
+
+#### Known trade-offs
+
+- **One frame of lag.** A sprite cursor is drawn in the next frame, so it trails the OS pointer slightly. That's the standard cost of an animated software cursor; at 60 fps it's hard to notice. `Input.set_custom_mouse_cursor()` has no lag, but it only takes a static image per call and has no `modulate`, so animation and tinting would need a separate pre-tinted texture per frame per color.
+- **Window edge.** When the mouse leaves the window the sprite stays where it last was. If that looks wrong, hide it on `NOTIFICATION_WM_MOUSE_EXIT` and show it on `NOTIFICATION_WM_MOUSE_ENTER` in `MouseCursor._notification()`.
+
+#### Testing checklist
+
+- Start a match → the OS pointer is gone and the green Idle arrow follows the mouse, with the click point at the arrow's tip. Click a small unit with the very tip to check the hotspot.
+- Zoom and pan the camera → the cursor stays the same size and stays on top of the map, fog and command card.
+- Hover your own unit → green Hover ring. Hover an enemy → red Hover ring. Hover an ownerless test-map unit → red. Hover an enemy in fog → Idle, because fogged units aren't found.
+- Leave the mouse still over empty ground and edge-scroll or let a unit walk under it → the cursor switches to Hover without moving the mouse.
+- Click a unit without moving → no Drag flicker. Drag a box → Drag ring until release, then back to Idle or Hover.
+- Arm Move → static green Target over ground, own units and enemies, with no flashing.
+- Arm Patrol → same as Move.
+- Arm Attack-Move → static green Target over ground, red flashing Target over any unit, including your own.
+- Arm a command and hold shift for waypoints → Target as above. Release shift → back to Idle or Hover.
+- Arm a command and move over the minimap → static Target. With nothing armed, over the command card → Idle.
+- Middle-mouse pan → Idle the whole time, even when passing over units.
+- Open the pause menu → the cursor keeps moving, shows Idle, and you can click Resume. Open Options from the pause menu → same.
+- Exit to main menu, and use Restart/Load → the OS pointer is back on the menu. A new match hides it again.
+- Multiplayer (host + client) → each window shows only its own cursor. The client's `Player` node on the host doesn't hide the host's OS pointer or draw a second cursor.
 
 ---
 
