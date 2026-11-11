@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://2xhguqk2sfe0" path="res://ui/PauseMenu.tscn" id="4_yid1c"]
 [ext_resource type="PackedScene" uid="uid://knibffok5n48" path="res://ui/ScoreHUD.tscn" id="5_565yv"]
 [ext_resource type="PackedScene" uid="uid://byqng00rscups" path="res://ui/CommandCardUI.tscn" id="6_v7rlw"]
+[ext_resource type="Texture2D" uid="uid://hhw2p1ogoowp" path="res://assets/ui/MouseCursor_Spritesheet.png" id="8_jtmj1"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_pso28"]
 
@@ -45,3 +46,9 @@ z_as_relative = false
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=141096619]
 replication_config = SubResource("SceneReplicationConfig_pso28")
+
+[node name="MouseSprite2D" type="Sprite2D" parent="." unique_id=2081926222]
+texture = ExtResource("8_jtmj1")
+
+[node name="MouseAnimationPlayer" type="AnimationPlayer" parent="." unique_id=1691562082]
+root_node = NodePath("../MouseSprite2D")
