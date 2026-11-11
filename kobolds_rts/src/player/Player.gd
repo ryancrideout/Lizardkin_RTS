@@ -43,6 +43,7 @@ var command_to_issue
 @onready var pause_menu = $CanvasLayer/PauseMenu
 @onready var score_hud = $CanvasLayer/ScoreHUD
 @onready var command_card_ui = $CanvasLayer/CommandCardUI
+@onready var mouse_cursor: MouseCursor = $CursorLayer/MouseSprite2D
 
 func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
@@ -50,6 +51,7 @@ func _ready():
 		score_hud.set_should_be_visible(true)
 		command_card_ui.set_should_be_visible(true)
 		fog_of_war.set_should_be_visible(true)
+		mouse_cursor.set_should_be_visible(true)
 		command_card_ui.command_card.command_pressed.connect(_on_command_card_pressed)
 		command_card_ui.minimap_left_clicked.connect(_on_minimap_left_clicked)
 		command_card_ui.minimap_right_clicked.connect(_on_minimap_right_clicked)
@@ -58,6 +60,46 @@ func _ready():
 		score_hud.set_should_be_visible(false)
 		command_card_ui.set_should_be_visible(false)
 		fog_of_war.set_should_be_visible(false)
+		# Only the local player drives a cursor.
+		set_process(false)
+
+func _process(_delta: float) -> void:
+	_update_mouse_cursor()
+
+func _update_mouse_cursor() -> void:
+	var mouse_screen := get_viewport().get_mouse_position()
+
+	# Box selection, once it has moved far enough to be a drag rather than a click
+	# (same threshold _finalize_box_selection() uses), so a plain click doesn't
+	# flicker to the Drag cursor for a frame.
+	if is_selecting and mouse_screen.distance_to(_selection_start_screen) >= CLICK_DRAG_THRESHOLD:
+		mouse_cursor.show_state(MouseCursor.State.DRAG)
+		return
+
+	# Over the command card, minimap or a menu, or while panning, nothing in the
+	# world is "under" the mouse.
+	var hovered_unit: Unit = null
+	if get_viewport().gui_get_hovered_control() == null and not camera.panning:
+		var world_position = (((mouse_screen - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+		hovered_unit = _query_unit_at_point(world_position)
+
+	var target_type := _click_target_type(pending_command_type, hovered_unit)
+	var is_attack := target_type == Command.Type.ATTACK
+
+	if pending_command_type != Command.Type.NONE:
+		# Armed: flash only when the click would lock onto the hovered unit.
+		# Static Target stays up over the minimap too, since a minimap click
+		# with a command armed still issues it.
+		if target_type != Command.Type.NONE:
+			mouse_cursor.show_state(MouseCursor.State.TARGET_FLASH, is_attack)
+		else:
+			mouse_cursor.show_state(MouseCursor.State.TARGET)
+	elif hovered_unit != null:
+		# Nothing armed: red over anything a right-click would attack (enemies and
+		# ownerless units), green over your own and allied units.
+		mouse_cursor.show_state(MouseCursor.State.HOVER, is_attack)
+	else:
+		mouse_cursor.show_state(MouseCursor.State.IDLE)
 
 func load_data(save_data: Dictionary):
 	player_id = save_data.player_id
@@ -475,21 +517,37 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 # a minimap pixel covers too much ground to mean "that unit".
 func _build_click_command(command_type: Command.Type, world_position: Vector2, can_target_units: bool) -> Command:
 	var timestamp := Time.get_ticks_msec()
-	if can_target_units and (command_type == Command.Type.ATTACK_MOVE or command_type == Command.Type.NONE):
+	if can_target_units:
 		var target_unit := _query_unit_at_point(world_position)
-		if target_unit != null:
-			# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
-			# about command authority. Ownerless units (e.g. a test map's units for a
-			# player slot nobody filled) count as enemies, matching VisionComponent.
-			var is_enemy: bool = target_unit.unit_owner == null or target_unit.unit_owner.team != team
-			if command_type == Command.Type.ATTACK_MOVE or is_enemy:
+		match _click_target_type(command_type, target_unit):
+			Command.Type.ATTACK:
 				target_unit.flash_command_target(Unit.ATTACK_FLASH_COLOR)
 				return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
-			target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
-			return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
+			Command.Type.FOLLOW:
+				target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
+				return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
 	if command_type == Command.Type.NONE:
 		command_type = Command.Type.MOVE
 	return Command.new(command_type, world_position, timestamp)
+
+# Which command a click with `command_type` armed would issue against `target_unit`:
+# ATTACK, FOLLOW, or NONE if the click ignores the unit and acts on the ground.
+# Shared by _build_click_command() and the mouse cursor, so the cursor never
+# promises something the click won't do.
+func _click_target_type(command_type: Command.Type, target_unit: Unit) -> Command.Type:
+	if target_unit == null:
+		return Command.Type.NONE
+	# Only a default click (nothing armed) or Attack-Move can lock onto a unit;
+	# Move and Patrol act on the ground under it.
+	if command_type != Command.Type.ATTACK_MOVE and command_type != Command.Type.NONE:
+		return Command.Type.NONE
+	# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
+	# about command authority. Ownerless units (e.g. a test map's units for a
+	# player slot nobody filled) count as enemies, matching VisionComponent.
+	var is_enemy: bool = target_unit.unit_owner == null or target_unit.unit_owner.team != team
+	if command_type == Command.Type.ATTACK_MOVE or is_enemy:
+		return Command.Type.ATTACK
+	return Command.Type.FOLLOW
 
 @rpc("any_peer", "call_local", "reliable")
 func _toggle_unit_in_selection(unit_path: NodePath) -> void:
