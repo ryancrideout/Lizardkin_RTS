@@ -1,6 +1,6 @@
 # Shift-Click to Append Units to Selection (2026-09-20)
 
-**Status:** Part 1 (single shift-click append) is applied on `append_shift_selection` (commit 3dcc737). **Part 2 (2026-11-08, below) is not applied yet:** stray shift lines, shift+drag box append, and shift-click to deselect. Part 2 replaces some of the Part 1 code, so apply Part 2 as written instead of layering it on top.
+**Status:** Part 1 (single shift-click append) is applied on `append_shift_selection` (commit 3dcc737). Part 2 (2026-11-08: stray shift lines, shift+drag box append, shift-click to deselect) is applied in ffadb55, but one leftover guard blocks shift+drag. **Part 3 (2026-11-11, below) is not applied yet:** it fixes that, and makes a drag over empty ground keep the selection (Age of Empires style). Part 3 replaces the left-click block of `_unhandled_input()` and `_finalize_box_selection()` from Part 2.
 
 **Original roadmap line:** "Append new units to an existing selection of units — I think we'll have to change Shift Click so that left click alone doesn't issue commands, but rather can append units to selection if it intersects with the unit hit box."
 **Phase:** Phase 6, command/input polish.
@@ -250,6 +250,137 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 
 - **Lines disappear during a shift-drag.** `SelectDraw._draw()` sets `draw_straight_line = false` after drawing the lines once (`SelectDraw.gd:21`). Any later redraw then skips them, and the box-selection rectangle redraws on every mouse move. So if you queue some shift waypoints and then shift-drag a box before letting go of shift, the waypoint lines vanish. The queued commands are still there. To fix it, keep the lines while `straight_line_coordinates` is non-empty (`clear_canvas()` already empties it) instead of using the one-shot flag. Only worth doing if it bothers you in play.
 - **Changing the selection while waypoints are queued.** If you queue waypoints and then shift-click/shift-box to change the selection before letting go of shift, the whole queue goes to the **new** selection on release. Units you added get the orders even though no lines were drawn from them. That's consistent: the queue always goes to whatever is selected when shift is released.
+
+---
+
+## Part 3 (2026-11-11): shift+drag box blocked, Age of Empires drag-on-empty
+
+Two findings from testing Part 2 on the branch (commit ffadb55):
+
+1. **Bug:** shift+drag doesn't draw a box at all. A plain drag works, and shift+click on a unit works.
+2. **Request:** keep the Age of Empires rule that clicking empty ground deselects everything, but make a **drag** box that catches none of your units keep the current selection. That's also what AoE does.
+
+### Why shift+drag is blocked
+
+When Part 2 was applied, the outer left-click guard in `_unhandled_input()` (`Player.gd:86`) kept its old `and not Input.is_action_pressed("shift")`. With shift held the whole selection block is skipped, so every `is_shift_held` branch inside it is unreachable. Then:
+
+- **Shift+click on a unit** still works, but only because the old Part 1 shift+click block (`Player.gd:113-125`) was also left in and catches it.
+- **Shift+drag** misses that block and falls into `_read_shift_command()`. With nothing armed, `_queue_command_at_world_position()` returns `false`, so nothing happens and `_start_box_selection()` is never called.
+
+The branch also has the `if is_selecting:` mouse-motion block twice (`Player.gd:108-111` and `127-131`). It's harmless, but it's one copy too many.
+
+### Drag on empty ground keeps the selection
+
+Today a plain press calls `_deselect_all.rpc()` straight away, before anyone knows whether it's a click or a drag. The fix waits until release to decide. `_finalize_box_selection()` already measures click vs. drag with `CLICK_DRAG_THRESHOLD`. On release, for a non-shift selection:
+
+- **Click** (barely moved): always deselect, then select whatever the tiny box caught. Clicking a unit selects only that unit, and clicking empty ground clears the selection.
+- **Drag** that caught at least one of your units: deselect, then select them.
+- **Drag** that caught none of your units: do nothing, and the current selection stays.
+
+`_deselect_all` and `_execute_box_selection` are both reliable RPCs on the same node, so every peer runs them in that order.
+
+### Code
+
+**1. `_unhandled_input()`:** replace everything from the `# Left click functionality` comment down to the end of the **second** `if is_selecting:` motion block with the code below. This removes the shift guard, the deselect-on-press, the old Part 1 shift+click block and the duplicate motion block. `_finalize_box_selection()` already handles toggling on a shift+click. Leave the `# Handle Shift Logic here` section below it unchanged.
+
+```gdscript
+		# Left click functionality - start/finish a selection, or confirm an armed command.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			var is_shift_held := Input.is_action_pressed("shift")
+			if event.pressed:
+				if pending_command_type != Command.Type.NONE:
+					# Armed command. Without shift, confirm it right away. With shift, fall
+					# through so _read_shift_command() below queues it as a waypoint.
+					if not is_shift_held:
+						var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+						_queue_command_at_world_position(event_position, MOUSE_BUTTON_LEFT)
+						return
+				else:
+					# Nothing armed, so this press starts a selection. Whether it replaces the
+					# current selection is decided on release (see _finalize_box_selection).
+					_start_box_selection(event, is_shift_held)
+					return
+			elif is_selecting:
+				# Finish on release whether or not shift is still held.
+				_finalize_box_selection(event)
+				return
+
+		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
+		if is_selecting:
+			if event is InputEventMouseMotion:
+				var scaled_selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+				select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
+```
+
+**2. `_finalize_box_selection()`:** full replacement.
+
+```gdscript
+# This might make more sense under the SelectDraw class
+# For multiplayer, we need to do the box selection cordinates and pass them along.
+func _finalize_box_selection(event):
+	is_selecting = false
+	# Ending point of the rectangle selection
+	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
+
+	var is_click: bool = event.position.distance_to(_selection_start_screen) < CLICK_DRAG_THRESHOLD
+
+	# Shift+click (barely moved): toggle the own unit under the cursor, if any.
+	# Clicking empty ground or an enemy does nothing.
+	if _selection_is_append and is_click:
+		var target_unit := _query_unit_at_point(selection_end)
+		if target_unit != null and target_unit.valid_commanders.has(player_id):
+			_toggle_unit_in_selection.rpc(target_unit.get_path())
+		return
+
+	# Resolve locally on the authority only - the rectangle itself never needs to be
+	# re-queried by other peers, since physics query order isn't guaranteed to match
+	# across independently-simulated physics worlds.
+	var unit_paths: Array[NodePath] = _query_units_in_rectangle(selection_end, selection_start)
+
+	if not _selection_is_append:
+		# Age of Empires style: a plain click always replaces the selection (so clicking
+		# empty ground clears it), but a drag that catches none of your units keeps it.
+		if unit_paths.is_empty() and not is_click:
+			return
+		_deselect_all.rpc()
+	_execute_box_selection.rpc(unit_paths)
+```
+
+### Behavior after Part 3 (nothing armed)
+
+| Input | Result |
+|---|---|
+| Click on a unit | Selects only that unit |
+| Click on empty ground | Deselects everything |
+| Drag over your units | Replaces the selection |
+| Drag over empty ground (or only enemies) | **Keeps** the current selection |
+| Shift+click on your own unit | Adds or removes it |
+| Shift+click on empty ground or an enemy | Nothing |
+| Shift+drag | Adds the boxed units, skipping ones already selected |
+
+### Side effects worth knowing
+
+- **The selection stays highlighted during a drag.** A plain press no longer clears it, so the old selection stays highlighted until you release. AoE does the same.
+- **Mouse release no longer reaches `_read_and_queue_command()`.** The release branch now `return`s, while before Part 3 a non-shift release with units selected fell through to it. Nothing in there acts on a left release, so this should be a no-op. Check it if a left-release-driven command is ever added.
+- **Letting go of shift mid-drag** still adds to the selection, because the mode is fixed on press (same as Part 2). The shift key release also runs `_queue_shift_command()`. With an empty queue that sends an empty command list, which `issue_units_command()` loops over harmlessly.
+
+### Testing checklist (Part 3 additions)
+
+The Part 1 and Part 2 checklists below still apply, with these additions:
+
+- Shift+drag a box with units selected → a box is drawn and the boxed units are added. This is the bug fix.
+- Shift+click a selected unit → it's removed. Shift+click it again → it's added back. This confirms the old Part 1 block is gone and toggling now goes through `_finalize_box_selection()`.
+- Select units, then **drag** a box over empty ground → the selection is kept.
+- Select units, then drag a box over only enemy units → the selection is kept, because enemies are filtered by `valid_commanders` so the box caught none of yours.
+- Select units, then **click** empty ground → everything is deselected.
+- Select units, then click a different single unit → only that unit is selected.
+- Select units, drag a box over other units → only the new units are selected.
+- Press on empty ground, drag less than 4 px, release → treated as a click, so everything is deselected.
+- Arm Move, click ground → the move is confirmed and the selection is unchanged (the armed path never starts a box).
+- Arm Patrol, shift+click ground → a patrol waypoint is queued, not a selection.
+- Shift+right-click a few waypoints, then shift+drag a box before letting go of shift → the box works. The waypoint lines may vanish, which is the known cosmetic issue in Part 2.
+- Multiplayer (host + client): on the client, drag over empty ground (selection kept), click empty ground (cleared) and shift+drag → the host sees the same selection each time.
 
 ---
 
