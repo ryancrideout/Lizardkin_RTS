@@ -18,6 +18,12 @@ var selection_start = Vector2.ZERO
 var selection_rectangle = RectangleShape2D.new()
 var previous_mouse_location = null
 
+# Shift-selection: whether the current box adds to the selection instead of replacing it,
+# and where (in screen pixels) the press happened, to tell a click from a drag on release.
+var _selection_is_append = false
+var _selection_start_screen = Vector2.ZERO
+const CLICK_DRAG_THRESHOLD := 4.0
+
 # Variables for commands
 var pending_command_type: Command.Type = Command.Type.NONE
 var shift_command_queue: Array = []
@@ -76,19 +82,47 @@ func _physics_process(_delta) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
-		# Left click functionality - select units if none selected.
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not Input.is_action_pressed("shift"):
+		# Left click functionality - start/finish a selection, or confirm an armed command.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			var is_shift_held := Input.is_action_pressed("shift")
 			if event.pressed:
-				# Deselect everything before we issue a new move order.
 				if pending_command_type != Command.Type.NONE:
-					var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
-					_queue_command_at_world_position(event_position, MOUSE_BUTTON_LEFT)
+					# Armed command. Without shift, confirm it right away. With shift, fall
+					# through so _read_shift_command() below queues it as a waypoint.
+					if not is_shift_held:
+						var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+						_queue_command_at_world_position(event_position, MOUSE_BUTTON_LEFT)
+						return
+				else:
+					# Nothing armed, so this press starts a selection. Whether it replaces the
+					# current selection is decided on release (see _finalize_box_selection).
+					_start_box_selection(event, is_shift_held)
 					return
-				_deselect_all.rpc()
-				_start_box_selection(event)
 			elif is_selecting:
+				# Finish on release whether or not shift is still held.
 				_finalize_box_selection(event)
-		
+				return
+
+		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
+		if is_selecting:
+			if event is InputEventMouseMotion:
+				var scaled_selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+				select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
+
+		# Shift+left-click directly on a unit's hitbox appends it to the current selection
+		# instead of being swallowed by the shift-command dispatch below. Only applies with
+		# nothing explicitly armed - matches the same precondition normal left-click
+		# selection already requires (Player.gd:83 above), so an armed command's behavior
+		# under shift is completely untouched. A shift+click that misses every unit (empty
+		# ground, an enemy) is deliberately left alone here and falls through unchanged.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed \
+				and Input.is_action_pressed("shift") and pending_command_type == Command.Type.NONE:
+			var world_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+			var target_unit := _query_unit_at_point(world_position)
+			if target_unit != null and target_unit.valid_commanders.has(player_id):
+				_toggle_unit_in_selection.rpc(target_unit.get_path())
+				return
+
 		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 		if is_selecting:
 			if event is InputEventMouseMotion:
@@ -156,8 +190,10 @@ func get_movement_group() -> Dictionary:
 	return _movement_group_snapshot
 
 # This might make more sense under the SelectDraw class
-func _start_box_selection(event):
+func _start_box_selection(event, append: bool = false):
 	is_selecting = true
+	_selection_is_append = append
+	_selection_start_screen = event.position
 	# Starting point of the rectangle selection
 	selection_start = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 
@@ -168,11 +204,28 @@ func _finalize_box_selection(event):
 	# Ending point of the rectangle selection
 	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
-	
+
+	var is_click: bool = event.position.distance_to(_selection_start_screen) < CLICK_DRAG_THRESHOLD
+
+	# Shift+click (barely moved): toggle the own unit under the cursor, if any.
+	# Clicking empty ground or an enemy does nothing.
+	if _selection_is_append and is_click:
+		var target_unit := _query_unit_at_point(selection_end)
+		if target_unit != null and target_unit.valid_commanders.has(player_id):
+			_toggle_unit_in_selection.rpc(target_unit.get_path())
+		return
+
 	# Resolve locally on the authority only - the rectangle itself never needs to be
 	# re-queried by other peers, since physics query order isn't guaranteed to match
 	# across independently-simulated physics worlds.
 	var unit_paths: Array[NodePath] = _query_units_in_rectangle(selection_end, selection_start)
+
+	if not _selection_is_append:
+		# Age of Empires style: a plain click always replaces the selection (so clicking
+		# empty ground clears it), but a drag that catches none of your units keeps it.
+		if unit_paths.is_empty() and not is_click:
+			return
+		_deselect_all.rpc()
 	_execute_box_selection.rpc(unit_paths)
 	
 func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath]:
@@ -223,7 +276,8 @@ func _query_unit_at_point(world_position: Vector2) -> Unit:
 func _execute_box_selection(unit_paths: Array[NodePath]):
 	for path in unit_paths:
 		var unit = get_node_or_null(path)
-		if unit != null:
+		# Skip units already selected, so a shift+drag over them doesn't add duplicates.
+		if unit != null and not selected.has(unit):
 			selected.append(unit)
 			weakref_selected.append(weakref(unit))
 			if not unit.state_machine.unit_died.is_connected(_on_unit_died):
@@ -310,22 +364,23 @@ func _read_shift_command(event):
 			command_card_ui.command_card.set_armed_command(Command.Type.STOP)
 			command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 			shift_command_queue.append(command_issued.to_dict())
-	elif event is InputEventMouseButton:
-		# If we're working with shift commands, we draw lines from the units to where the commands
-		# are going. TODO: Put this in a separate function at some point.
+	elif event is InputEventMouseButton and event.pressed \
+			and (event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_RIGHT):
+		# Only left/right presses can queue a command. Releases, the wheel and middle-click
+		# never do, so they must not draw lines either.
 		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
-		if previous_mouse_location == null:
+		# Remember where this segment starts before queuing, since queuing moves
+		# previous_mouse_location to event_position.
+		var line_start = previous_mouse_location
+		if not _queue_command_at_world_position(event_position, event.button_index, true):
+			return
+		if line_start == null:
 			for unit in selected:
-				#
-				# TODO - We need a check to see if the unit is still valid.
-				#        I ran into an error where the unit previously died.
-				#
-				select_draw.queue_shift_line(unit.position, event_position)
-				select_draw.draw_shift_lines()
+				if is_instance_valid(unit):
+					select_draw.queue_shift_line(unit.position, event_position)
 		else:
-			select_draw.queue_shift_line(previous_mouse_location, event_position)
-			select_draw.draw_shift_lines()
-		_queue_command_at_world_position(event_position, event.button_index, true)
+			select_draw.queue_shift_line(line_start, event_position)
+		select_draw.draw_shift_lines()
 
 func _queue_shift_command():
 	# Clear the canvas of the shift lines, and clean up previous variables.
@@ -357,20 +412,22 @@ func _set_pending_command_type(new_type: Command.Type) -> void:
 	command_card_ui.command_card.set_armed_command(new_type)
 	command_card_ui.minimap_panel.set_command_armed(new_type != Command.Type.NONE)
 
-func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false, can_target_units: bool = true) -> void:
+# Returns true if a command was actually queued. A left-click with nothing armed isn't a
+# command (it's selection's job), so it returns false.
+func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false, can_target_units: bool = true) -> bool:
 	match button_index:
 		MOUSE_BUTTON_LEFT:
-			if pending_command_type != Command.Type.NONE:
-				# command_issued = Command.new(pending_command_type, world_position, Time.get_ticks_msec())
-				command_issued = _build_click_command(pending_command_type, world_position, can_target_units)
-				if is_shift_command:
-					shift_command_queue.append(command_issued.to_dict())
-				else:
-					command_list.append({"command": command_issued.to_dict(), "is_shift": false})
-				# Reset pending command type for future commands
-				_set_pending_command_type(Command.Type.NONE)
+			if pending_command_type == Command.Type.NONE:
+				return false
+			command_issued = _build_click_command(pending_command_type, world_position, can_target_units)
 			if is_shift_command:
+				shift_command_queue.append(command_issued.to_dict())
 				previous_mouse_location = world_position
+			else:
+				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+			# Reset pending command type for future commands
+			_set_pending_command_type(Command.Type.NONE)
+			return true
 		MOUSE_BUTTON_RIGHT:
 			command_issued = _build_click_command(pending_command_type, world_position, can_target_units)
 			if is_shift_command:
@@ -380,6 +437,8 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
 			# Reset pending command type for future commands
 			_set_pending_command_type(Command.Type.NONE)
+			return true
+	return false
 
 @rpc("any_peer", "call_local", "reliable")
 func issue_units_command(issued_command, position_modifier, is_shift_command: bool = false):
@@ -431,3 +490,29 @@ func _build_click_command(command_type: Command.Type, world_position: Vector2, c
 	if command_type == Command.Type.NONE:
 		command_type = Command.Type.MOVE
 	return Command.new(command_type, world_position, timestamp)
+
+@rpc("any_peer", "call_local", "reliable")
+func _toggle_unit_in_selection(unit_path: NodePath) -> void:
+	var unit = get_node_or_null(unit_path)
+	if unit == null or not is_instance_valid(unit):
+		return
+	if selected.has(unit):
+		# Already selected: remove it. Same per-unit cleanup as _deselect_all().
+		unit.deselect()
+		selected.erase(unit)
+		if unit.state_machine.unit_died.is_connected(_on_unit_died):
+			unit.state_machine.unit_died.disconnect(_on_unit_died)
+		for weak_unit in weakref_selected:
+			if weak_unit.get_ref() == unit:
+				weakref_selected.erase(weak_unit)
+				break
+	else:
+		selected.append(unit)
+		weakref_selected.append(weakref(unit))
+		if not unit.state_machine.unit_died.is_connected(_on_unit_died):
+			unit.state_machine.unit_died.connect(_on_unit_died)
+		unit.select()
+		unit.active_commander = self
+	command_card_ui.selection_panel.update_from_selection(selected)
+	# Selection changed, so the next order needs a fresh movement group (see get_movement_group()).
+	_movement_group_snapshot = null
