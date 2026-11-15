@@ -43,7 +43,6 @@ var command_to_issue
 @onready var pause_menu = $CanvasLayer/PauseMenu
 @onready var score_hud = $CanvasLayer/ScoreHUD
 @onready var command_card_ui = $CanvasLayer/CommandCardUI
-@onready var mouse_cursor: MouseCursor = $CursorLayer/MouseSprite2D
 
 func _ready():
 	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
@@ -51,7 +50,6 @@ func _ready():
 		score_hud.set_should_be_visible(true)
 		command_card_ui.set_should_be_visible(true)
 		fog_of_war.set_should_be_visible(true)
-		mouse_cursor.set_should_be_visible(true)
 		command_card_ui.command_card.command_pressed.connect(_on_command_card_pressed)
 		command_card_ui.minimap_left_clicked.connect(_on_minimap_left_clicked)
 		command_card_ui.minimap_right_clicked.connect(_on_minimap_right_clicked)
@@ -67,13 +65,19 @@ func _process(_delta: float) -> void:
 	_update_mouse_cursor()
 
 func _update_mouse_cursor() -> void:
+	# The multiplayer pause menu doesn't pause the tree, so this still runs under
+	# it. Hand the cursor to the menu look instead of reacting to the world.
+	if pause_menu.visible:
+		Cursor.show_menu()
+		return
+
 	var mouse_screen := get_viewport().get_mouse_position()
 
 	# Box selection, once it has moved far enough to be a drag rather than a click
 	# (same threshold _finalize_box_selection() uses), so a plain click doesn't
 	# flicker to the Drag cursor for a frame.
 	if is_selecting and mouse_screen.distance_to(_selection_start_screen) >= CLICK_DRAG_THRESHOLD:
-		mouse_cursor.show_state(MouseCursor.State.DRAG)
+		Cursor.show_state(MouseCursor.State.DRAG)
 		return
 
 	# Over the command card, minimap or a menu, or while panning, nothing in the
@@ -91,15 +95,15 @@ func _update_mouse_cursor() -> void:
 		# Static Target stays up over the minimap too, since a minimap click
 		# with a command armed still issues it.
 		if target_type != Command.Type.NONE:
-			mouse_cursor.show_state(MouseCursor.State.TARGET_FLASH, is_attack)
+			Cursor.show_state(MouseCursor.State.TARGET_FLASH, is_attack)
 		else:
-			mouse_cursor.show_state(MouseCursor.State.TARGET)
+			Cursor.show_state(MouseCursor.State.TARGET)
 	elif hovered_unit != null:
 		# Nothing armed: red over anything a right-click would attack (enemies and
 		# ownerless units), green over your own and allied units.
-		mouse_cursor.show_state(MouseCursor.State.HOVER, is_attack)
+		Cursor.show_state(MouseCursor.State.HOVER, is_attack)
 	else:
-		mouse_cursor.show_state(MouseCursor.State.IDLE)
+		Cursor.show_state(MouseCursor.State.IDLE)
 
 func load_data(save_data: Dictionary):
 	player_id = save_data.player_id
@@ -574,3 +578,8 @@ func _toggle_unit_in_selection(unit_path: NodePath) -> void:
 	command_card_ui.selection_panel.update_from_selection(selected)
 	# Selection changed, so the next order needs a fresh movement group (see get_movement_group()).
 	_movement_group_snapshot = null
+
+func _exit_tree() -> void:
+	# Leaving a match (exit to menu, restart, load) mid-hover would otherwise
+	# carry a red Hover or Target cursor onto the menu screen.
+	Cursor.show_menu()
