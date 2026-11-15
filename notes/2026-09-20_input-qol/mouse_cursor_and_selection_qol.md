@@ -4,6 +4,8 @@
 **Phase:** Phase 6, input/UX polish.
 **Relates to:** `notes/2026-09-20_right-click-attack-target/right_click_attack_target.md` and `notes/2026-09-20_shift-click-append-selection/shift_click_append_selection.md`. `Player._query_unit_at_point()` is on main (merged with `right_click_attack`, PR #79) and every feature below reuses it. It already returns `Unit` and skips fogged/dying units (`Player.gd:205-220`), so the `:=` usages below work as written.
 
+**2026-11-14 global cursor update:** 1b is implemented (commit ad41137), but the cursor only existed inside `Player`, so menus showed the OS pointer. New section 1c moves it to a `Cursor` autoload that lives for the whole session: team colors in a match, a white Idle cursor in menus. Where 1c and 1b disagree, 1c wins (`set_should_be_visible()`, the `_exit_tree()` OS-cursor handback, and the "OS pointer is back on the menu" checklist line are all gone).
+
 **2026-11-11 cursor design update:** section 1b has been rewritten around the real sprite sheet and the `MouseSprite2D` + `MouseAnimationPlayer` nodes on the `mouse_cursor_animations` branch. It now has four cursors (Idle, Hover, Drag, Target with static and flashing flavors), green/red tinting, a baked black outline, a screen-space `CursorLayer`, and a shared `_click_target_type()` helper so the cursor and `_build_click_command()` can't disagree. Sections 1a, 2 and 3 are unchanged.
 
 **2026-11-02 check against the right-click/Follow merge (PR #79):** `_build_click_command()` has landed (`Player.gd:417-433`). A default right-click on an own or allied unit is now `FOLLOW`, ownerless units count as enemies, and `Unit.flash_attack_target()` became `Unit.flash_command_target(color)`. Updated the ping hook and the cursor hover rules to match.
@@ -58,6 +60,8 @@ Call `_show_order_ping(world_position, command_issued.type)` right after each br
 **Not in scope here:** real animation art. This is a placeholder-friendly design (a plain shrinking circle via `AnimationPlayer` on a `Sprite2D` works fine to validate the mechanism) — swap in real frames later without touching any of the trigger logic above.
 
 ### 1b. Context-sensitive cursor (rewritten 2026-11-11 for the sprite sheet and node setup)
+
+> **Implemented in ad41137. The node setup is superseded by 1c (2026-11-14):** the cursor moves out of `Player.tscn` into a `Cursor` autoload. The state logic in `Player._update_mouse_cursor()` and `_click_target_type()` carries over unchanged.
 
 This replaces the earlier `AnimatedSprite2D` / `CursorController` sketch. It's built on what's already rigged on the `mouse_cursor_animations` branch (commit 02558c1): a `MouseSprite2D` (`Sprite2D` holding `assets/ui/MouseCursor_Spritesheet.png`) and a `MouseAnimationPlayer` whose `root_node` is the sprite.
 
@@ -325,6 +329,190 @@ Notes on the above:
 - Open the pause menu → the cursor keeps moving, shows Idle, and you can click Resume. Open Options from the pause menu → same.
 - Exit to main menu, and use Restart/Load → the OS pointer is back on the menu. A new match hides it again.
 - Multiplayer (host + client) → each window shows only its own cursor. The client's `Player` node on the host doesn't hide the host's OS pointer or draw a second cursor.
+
+### 1c. One global cursor for menus and matches (2026-11-14)
+
+**Problem:** the cursor from 1b lives inside `Player.tscn`, and `Player` only exists during a match. The title screen, lobby and other menus show the plain OS pointer, and `MouseCursor._exit_tree()` gives the OS pointer back whenever a match ends.
+
+**Decision:** there is one cursor node for the whole game, registered as an autoload named `Cursor`. It has two looks:
+
+- **In a match:** everything from 1b, with green and red team colors and all five states.
+- **In menus:** the Idle animation tinted white. Menus don't use any other state.
+
+We decided against separate "game cursor" and "menu cursor" nodes. Two nodes would need a handoff at every context change: pause, options, game over, disconnect popups and scene changes. Each handoff risks showing two cursors or none. With one node, a menu is just another state. If menus ever need their own states (button hover, disabled, text entry), add them to the same `State` enum and the same spritesheet.
+
+#### Precedence (who decides what the cursor shows)
+
+1. **No `Player` exists (title screen, lobby, any menu scene):** nothing calls `show_state()`, so the cursor stays where `show_menu()` left it: white Idle.
+2. **The tree is paused (single-player pause, and the brief pause while `BaseMap._ready()` loads):** `Player._process()` doesn't run. `MouseCursor._process()` checks for the pause itself and shows the menu look.
+3. **The pause menu is open but the tree isn't paused (multiplayer):** `PauseMenu.handle_pause_call()` only pauses the tree in single player, so `Player._process()` keeps running underneath the menu. `Player._update_mouse_cursor()` has to check `pause_menu.visible` itself and hand over to the menu look. Without that check, the cursor would turn red over an enemy that's visible behind the multiplayer pause menu.
+4. **Otherwise:** `Player._update_mouse_cursor()` runs the 1b logic as it does now.
+
+#### Scene change (editor steps)
+
+1. Open `Player.tscn`, right-click `CursorLayer` and choose **Save Branch as Scene**. Save it as `res://src/player/MouseCursor.tscn`. Its `layer = 100` and `process_mode = Always` come with it. Layer 100 is still the highest `CanvasLayer` in the project.
+2. In `Player.tscn`, delete the `CursorLayer` instance Godot left behind.
+3. In `MouseCursor.tscn`, take `MouseCursor.gd` off `MouseSprite2D` and attach it to the root `CanvasLayer`. Rename the root to `MouseCursor`.
+4. **Project Settings → Globals → Autoload:** add `res://src/player/MouseCursor.tscn` with the name **`Cursor`**. It can't be named `MouseCursor`, because Godot errors when an autoload has the same name as a `class_name`.
+
+```
+Cursor (autoload)          MouseCursor.tscn
+└── MouseCursor            (CanvasLayer, layer = 100, process_mode = Always, script: MouseCursor.gd)
+    ├── MouseSprite2D      (centered = false, hframes = 10, vframes = 5)
+    └── MouseAnimationPlayer   (root_node = ../MouseSprite2D, unchanged)
+```
+
+#### `MouseCursor.gd` (full replacement)
+
+```gdscript
+extends CanvasLayer
+class_name MouseCursor
+
+enum State { IDLE, HOVER, DRAG, TARGET, TARGET_FLASH }
+
+const DEFAULT_COLOR := Color(0.3, 1.0, 0.3)
+const ENEMY_COLOR := Color(1.0, 0.3, 0.3)
+# White modulate = the sprite's own colors. Used everywhere outside a match.
+const MENU_COLOR := Color(1.0, 1.0, 1.0)
+
+const ANIMATION_BY_STATE := {
+	State.IDLE: "Idle",
+	State.HOVER: "Hover",
+	State.DRAG: "Drag",
+	State.TARGET: "Target",
+	State.TARGET_FLASH: "Target_Flash",
+}
+
+@onready var sprite: Sprite2D = $MouseSprite2D
+@onready var animation_player: AnimationPlayer = $MouseAnimationPlayer
+
+# -1 so the first show_state() call always starts an animation.
+var _state: int = -1
+
+func _ready() -> void:
+	# Autoload: lives for the whole session, so the OS cursor is hidden once
+	# here and never handed back.
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	show_menu()
+	# Don't leave a frozen sprite at the window edge when the mouse leaves.
+	get_window().mouse_exited.connect(func(): sprite.visible = false)
+	get_window().mouse_entered.connect(func(): sprite.visible = true)
+
+func _process(_delta: float) -> void:
+	# floor() keeps the pixel art on whole canvas pixels; with the viewport stretch
+	# mode the mouse position can land on half-pixels.
+	sprite.position = get_viewport().get_mouse_position().floor()
+	# Player._process() doesn't run while the tree is paused (single-player pause,
+	# map loading), so take over here. The multiplayer pause menu doesn't pause
+	# the tree; Player._update_mouse_cursor() handles that case.
+	if get_tree().paused:
+		show_menu()
+
+# In-match states. Player._update_mouse_cursor() is the only caller.
+func show_state(new_state: State, is_enemy: bool = false) -> void:
+	sprite.modulate = ENEMY_COLOR if is_enemy else DEFAULT_COLOR
+	_play(new_state)
+
+# The menu look: white Idle. Used outside a match, while paused, and under the
+# pause menu.
+func show_menu() -> void:
+	sprite.modulate = MENU_COLOR
+	_play(State.IDLE)
+
+func _play(new_state: State) -> void:
+	if new_state == _state:
+		return
+	_state = new_state
+	animation_player.play(ANIMATION_BY_STATE[new_state])
+```
+
+Compared with the 1b version:
+- `extends CanvasLayer`, so `position` and `modulate` now go through `sprite`.
+- The `AnimationPlayer` path changes from `../MouseAnimationPlayer` to `$MouseAnimationPlayer`.
+- `set_should_be_visible()`, `_hid_os_cursor` and `_exit_tree()` are removed.
+- `show_menu()` is new. The early-return logic moves into `_play()`, so the menu look and the match look share it. Going from in-match green Idle to menu white Idle keeps the animation running and only changes the tint.
+
+#### `Player.gd` changes
+
+Delete:
+```gdscript
+@onready var mouse_cursor: MouseCursor = $CursorLayer/MouseSprite2D
+```
+
+Delete from the local-player branch of `_ready()`:
+```gdscript
+		mouse_cursor.set_should_be_visible(true)
+```
+
+Replace `_update_mouse_cursor()` in full. The only changes are the new pause-menu check at the top and `mouse_cursor.` becoming `Cursor.`:
+```gdscript
+func _update_mouse_cursor() -> void:
+	# The multiplayer pause menu doesn't pause the tree, so this still runs under
+	# it. Hand the cursor to the menu look instead of reacting to the world.
+	if pause_menu.visible:
+		Cursor.show_menu()
+		return
+
+	var mouse_screen := get_viewport().get_mouse_position()
+
+	# Box selection, once it has moved far enough to be a drag rather than a click
+	# (same threshold _finalize_box_selection() uses), so a plain click doesn't
+	# flicker to the Drag cursor for a frame.
+	if is_selecting and mouse_screen.distance_to(_selection_start_screen) >= CLICK_DRAG_THRESHOLD:
+		Cursor.show_state(MouseCursor.State.DRAG)
+		return
+
+	# Over the command card, minimap or a menu, or while panning, nothing in the
+	# world is "under" the mouse.
+	var hovered_unit: Unit = null
+	if get_viewport().gui_get_hovered_control() == null and not camera.panning:
+		var world_position = (((mouse_screen - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+		hovered_unit = _query_unit_at_point(world_position)
+
+	var target_type := _click_target_type(pending_command_type, hovered_unit)
+	var is_attack := target_type == Command.Type.ATTACK
+
+	if pending_command_type != Command.Type.NONE:
+		# Armed: flash only when the click would lock onto the hovered unit.
+		# Static Target stays up over the minimap too, since a minimap click
+		# with a command armed still issues it.
+		if target_type != Command.Type.NONE:
+			Cursor.show_state(MouseCursor.State.TARGET_FLASH, is_attack)
+		else:
+			Cursor.show_state(MouseCursor.State.TARGET)
+	elif hovered_unit != null:
+		# Nothing armed: red over anything a right-click would attack (enemies and
+		# ownerless units), green over your own and allied units.
+		Cursor.show_state(MouseCursor.State.HOVER, is_attack)
+	else:
+		Cursor.show_state(MouseCursor.State.IDLE)
+```
+
+Add:
+```gdscript
+func _exit_tree() -> void:
+	# Leaving a match (exit to menu, restart, load) mid-hover would otherwise
+	# carry a red Hover or Target cursor onto the menu screen.
+	Cursor.show_menu()
+```
+`_exit_tree()` doesn't need a local-player guard. If a remote `Player` leaves mid-match, the cursor turns white for at most one frame before the local `Player._process()` sets it again.
+
+#### Known gaps (fine for now)
+
+- **Other in-match overlays that don't pause the tree** keep the match look while open: the game-over or score screen, and anything else added later. If one of them should use the menu look, add its `visible` to the `pause_menu.visible` check. If that list grows past two or three, turn it into one `_is_menu_open()` helper on `Player`.
+- **Options opened from the pause menu:** if `OptionsScreen` hides `PauseMenu` while it's open, the multiplayer check above stops covering it, and the options screen's `visible` needs adding to the check too. Single player is covered either way, because the tree stays paused.
+- **Command card and minimap** keep the match look, which is intended. They're part of commanding units, and an armed command still works over the minimap.
+
+#### Testing checklist
+
+- Launch the game → the title screen shows the white Idle cursor and no OS pointer, with the click point at the arrow's tip on every button.
+- Move the mouse out of the window and back → the sprite hides outside the window and returns when the mouse comes back.
+- Start a single-player match → green Idle in the world. Pause → white Idle. Resume → green.
+- Pause, then open Options → white Idle, and the sliders and buttons can be clicked.
+- Hover an enemy so the cursor is red, then exit to the main menu with the keyboard or the pause menu → white Idle on the menu, not red.
+- Restart and Load from inside a match → the cursor survives the scene change, it isn't duplicated, and it's white during loading, then green.
+- Multiplayer (host + client): open the pause menu on one window while an enemy is under the cursor → white Idle, not red. The other window is unaffected. Close the menu → back to the match look.
+- Everything in the 1b checklist except the "OS pointer is back on the menu" line, which is now intentionally false.
 
 ---
 
