@@ -17,6 +17,9 @@ var is_selecting = false
 var selection_start = Vector2.ZERO
 var selection_rectangle = RectangleShape2D.new()
 var previous_mouse_location = null
+var control_groups: Dictionary = {}
+var _last_recall_time_by_group: Dictionary = {}
+const DOUBLE_TAP_WINDOW_MS := 400
 
 # Shift-selection: whether the current box adds to the selection instead of replacing it,
 # and where (in screen pixels) the press happened, to tell a click from a drag on release.
@@ -139,6 +142,13 @@ func _unhandled_input(event: InputEvent) -> void:
 						var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
 						_queue_command_at_world_position(event_position, MOUSE_BUTTON_LEFT)
 						return
+				if event.double_click:
+					var world_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+					var clicked_unit := _query_unit_at_point(world_position)
+					if clicked_unit != null and clicked_unit.valid_commanders.has(player_id):
+						_deselect_all.rpc()
+						_execute_box_selection.rpc(_find_units_of_type_on_screen(clicked_unit.scene_file_path))
+						return
 				else:
 					# Nothing armed, so this press starts a selection. Whether it replaces the
 					# current selection is decided on release (see _finalize_box_selection).
@@ -192,10 +202,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			pause_menu.set_zoom_level(camera.zoom)
 			pause_menu.handle_pause_call()
 
-		## This is how / where we could implement cursor animations.
-		#if event is InputEventMouseButton and event.button_index == BUTTON_RIGHT:
-			#$MoveAnimation.position = event.position
-			#$MoveAnimation.frame = 0
+		if event is InputEventKey and event.pressed and not event.echo:
+			for slot in range(0, 9):
+				if event.is_action_pressed("control_group_%d" % slot):
+					if Input.is_action_pressed("ctrl"):
+						_assign_control_group(slot)
+					else:
+						_recall_control_group(slot)
 
 @rpc("any_peer", "call_local", "reliable")
 func _deselect_all():
@@ -583,3 +596,56 @@ func _exit_tree() -> void:
 	# Leaving a match (exit to menu, restart, load) mid-hover would otherwise
 	# carry a red Hover or Target cursor onto the menu screen.
 	Cursor.show_menu()
+
+func _assign_control_group(slot: int) -> void:
+	if selected.is_empty():
+		return
+	control_groups[slot] = selected.map(func(u): return weakref(u))
+
+func _recall_control_group(slot: int) -> void:
+	if not control_groups.has(slot):
+		return
+	var alive_units: Array = []
+	for weak_unit in control_groups[slot]:
+		var unit = weak_unit.get_ref()
+		if is_instance_valid(unit):
+			alive_units.append(unit)
+	control_groups[slot] = alive_units.map(func(u): return weakref(u)) # prune while we're here
+	if alive_units.is_empty():
+		return
+
+	var now := Time.get_ticks_msec()
+	var is_double_tap: bool
+	is_double_tap = _last_recall_time_by_group.has(slot) and (now - _last_recall_time_by_group[slot]) < DOUBLE_TAP_WINDOW_MS
+	_last_recall_time_by_group[slot] = now
+
+	# _execute_box_selection() takes a typed Array[NodePath]; map() returns an
+	# untyped Array, so copy into a typed one first.
+	var paths: Array[NodePath] = []
+	paths.assign(alive_units.map(func(u): return u.get_path()))
+	_deselect_all.rpc()
+	_execute_box_selection.rpc(paths)
+
+	if is_double_tap:
+		var centroid := Vector2.ZERO
+		for unit in alive_units:
+			centroid += unit.position
+		camera.position = centroid / alive_units.size()
+		camera.reset_smoothing()
+
+func _find_units_of_type_on_screen(unit_scene_file_path: String) -> Array[NodePath]:
+	var visible_rect := Rect2(
+		camera.get_screen_center_position() - Vector2(camera.width, camera.height) / 2.0,
+		Vector2(camera.width, camera.height)
+	)
+	var paths: Array[NodePath] = []
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		if not is_instance_valid(unit):
+			continue
+		if unit.scene_file_path != unit_scene_file_path:
+			continue
+		if not unit.valid_commanders.has(player_id):
+			continue
+		if visible_rect.has_point(unit.position):
+			paths.append(unit.get_path())
+	return paths
