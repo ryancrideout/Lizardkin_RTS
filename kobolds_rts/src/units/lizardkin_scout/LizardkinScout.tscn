@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://bdsxhg125gs5b"]
 
-[ext_resource type="Script" uid="uid://bqdyy0brttlw" path="res://src/units/lizardkin/Lizardkin.gd" id="1_11bk7"]
-[ext_resource type="Resource" uid="uid://b7uhts5fxc1xl" path="res://resources/unit_data/lizardkin_scout.tres" id="2_0ajip"]
+[ext_resource type="Script" uid="uid://c4gp453wlid1g" path="res://src/units/lizardkin_scout/LizardkinScout.gd" id="1_xws20"]
 [ext_resource type="Texture2D" uid="uid://kgt2h17048kx" path="res://assets/Selected_32px.png" id="3_xh14v"]
 [ext_resource type="Texture2D" uid="uid://6jpyf3xigtld" path="res://assets/lizardkin_scout/Lizardkin_Scout_Spritesheet.png" id="4_0ajip"]
 [ext_resource type="PackedScene" uid="uid://rncepapvj7rb" path="res://src/units/UnitStateMachine.tscn" id="5_bak5x"]
@@ -206,8 +205,7 @@ properties/0/replication_mode = 2
 [node name="LizardkinScout" type="CharacterBody2D" unique_id=286515104 groups=["Unit"]]
 motion_mode = 1
 wall_min_slide_angle = 0.0
-script = ExtResource("1_11bk7")
-stats = ExtResource("2_0ajip")
+script = ExtResource("1_xws20")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1306309262]
 position = Vector2(2.5, 8)
