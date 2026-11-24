@@ -103,5 +103,10 @@ func resume_combo_hud_timer():
 
 # Load the timer from a save file, but pause it so we have time to load everything else first.
 func _set_timer_from_load(time_value):
+	# Timer.start(0) doesn't mean "0 seconds left". It means "use wait_time" (10 s).
+	# A save with no combo running stores 0, so leave the timer stopped.
+	if time_value <= 0.0:
+		combo_hud_timer.stop()
+		return
 	combo_hud_timer.set_paused(true)
 	combo_hud_timer.start(time_value)

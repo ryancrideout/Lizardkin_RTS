@@ -201,7 +201,9 @@ func _less_crowded_side(to_target: Vector2) -> float:
 			continue
 		balance += 1 if sideways.dot(offset) > 0.0 else -1
 	if balance == 0:
-		return 1.0 if randf() < 0.5 else -1.0
+		# Deterministic tie-break: about half the
+		# units go each way, decided by name, the same on every peer.
+		return 1.0 if hash(String(name)) % 2 == 0 else -1.00
 	return -1.0 if balance > 0 else 1.0
 
 func move_along_path():

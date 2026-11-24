@@ -25,8 +25,9 @@ func initialize(vision_range: float) -> void:
 	# Unit bodies live on layer 1.
 	_query.collision_mask = 1
 	_query.exclude = [unit.get_rid()]
-	# Stagger units so they don't all scan on the same physics tick.
-	_scan_cooldown = randf() * SCAN_INTERVAL
+	# Stagger units so they don't all scan on the same physics tick. Derived from the
+	# unit's name instead of randf(), so every peer, and every run, gets the same phase.
+	_scan_cooldown = float(hash(String(unit.name)) % 1000) / 1000.0 * SCAN_INTERVAL
 
 func _physics_process(delta: float) -> void:
 	_scan_cooldown -= delta

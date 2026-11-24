@@ -88,6 +88,9 @@ func _execute_command(issued_command: Dictionary):
 		Command.Type.STOP:
 			active_command_type = Commands.NONE
 			_set_state(State.IDLE)
+			# Stop isn't an order that's "running", so don't leave it as the active
+			# command, or a later shift-order would queue behind it forever.
+			active_command = null
 		Command.Type.ATTACK:
 			var target = parent.get_node_or_null(issued_command.target_path)
 			if not parent.stats.can_attack:
@@ -198,19 +201,7 @@ func _get_transition():
 				parent.targeting.set_target(enemy)
 				_set_state(State.ENGAGING)
 			elif parent.position.distance_to(parent.movement_target) < parent.target_max:
-				if active_command_type == Commands.PATROL:
-					var temp_movement_target = parent.movement_target
-					parent.set_movement_target(parent.previous_movement_target)
-					parent.set_previous_movement_target(temp_movement_target)
-					# Technically we're issuing a new movement command,
-					# So set the state to be moving so the sprite updates.
-					_set_state(State.MOVING)
-				else:
-					parent.movement_target = parent.position
-					_set_state(State.IDLE)
-					active_command_type = Commands.NONE
-					# Send a signal that the command has completed.
-					command_completed.emit()
+				_arrive()
 
 		State.ENGAGING:
 			var target = parent.targeting.get_target()
@@ -290,13 +281,14 @@ func set_dying_state():
 	parent.multiplayer_synchronizer.public_visibility = false
 
 func _on_StopTimer_timeout():
-	# We're going to need more logic to handle shift commands.
-	if state != State.DYING:
+	if state == State.DYING:
+		return
+	if active_command_type == Commands.FOLLOW:
+		# A follow never ends just because we stopped moving - IDLE restarts it.
 		_set_state(State.IDLE)
 		parent.movement_target = parent.position
-		# A follow never ends just because we stopped moving - IDLE restarts it.
-		if active_command_type != Commands.FOLLOW:
-			active_command_type = Commands.NONE
+		return
+	_arrive()
 
 # Timer signal that runs when it has been determined that a command should clock out.
 func _on_MovementCommandTimer_timeout() -> void:
@@ -310,13 +302,13 @@ func _on_MovementCommandTimer_timeout() -> void:
 					parent.movement_target = parent.position
 				# If the array isn't empty, we're working with a shift command and want to move 
 				# onto the next command.
-				elif command_queue.size() != 0:
-					command_completed.emit()
-				# In this case, array is empty so we DON'T have a shift command, it's regular.
 				else:
+					# Stuck: give up on this command. command_completed starts the next
+					# queued one, or clears active_command if there isn't one.
 					_set_state(State.IDLE)
 					parent.movement_target = parent.position
 					active_command_type = Commands.NONE
+					command_completed.emit()
 			else:
 				# Reset the previous position.
 				parent.previous_distance_to_target = parent.position.distance_to(parent.movement_target)
@@ -375,3 +367,20 @@ func lose_attack_target(last_seen_position: Vector2) -> void:
 	else:
 		# IDLE completes the ATTACK.
 		_set_state(State.IDLE)
+
+# A move reached its point, or got close enough that StopTimer called it (bumped a
+# squadmate that already arrived). Patrol turns around; anything else completes, and
+# command_completed starts the next queued command (or clears active_command).
+func _arrive() -> void:
+	if active_command_type == Commands.PATROL:
+		var temp_movement_target = parent.movement_target
+		parent.set_movement_target(parent.previous_movement_target)
+		parent.set_previous_movement_target(temp_movement_target)
+		# Technically we're issuing a new movement command,
+		# So set the state to be moving so the sprite updates.
+		_set_state(State.MOVING)
+	else:
+		parent.movement_target = parent.position
+		_set_state(State.IDLE)
+		active_command_type = Commands.NONE
+		command_completed.emit()

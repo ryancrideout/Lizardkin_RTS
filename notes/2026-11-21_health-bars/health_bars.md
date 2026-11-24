@@ -1,4 +1,4 @@
-# Health Bars: Black Background + Player-Color Border (2026-11-21)
+# Health Bars: Black Background + Player-Color Border + Bottom Shade (2026-11-21, shade added 2026-11-23)
 
 **Status:** Plan, not started.
 **Roadmap:** Phase 6, "Update health bars to have a black background and to have borders that match the player color. Actually important, do this."
@@ -51,7 +51,54 @@ Resources in a scene are **shared** between every instance of that scene. If the
 
 Because every unit scene instances `HealthComponent.tscn`, all four unit scenes (`Unit`, `Lizardkin`, `LizardkinScout`, `Deathknight`) pick up the new child automatically.
 
-**Size decision (yours):** the border adds 1 px on every side, so the bar becomes 34 × 4 on screen. If that feels too chunky, shrink the bar to 30 × 2 (offsets -15 → 15) so the whole thing stays 32 px wide, or make the bar 3 px tall for readability. Try it in-game at the actual 960×540 scale before deciding.
+**Size decision (updated 2026-11-23): make the bar 3 px tall.** The bottom shade strip (Step 1b) needs it. On a 2 px bar, a 1 px strip turns half the bar dark, so it reads as a two-tone stripe instead of depth. At 3 px you get 2 rows of bright fill over 1 row of shade. With the border, the bar is 34 × 5 on screen.
+
+Keep the **bottom** edge where it is and grow the bar upward by 1 px, so it doesn't creep down onto the sprite. **Three scenes set their own offsets**, so changing `HealthComponent.tscn` alone won't resize every bar. `Scout` and `Deathknight` override `offset_top`/`offset_bottom` on their instance, and those win over the base scene:
+
+| Scene | Node | `offset_top` | `offset_bottom` |
+|---|---|---|---|
+| `src/components/HealthComponent.tscn` | root | -18 → **-19** | -16 (unchanged) |
+| `src/units/lizardkin_scout/LizardkinScout.tscn` | `HealthComponent` instance | -60 → **-61** | -58 (unchanged) |
+| `src/units/deathknight/Deathknight.tscn` | `HealthComponent` instance | -40 → **-41** | -38 (unchanged) |
+
+`Lizardkin.tscn` and `Unit.tscn` don't override the offsets, so they pick up the base change automatically.
+
+## Step 1b: bottom shade strip (`HealthComponent.tscn`, in the editor)
+
+The goal is the StarCraft II look: a darker row along the bottom edge **inside** the bar. It isn't a drop shadow below the bar. It makes the bar read as a slightly rounded tube instead of a flat line.
+
+**Approach: a semi-transparent black `ColorRect` over the bottom row.** Children draw after their parent, so it sits on top of both the fill and the black background:
+
+- Over the fill, it darkens the bottom row: green becomes darker green.
+- Over the black background (the damaged part), black on black changes nothing. The strip effectively stops where the fill stops, which is what you want.
+- It's colour-agnostic. If the fill later changes with health (green → yellow → red, parked below), the shade still matches with no extra code. That's the reason to prefer this over a `border_width_bottom` on the fill `StyleBoxFlat`. That option works too, but you'd have to pick a matching darker colour by hand for every fill colour.
+
+Steps:
+
+1. Add a child node to the `HealthComponent` root: **ColorRect**, named `Shade`. **Put it above `Border` in the scene tree**, so it's drawn first. The border sits outside the bar anyway, but this order keeps the layering obvious.
+2. Layout → Anchors Preset: **Bottom Wide**. That gives anchors left 0, right 1, top 1, bottom 1, so the strip follows the bar's width and sticks to its bottom edge.
+3. Layout → Transform/offsets: set `offset_top = -1`, `offset_bottom = 0`, `offset_left = 0`, `offset_right = 0`. That's exactly 1 px tall, full width.
+4. `Color`: black at about 40% alpha, `(0, 0, 0, 0.4)`. Tune it in-game: around 0.3 is subtle, and around 0.5 looks like a hard dark line.
+5. Mouse → Filter: **Ignore**, for the same reason as `Border`.
+
+The relevant part of `HealthComponent.tscn` should look roughly like this afterward:
+
+```
+[node name="Shade" type="ColorRect" parent="."]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0, 0, 0, 0.4)
+```
+
+No script changes. `Shade` is part of the base scene, so all four unit scenes get it, and because it's anchored, it follows the per-scene offsets in the table above.
+
+A pure scene change has one more advantage: the `ColorRect` colour can live in the scene. Unlike the `Border` style, it's never changed per unit, so sharing it between instances is fine.
 
 ## Step 2: `src/components/HealthComponent.gd`
 
@@ -139,6 +186,8 @@ That's the whole wiring. `set_unit_owner()` is called by `BaseMap` on new games 
 
 - [ ] Your units: black bar, green fill, border in your chosen colour. Try two or three colours from the dropdown, including **green**, to see if a green border next to the green fill reads OK.
 - [ ] Enemy units on SingleplayerTestMap (no owner): grey border.
+- [ ] Every unit type's bar is 3 px tall: Lizardkin, Scout, **and** Deathknight. If one is still 2 px, its scene's offset override was missed (Step 1 table).
+- [ ] Bottom shade: the bottom row of the fill is visibly darker and doesn't look like a separate line. Tune `Shade`'s alpha if it does. On a damaged unit, the shade stops where the green stops.
 - [ ] Damage a unit: the fill shrinks and the black background shows. The border stays intact all the way around.
 - [ ] Click directly on a unit's health bar: the unit still gets selected (proves `Mouse Filter = Ignore` on `Border` and that the bar itself doesn't eat the click).
 - [ ] Fog of war: hidden enemy units' bars are hidden too (they're children of the unit, so they should be).
@@ -149,4 +198,5 @@ That's the whole wiring. `set_unit_owner()` is called by `BaseMap` on new games 
 ## Out of scope (park these)
 
 - Fill colour changing with health (green → yellow → red). Easy later: set the `fill` style per unit the same way the border is set, in a `value_changed` handler.
+- A 1 px highlight along the **top** row (white at about 15% alpha, same `ColorRect` trick anchored Top Wide). It's the other half of the "tube" look. At 3 px tall, it would leave only 1 row of plain fill, so try it only if the bar ever grows to 4 px.
 - Hiding full-health bars until a unit is damaged or selected. A common RTS option, but it's a design call, and hidden bars would make the README GIF less readable anyway.
