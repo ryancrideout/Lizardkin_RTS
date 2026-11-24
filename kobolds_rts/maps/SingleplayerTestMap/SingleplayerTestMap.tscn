@@ -5,8 +5,9 @@
 [ext_resource type="PackedScene" uid="uid://d0xpwxxntn3vw" path="res://maps/SingleplayerTestMap/SingleplayerTestMapTileMap.tscn" id="3_kqd2l"]
 [ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="4_5kc3v"]
 [ext_resource type="PackedScene" uid="uid://dripfj85vjulb" path="res://src/units/deathknight/Deathknight.tscn" id="5_yuyhk"]
-[ext_resource type="Script" uid="uid://dd7qd5bknn40b" path="res://src/units/deathknight/Deathknight.gd" id="6_imicg"]
+[ext_resource type="Resource" uid="uid://c6qypsqcm7fo7" path="res://resources/unit_data/deathknight.tres" id="6_db52v"]
 [ext_resource type="PackedScene" uid="uid://bdsxhg125gs5b" path="res://src/units/lizardkin_scout/LizardkinScout.tscn" id="7_db52v"]
+[ext_resource type="Resource" uid="uid://b7uhts5fxc1xl" path="res://resources/unit_data/lizardkin_scout.tres" id="8_8g7x8"]
 
 [node name="Game" type="Node2D" unique_id=763450558 groups=["Game"]]
 y_sort_enabled = true
@@ -57,9 +58,10 @@ player_id = 1
 
 [node name="Deathknight" parent="." unique_id=1728570250 instance=ExtResource("5_yuyhk")]
 position = Vector2(107, 110)
-script = ExtResource("6_imicg")
 valid_commanders = [0]
+stats = ExtResource("6_db52v")
 
 [node name="LizardkinScout" parent="." unique_id=286515104 instance=ExtResource("7_db52v")]
 position = Vector2(110, 46)
 valid_commanders = [0]
+stats = ExtResource("8_8g7x8")
