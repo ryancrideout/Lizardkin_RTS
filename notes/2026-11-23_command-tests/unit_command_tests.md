@@ -563,4 +563,32 @@ func _assert_no_command(unit: Node) -> void:
 - [ ] Run the suite: still green
 - [ ] Part 3: add `test_unit_commands.gd`; run it. Expect **exactly** the three BUG tests to fail. If others fail, look at those first. If the BUG tests pass, tell me, because I've misread the code.
 - [ ] Part 2: the four `UnitStateMachine.gd` changes; everything green, save/load tests included
-- [ ] Decide on Hold + shift-queue, and add a test that pins whichever you choose
+- [x] Decide on Hold + shift-queue: **decided 2026-11-23. Hold holds forever, and later shift-orders wait (user error). A normal order replaces it.** Test: `test_hold_keeps_queued_commands_waiting`, written in Part 4.
+
+---
+
+## Part 4: Hold + shift-queue (decided 2026-11-23)
+
+Decision: Hold is a standing order that never completes. Shift-orders issued after it wait forever, which is acceptable as user error. A normal order replaces it. No game code changes are needed, since this is what the code already does. Note that a Hold can't currently land in the middle of a shift-queue, because `_issue_hold_command()` always sends it as a normal (non-shift) order.
+
+```gdscript
+# Pins a design decision: Hold is a standing order and never completes, so
+# shift-orders after it wait forever (treated as user error). A normal order
+# replaces it.
+func test_hold_keeps_queued_commands_waiting():
+	_game = await _start_test_game()
+	var unit = _game.get_node("lizardkin5")
+	var sm = unit.state_machine
+	_select([unit])
+	_order(Command.Type.HOLD, Vector2.ZERO)
+	_order(Command.Type.MOVE, WAYPOINTS[0], null, true)
+	await wait_physics_frames(30)   # 1 s: plenty of time to have started moving if it were going to
+
+	assert_eq(sm.active_command_type, UnitStateMachine.Commands.HOLD, "still holding")
+	assert_eq(sm.state, UnitStateMachine.State.IDLE, "hasn't moved")
+	assert_eq(sm.command_queue.size(), 1, "the shift-order is still waiting")
+
+	_order(Command.Type.MOVE, WAYPOINTS[0])
+	assert_true(sm.command_queue.is_empty(), "a normal order clears the queue")
+	assert_eq(sm.state, UnitStateMachine.State.MOVING, "and releases the hold")
+```
