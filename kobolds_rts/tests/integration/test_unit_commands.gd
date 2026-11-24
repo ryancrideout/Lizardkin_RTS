@@ -267,6 +267,25 @@ func test_follow_self_completes_harmlessly():
 	assert_true(done, "following yourself completes straight away")
 	_assert_no_command(unit)
 
+# Pins a design decision: Hold is a standing order and never completes, so
+# shift-orders after it wait forever (treated as user error). A normal order
+# replaces it.
+func test_hold_keeps_queued_commands_waiting():
+	_game = await _start_test_game()
+	var unit = _game.get_node("lizardkin5")
+	var sm = unit.state_machine
+	_select([unit])
+	_order(Command.Type.HOLD, Vector2.ZERO)
+	_order(Command.Type.MOVE, WAYPOINTS[0], null, true)
+	await wait_physics_frames(30)   # 1 s: plenty of time to have started moving if it were going to
+
+	assert_eq(sm.active_command_type, UnitStateMachine.Commands.HOLD, "still holding")
+	assert_eq(sm.state, UnitStateMachine.State.IDLE, "hasn't moved")
+	assert_eq(sm.command_queue.size(), 1, "the shift-order is still waiting")
+
+	_order(Command.Type.MOVE, WAYPOINTS[0])
+	assert_true(sm.command_queue.is_empty(), "a normal order clears the queue")
+	assert_eq(sm.state, UnitStateMachine.State.MOVING, "and releases the hold")
 
 # ---------------------------------------------------------------------------
 # Helpers
