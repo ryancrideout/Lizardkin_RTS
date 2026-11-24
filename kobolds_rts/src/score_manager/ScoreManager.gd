@@ -1,6 +1,10 @@
 extends Node
 
+class_name ScoreManager
+
 @onready var combo_timer = $ComboTimer
+# Bonus for REACHING each combo count, for counts 2..9. Nothing for a combo of 1.
+const EARLY_COMBO_BONUSES := [20, 50, 100, 200, 250, 300, 350, 400]
 
 var score = 0
 var combo = 0
@@ -47,62 +51,40 @@ func _set_timer_from_load(time_value):
 	combo_timer.start(time_value)
 
 func _on_ComboTimer_timeout() -> void:
-	var combo_bonus = _calculate_combo_bonus()
+	var combo_bonus = calculate_combo_bonus(combo)
+	score += combo_bonus
 	GameManager.add_score_bounty_for_players(team, combo_bonus)
 	combo = 0
 	GameManager.reset_combo_timer_for_players(team)
 	
-func _calculate_combo_bonus():
-	"""
-	Combo Bonus additions per unit killed - this could be subject to change.
-	2 - 20
-	3 - 50
-	4 - 100
-	5 - 200
-	6 - 250
-	7 - 300
-	8 - 350
-	9 - 400
-	10-19 - 500
-	20-29 - 600
-	30-39 - 700
-	40-49 - 850
-	50+ - 1000
-	"""
-	var combo_bonus = 0
-	# Remember, we don't get anything for combos of 1.
-	var combo_index = 2
-	while combo_index <= combo:
-		if combo_index == 2:
-			combo_bonus += 20
-		elif combo_index == 3:
-			combo_bonus += 50
-		elif combo_index == 4:
-			combo_bonus += 100
-		elif combo_index == 5:
-			combo_bonus += 200
-		elif combo_index == 6:
-			combo_bonus += 250
-		elif combo_index == 7:
-			combo_bonus += 300
-		elif combo_index == 8:
-			combo_bonus += 350
-		elif combo_index == 9:
-			combo_bonus += 400
-		elif 10 <= combo_index and combo_index < 20:
-			combo_bonus += 500
-		elif 20 <= combo_index and combo_index < 30:
-			combo_bonus += 600
-		elif 30 <= combo_index and combo_index < 40:
-			combo_bonus += 700
-		elif 40 <= combo_index and combo_index < 50:
-			combo_bonus += 850
-		elif 50 <= combo_index:
-			combo_bonus += 1000
-			
-		combo_index += 1
-		
-	return combo_bonus
+# The bonus added for reaching combo count `step`.
+static func bonus_for_combo_step(step: int) -> int:
+	if step < 2:
+		return 0
+	if step <= 9:
+		return EARLY_COMBO_BONUSES[step - 2]
+	if step < 20:
+		return 500
+	if step < 30:
+		return 600
+	if step < 40:
+		return 700
+	if step < 50:
+		return 850
+	if step < 60:
+		return 1000
+	if step < 70:
+		return 1150
+	if step < 80:
+		return 1300
+	return 1500
+
+# Total bonus paid out for a combo of `combo_count` kills. A 5-combo pays 370.
+static func calculate_combo_bonus(combo_count: int) -> int:
+	var total := 0
+	for step in range(2, combo_count + 1):
+		total += bonus_for_combo_step(step)
+	return total
 
 func get_combo_time_left():
 	return combo_timer.time_left
