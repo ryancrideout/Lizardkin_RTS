@@ -73,6 +73,7 @@ func add_score_bounty_for_players(team_id, score_bounty):
 	for player in Teams[team_id].players:
 		if is_instance_valid(player):
 			player.score_hud.add_bounty_to_actual_score(score_bounty)
+			player.score_hud.show_combo_payout(score_bounty)
 
 func clear_data():
 	# Clears the Game Manager data and sets the values to default

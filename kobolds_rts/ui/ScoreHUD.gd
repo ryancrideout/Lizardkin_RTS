@@ -6,6 +6,7 @@ extends Node
 @onready var combo_bar = $ComboBar
 @onready var score_background = $ScoreBackground
 @onready var combo_background = $ComboBackground
+@onready var combo_bonus_label = $ComboLabel/ComboBonusLabel
 
 var actual_score = 0
 var display_score = 0
@@ -47,6 +48,7 @@ func _update_display_combo():
 	while string_combo.length() < 4:
 		string_combo = "0" + string_combo
 	combo_label.text = string_combo + " Combo"
+	combo_bonus_label.text = "+%d" % ScoreManager.calculate_combo_bonus(combo_value)
 	_slide_combo_display()
 
 func increment_combo():
@@ -110,3 +112,17 @@ func _set_timer_from_load(time_value):
 		return
 	combo_hud_timer.set_paused(true)
 	combo_hud_timer.start(time_value)
+
+func show_combo_payout(bonus: int) -> void:
+	if bonus <= 0 or not should_be_visible:
+		return
+	var popup := Label.new()
+	popup.label_settings = score_label.label_settings
+	popup.text = "+%d" % bonus
+	popup.position = score_label.position + Vector2(score_label.size.x + 4.0, 0.0)
+	add_child(popup)
+
+	var tween := create_tween()
+	tween.tween_property(popup, "position:y", popup.position.y - 8.0, 1.0)
+	tween.parallel().tween_property(popup, "modulate:a", 0.0, 1.0)
+	tween.tween_callback(popup.queue_free)

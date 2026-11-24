@@ -5,6 +5,9 @@
 [sub_resource type="LabelSettings" id="LabelSettings_5yx1d"]
 font_size = 12
 
+[sub_resource type="LabelSettings" id="LabelSettings_q4b3u"]
+font_size = 12
+
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_5yx1d"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_q4b3u"]
@@ -35,6 +38,15 @@ offset_top = 11.0
 offset_right = 100.0
 offset_bottom = 34.0
 text = "0000 Combo"
+
+[node name="ComboBonusLabel" type="Label" parent="ComboLabel" unique_id=541509945]
+layout_mode = 0
+offset_left = 58.0
+offset_top = -11.5
+offset_right = 98.0
+offset_bottom = 11.5
+text = "+0"
+label_settings = SubResource("LabelSettings_q4b3u")
 
 [node name="ComboHUDTimer" type="Timer" parent="." unique_id=343513702]
 wait_time = 10.0
