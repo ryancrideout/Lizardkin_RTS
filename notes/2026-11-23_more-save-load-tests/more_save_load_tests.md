@@ -612,9 +612,7 @@ goal 2.**
 The state machine, vision scans and movement all run in `_physics_process` at a fixed 1/30 s,
 so they're repeatable on their own. A to D are what break that.
 
-**C and D are a multiplayer issue too**, beyond tests. Two peers at different frame rates (say 60
-and 144 fps) already run attack animations, and therefore damage timing, on different
-schedules. That's worth a line in `notes_multiplayer.md` Issue 3, and I added one.
+**C and D also touch multiplayer, but only a little.** Damage is applied only on the host, and every unit's `MultiplayerSynchronizer` replicates position from the host. So peers at different frame rates don't end up with different health or positions. What differs is client-side presentation (when a swing plays) and short-lived client-side state decisions. I added a line to `notes_multiplayer.md` Issue 3. The tests are the real reason to do C and D.
 
 ### 5.2 Fixes (cheap; do them in this order)
 
