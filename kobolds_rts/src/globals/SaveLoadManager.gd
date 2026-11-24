@@ -57,99 +57,8 @@ var team_data: Dictionary = {
 	"explored_cells": {},
 }
 
-#func save_game():
-	#var file =  FileAccess.open(save_location, FileAccess.WRITE)
-	#file.store_var(contents_to_save.duplicate())
-	#file.close()
-	#
-	## Clear the contents after we saved the game, so we can save again!
-	#_clear_contents_to_save()
-
 func has_save() -> bool:
 	return FileAccess.file_exists(save_location)
-	
-#func load_game():
-	#if FileAccess.file_exists(save_location):
-		#var file = FileAccess.open(save_location, FileAccess.READ)
-		#var data = file.get_var()
-		#file.close()
-		#
-		#var save_data = data.duplicate()
-#
-		#var BaseMapScene = preload("res://maps/templates/BaseMap.tscn")
-		#var base_map = BaseMapScene.instantiate()
-		#base_map.name = "Game"
-		#base_map.add_to_group("Game")
-		#GameManager.is_loaded_game = true
-		#
-		## Add the tile map to the base map.
-		#var TileMapScene = load(save_data.TileMapLocation)
-		#var tile_map = TileMapScene.instantiate()
-		#tile_map.add_to_group("TileMap")
-		#base_map.add_child(tile_map)
-#
-		## Set Game Manager Information - first we clear it.
-		#GameManager.clear_data()
-		#GameManager.load_data(save_data.GameManager)
-		#
-		#var PlayerScene = preload("res://src/player/Player.tscn")
-		#for player in save_data.Players:
-			#var player_object = PlayerScene.instantiate()
-			#player_object.add_to_group("Player")
-			#player_object.load_data(player)
-			#base_map.add_child(player_object)
-			#
-		## Add the base_map to the root current scene and make it the default one.
-		#var present_scene = get_tree().current_scene
-		#get_tree().root.add_child(base_map)
-		#get_tree().set_current_scene(base_map)
-		#
-		## Instantiate the units
-		#var unit_parameters = {}
-		#for i in save_data.Units.size():
-			#var unit = save_data.Units[i]
-			#var UnitScene = load(unit.unit_file_location)
-			#var unit_object = UnitScene.instantiate()
-			#unit_object.add_to_group("Unit")
-			#unit_object.set_position(unit.position)
-			#unit_object.set_load_state(unit.state)
-			#base_map.add_child(unit_object)
-			#unit_object.load_movement_target(unit.movement_target)
-			#unit_object.load_data(unit)
-			## Prep variables to set unit attackers. Keyed by save-time index
-			#unit_parameters[i] = {
-				#"attackers" = [],
-				#"unit_object" = unit_object,
-				#"possible_target_indices" = unit.possible_target_indices,
-			#}
-		#
-		## Set the attackers for the units
-		#for i in save_data.Units.size():
-			#var unit = save_data.Units[i]
-			#if unit.attack_target_index != null:
-				#var attacking_unit = unit_parameters[i].unit_object
-				#unit_parameters[unit.attack_target_index].attackers.append(attacking_unit)
-		#
-		## Set the attack_target parameter and possible_targets for units
-		#for key in unit_parameters.keys():
-			#var parameters = unit_parameters[key]
-			#var unit_instance = parameters.unit_object
-			#for attacker in parameters.attackers:
-				#attacker.targeting.set_target(unit_instance)
-			## Add the units in the possible targets
-			#for target_index in parameters.possible_target_indices:
-				#unit_instance.vision.possible_targets.append(unit_parameters[target_index].unit_object)
-			## Resolve any queued/active ATTACK command's target back into a real NodePath -
-			## can't do this during the instantiation pass above, since a queued command may
-			## reference a unit with a higher save-index that doesn't exist yet at that point.
-			#_resolve_command_target(unit_instance.state_machine.active_command, unit_parameters)
-			#for command_dict in unit_instance.state_machine.command_queue:
-				#_resolve_command_target(command_dict, unit_parameters)
-		#
-		#base_map.instantiate_units()
-		#
-		## Get rid of the previous scene.
-		#present_scene.queue_free()
 
 # What the menus call. Same behaviour as before: read the file, build the game, free the old scene.
 func load_game() -> void:
@@ -394,22 +303,6 @@ func _resolve_command_target(command_dict, unit_parameters: Dictionary) -> void:
 			command_dict.target_path = unit_parameters[target_index].unit_object.get_path()
 		else:
 			command_dict.target_path = NodePath()
-
-#func save_current_game(game_root: Node) -> void:
-	## GameManager is an autoload, so it's always there. No need to search the tree for it.
-	#save_game_manager_data()
-#
-	#var units_to_save: Array = []
-	#for child in game_root.get_children():
-		#if child.is_in_group("TileMap"):
-			#save_tilemap_location(child.scene_file_path)
-		#if child.is_in_group("Player"):
-			#save_player_data(child)
-		#if child.is_in_group("Unit"):
-			#units_to_save.append(child)
-#
-	#save_units(units_to_save)
-	#save_game()
 
 func save_current_game(game_root: Node) -> void:
 	write_save_file(build_save_data(game_root))

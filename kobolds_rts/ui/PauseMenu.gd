@@ -69,27 +69,6 @@ func _on_exit_to_main_menu_pressed() -> void:
 	# Get rid of the previous scene.
 	present_scene.queue_free()
 
-#func _on_save_game_pressed() -> void:
-	#var units_to_save: Array = []
-	#for root_scene in get_tree().root.get_children():
-		#if root_scene.name == "GameManager":
-			#SaveLoadManager.save_game_manager_data()
-		#
-		#if root_scene.is_in_group("Game"):
-			## Iterate over the game scenes
-			#for child in root_scene.get_children():
-				#if child.is_in_group("TileMap"):
-					#SaveLoadManager.save_tilemap_location(child.scene_file_path)
-#
-				#if child.is_in_group("Player"):
-					#SaveLoadManager.save_player_data(child)
-					#
-				#if child.is_in_group("Unit"):
-					#units_to_save.append(child)
-					#
-	#SaveLoadManager.save_units(units_to_save)
-	#SaveLoadManager.save_game()
-
 func _on_save_game_pressed() -> void:
 	SaveLoadManager.save_current_game(get_tree().get_first_node_in_group("Game"))
 
