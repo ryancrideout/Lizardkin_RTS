@@ -8,6 +8,19 @@ const MAP_PATH := "res://maps/SingleplayerTestMap/SingleplayerTestMap.tscn"
 # Helpers
 # ---------------------------------------------------------------------------
 
+func before_each():
+	GameManager.clear_data()
+	GameManager.is_loaded_game = false
+	SaveLoadManager._clear_contents_to_save()
+
+func after_each():
+	if is_instance_valid(_game):
+		_game.queue_free()
+	_game = null
+	GameManager.clear_data()       # frees the score managers, which live under root, not the map
+	get_tree().paused = false      # BaseMap._ready() pauses; make sure no test leaves it paused
+	await get_tree().process_frame # let queue_free() actually happen before the next test
+
 # Starts a new single-player game the same way MapSetup._on_start_button_pressed() does.
 func _start_test_game() -> Node:
 	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
@@ -60,3 +73,7 @@ func _order(type: Command.Type, position: Vector2, target: Node = null, shift :=
 # The unit's index in the save's Units list (build_save_data() walks the game's children in order).
 func _unit_index(game: Node, unit: Node) -> int:
 	return game.get_children().filter(func(c): return c.is_in_group("Unit")).find(unit)
+
+# The unit at a save index (the inverse of _unit_index()).
+func _unit_at(game: Node, index: int) -> Node:
+	return game.get_children().filter(func(c): return c.is_in_group("Unit"))[index]

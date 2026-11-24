@@ -9,20 +9,6 @@ extends "res://tests/helpers/TestGame.gd"
 # puts an obstacle here.
 const ARENA := Vector2(250, 120)
 
-func before_each():
-	GameManager.clear_data()
-	GameManager.is_loaded_game = false
-	SaveLoadManager._clear_contents_to_save()
-
-func after_each():
-	if is_instance_valid(_game):
-		_game.queue_free()
-	_game = null
-	GameManager.clear_data()
-	get_tree().paused = false
-	await get_tree().process_frame
-
-
 # ---------------------------------------------------------------------------
 # Scenarios
 # ---------------------------------------------------------------------------

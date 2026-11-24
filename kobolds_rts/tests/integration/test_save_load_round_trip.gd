@@ -2,20 +2,6 @@ extends "res://tests/helpers/TestGame.gd"
 
 const EXPECTED_UNIT_COUNT := 12
 
-func before_each():
-	GameManager.clear_data()
-	GameManager.is_loaded_game = false
-	SaveLoadManager._clear_contents_to_save()
-
-func after_each():
-	if is_instance_valid(_game):
-		_game.queue_free()
-	_game = null
-	GameManager.clear_data()       # frees the score managers, which live under root, not the map
-	get_tree().paused = false      # BaseMap._ready() pauses; make sure no test leaves it paused
-	await get_tree().process_frame # let queue_free() actually happen before the next test
-
-
 # ---------------------------------------------------------------------------
 # Scenarios
 # ---------------------------------------------------------------------------
@@ -287,8 +273,3 @@ func _save_load_save(snapshot_a: Dictionary) -> Dictionary:
 	var snapshot_b := SaveLoadManager.build_save_data(_game)
 	get_tree().paused = false
 	return snapshot_b
-
-# The unit at a save index (the inverse of _unit_index()). Loaded games add units in save
-# order, so the same index finds "the same" unit before and after a load.
-func _unit_at(game: Node, index: int) -> Node:
-	return game.get_children().filter(func(c): return c.is_in_group("Unit"))[index]
