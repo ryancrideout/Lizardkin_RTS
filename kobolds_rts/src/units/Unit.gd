@@ -129,6 +129,7 @@ func _apply_color_from_owner():
 	var color_option = PlayerColorRegistry.get_option(unit_owner.player_color)
 	if color_option != null:
 		material = color_option.material
+		health_component.set_border_color(color_option.material.get_shader_parameter("base_color"))
 
 func _process(_delta: float) -> void:
 	is_alive()
