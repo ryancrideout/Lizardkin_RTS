@@ -50,6 +50,7 @@ func _player() -> Node:
 # Selects units the way a box-drag does. The real game always selects before it commands,
 # and set_movement_target() depends on that (it asks active_commander for a movement group).
 func _select(units: Array) -> void:
+	_player()._deselect_all()
 	var paths: Array[NodePath] = []
 	for unit in units:
 		paths.append(unit.get_path())
