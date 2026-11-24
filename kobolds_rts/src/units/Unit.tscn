@@ -34,6 +34,7 @@ material = SubResource("ShaderMaterial_44e0o")
 use_parent_material = true
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1093663265]
+callback_mode_process = 0
 
 [node name="MouseDetection" type="Area2D" parent="." unique_id=589154964]
 collision_layer = 8
@@ -43,8 +44,10 @@ collision_mask = 0
 shape = SubResource("RectangleShape2D_imqu3")
 
 [node name="StopTimer" type="Timer" parent="." unique_id=1563209271]
+process_callback = 0
 
 [node name="MovementCommandTimer" type="Timer" parent="." unique_id=1983469719]
+process_callback = 0
 
 [node name="VisionComponent" parent="." unique_id=1958945812 instance=ExtResource("3_0gf57")]
 

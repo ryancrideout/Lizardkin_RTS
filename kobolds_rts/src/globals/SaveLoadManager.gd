@@ -29,6 +29,7 @@ var unit_data: Dictionary = {
 	"active_command": null,
 	"command_queue": [],
 	"position": Vector2.ZERO,
+	"name": "",
 }
 
 var player_data: Dictionary = {
@@ -120,6 +121,10 @@ func load_from_data(data: Dictionary) -> Node:
 		var unit = save_data.Units[i]
 		var UnitScene = load(unit.unit_file_location)
 		var unit_object = UnitScene.instantiate()
+		# Restore the name so name-based staggers (vision, chase) match the original.
+		# Old saves don't have one, so fall back to Godot's auto-name.
+		if unit.get("name", "") != "":
+			unit_object.name = unit.name
 		unit_object.add_to_group("Unit")
 		unit_object.set_position(unit.position)
 		unit_object.set_load_state(unit.state)
@@ -232,6 +237,7 @@ func save_units(units: Array) -> void:
 		var unit_data_copy = unit_data.duplicate(true)
 		unit_data_copy.possible_target_indices = []
 	
+		unit_data_copy.name = String(unit.name)
 		unit_data_copy.unit_file_location = unit.scene_file_path
 		unit_data_copy.position = unit.position
 		unit_data_copy.player_id = unit.player_id

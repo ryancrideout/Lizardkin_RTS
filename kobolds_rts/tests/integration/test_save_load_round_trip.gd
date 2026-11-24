@@ -1,9 +1,6 @@
-extends GutTest
+extends "res://tests/helpers/TestGame.gd"
 
-const MAP_PATH := "res://maps/SingleplayerTestMap/SingleplayerTestMap.tscn"
 const EXPECTED_UNIT_COUNT := 12
-
-var _game: Node = null
 
 func before_each():
 	GameManager.clear_data()
@@ -243,9 +240,12 @@ func test_round_trip_dying_unit_and_score():
 	assert_eq(GameManager.Teams[0].score_manager.score, bounty, "bounty not paid twice after load")
 
 	# A unit loaded as DYING must actually finish dying, not stand around at 0 HP.
-	var reloaded_victim = _unit_at(_game, victim_index)
+	# Capture the instance ID, not the node. A lambda that captures a node errors once that
+	# node is freed ("Lambda capture at index 0 was freed"), and GUT counts that engine
+	# error as a failure. Here, the node getting freed is exactly what we're waiting for.
+	var victim_id: int = _unit_at(_game, victim_index).get_instance_id()
 	var freed
-	freed = await wait_until(func(): return not is_instance_valid(reloaded_victim), 2.0)
+	freed = await wait_until(func(): return not is_instance_id_valid(victim_id), 2.0)
 	assert_true(freed, "reloaded dying unit plays its death animation and is freed")
 
 func test_round_trip_explored_cells():
@@ -271,27 +271,6 @@ func test_round_trip_explored_cells():
 # Helpers
 # ---------------------------------------------------------------------------
 
-# Starts a new single-player game the same way MapSetup._on_start_button_pressed() does.
-func _start_test_game() -> Node:
-	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
-	GameManager.is_loaded_game = false
-	GameManager.current_map_scene_path = MAP_PATH
-	GameManager.Players[0] = {
-		"name": "Test Player",
-		"id": 1,
-		"player_id": 0,
-		"color": PlayerColorRegistry.options[0].id,
-		"team": 0,
-	}
-
-	var game = load(MAP_PATH).instantiate()
-	get_tree().root.add_child(game)       # BaseMap._ready() runs here: players, teams, owners
-	get_tree().set_current_scene(game)
-	# The state machine sets its starting state with call_deferred(), and vision/fog
-	# set up over the first frames. Let that settle before anyone snapshots.
-	await wait_physics_frames(2)
-	return game
-
 # Frees the current game, loads snapshot A into a fresh game, and returns snapshot B.
 # Also points _game at the new game so after_each() frees it.
 #
@@ -308,38 +287,6 @@ func _save_load_save(snapshot_a: Dictionary) -> Dictionary:
 	var snapshot_b := SaveLoadManager.build_save_data(_game)
 	get_tree().paused = false
 	return snapshot_b
-
-# Player 0's Player node in the current game. Works for a fresh game and a loaded one,
-# since both key player_map by player_id.
-func _player() -> Node:
-	return _game.player_map[0]
-
-# Selects units the way a box-drag does. The real game always selects before it commands,
-# and set_movement_target() depends on that (it asks active_commander for a movement group).
-func _select(units: Array) -> void:
-	var paths: Array[NodePath] = []
-	for unit in units:
-		paths.append(unit.get_path())
-	_player()._execute_box_selection(paths)
-
-# Orders the current selection the same way Player does after a click. Every selected unit
-# gets the same point (no formation offsets), which is all these tests need.
-func _order(type: Command.Type, position: Vector2, target: Node = null, shift := false) -> void:
-	var player = _player()
-	var target_path := target.get_path() if target != null else NodePath()
-	var command := Command.new(type, position, Time.get_ticks_msec(), target_path).to_dict()
-	var offsets := []
-	offsets.resize(player.selected.size())
-	offsets.fill(Vector2.ZERO)
-	if shift:
-		# The shift branch of issue_units_command() expects a list of commands.
-		player.issue_units_command([command], offsets, true)
-	else:
-		player.issue_units_command(command, offsets, false)
-
-# The unit's index in the save's Units list (build_save_data() walks the game's children in order).
-func _unit_index(game: Node, unit: Node) -> int:
-	return game.get_children().filter(func(c): return c.is_in_group("Unit")).find(unit)
 
 # The unit at a save index (the inverse of _unit_index()). Loaded games add units in save
 # order, so the same index finds "the same" unit before and after a load.
