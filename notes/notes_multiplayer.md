@@ -129,6 +129,8 @@ One concrete step worth taking now: avoid introducing any randomness into unit b
 
 Damage is host-only now, so health stays correct. But positions, who-is-attacking-whom, and therefore *when* the host's `deal_damage()` fires can still drift, and clients will show different fights from the host's real one. Cheapest fix: replace both with something deterministic per unit. For example, derive the stagger from a value that's identical on every peer, like a hash of the unit's node name, and break the sidestep tie with a fixed side (or the parity of that same hash). Direct `ATTACK` and `FOLLOW` orders don't add new drift, since the target is fixed by the command, but auto-acquire is exactly what these two calls affect.
 
+**2026-11-23: two more sources, and fixes for all four.** Every unit's `AnimationPlayer` (which drives damage timing through a method track) and its `StopTimer`/`MovementCommandTimer` run on the default **Idle** (render-frame) callback. Peers at different frame rates therefore land hits and give up on moves on different schedules. Fixes for both `randf()` calls plus switching those nodes to **Physics** are written up in `notes/2026-11-23_more-save-load-tests/more_save_load_tests.md` Part 5.2 (A to D). That doc needs them for the Level 3 save/load tests too.
+
 ---
 
 ## Issue 4: No Disconnect Handling

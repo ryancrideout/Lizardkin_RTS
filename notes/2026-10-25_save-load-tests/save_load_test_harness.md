@@ -817,6 +817,8 @@ Run the original world N more frames, and run the loaded world N frames from the
 
 **Blocked on determinism:** `VisionComponent.initialize()` re-rolls `_scan_cooldown = randf() * SCAN_INTERVAL` when a unit is created, so a loaded world scans on different ticks than the original and drifts. Fixing `notes_multiplayer.md` Issue 3 (deterministic stagger) helps multiplayer **and** makes this test possible, so do that first. Until then, Level 3 would be a flaky test, and a flaky test is worse than none because you learn to ignore it.
 
+**Superseded 2026-11-23:** see `notes/2026-11-23_more-save-load-tests/more_save_load_tests.md` Part 5. The full list of determinism blockers is longer: vision `randf()`, sidestep `randf()`, AnimationPlayer and unit Timers running on render frames, and unit names not restored on load. It has fixes and the Level 3 test code.
+
 ---
 
 ## Bonus: old save files as fixtures

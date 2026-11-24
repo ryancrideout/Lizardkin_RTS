@@ -6,6 +6,7 @@ Follow-up to `notes/2026-10-25_save-load-tests/save_load_test_harness.md`. Cover
 2. Two small changes to the test helpers that every new scenario depends on.
 3. The remaining scenarios, written out in full.
 4. Side findings (one more real bug, plus CI notes).
+5. Level 3 (play forward after a load) and the determinism fixes it needs.
 
 Suggested order: Part 1, then Part 2, run the suite (both existing tests should pass, apart from
 the assertion flagged in Part 4a), then add the Part 3 scenarios one at a time.
@@ -463,8 +464,11 @@ func test_round_trip_dying_unit_and_score():
 	assert_eq(GameManager.Teams[0].score_manager.score, bounty, "bounty not paid twice after load")
 
 	# A unit loaded as DYING must actually finish dying, not stand around at 0 HP.
-	var reloaded_victim = _unit_at(_game, victim_index)
-	var freed := await wait_until(func(): return not is_instance_valid(reloaded_victim), 2.0)
+	# Capture the instance ID, not the node. A lambda that captures a node errors once that
+	# node is freed ("Lambda capture at index 0 was freed"), and GUT counts that engine
+	# error as a failure. Here, the node getting freed is exactly what we're waiting for.
+	var victim_id: int = _unit_at(_game, victim_index).get_instance_id()
+	var freed := await wait_until(func(): return not is_instance_id_valid(victim_id), 2.0)
 	assert_true(freed, "reloaded dying unit plays its death animation and is freed")
 ```
 
@@ -574,6 +578,303 @@ real but negligible, so I'm only writing it down.
 
 ---
 
+## Part 5: Level 3 (play forward after a load) and determinism
+
+Added 2026-11-23. This replaces the "Level 3" paragraph in `save_load_test_harness.md`.
+
+### 5.0 Two different goals called "determinism"
+
+The old note blamed the vision `randf()` for Level 3 being flaky. That's half right. There are
+really two separate goals:
+
+1. **Repeatable:** the same starting state always produces the same result, every run, on
+   every machine. Without this, a test is **flaky**: it passes on Tuesday and fails on
+   Wednesday with no code change. That's the dangerous kind, because you learn to ignore red.
+2. **Identical continuation:** the loaded world plays out exactly like the original would have.
+   That needs every bit of transient state saved: animation positions, timer time left, scan
+   phases, steering state. If it's missing, the outcome is **consistently different**. The test
+   then fails the same way every run, so it's honest, and you write scenarios whose outcomes
+   don't depend on sub-second timing.
+
+Goal 1 is cheap and also fixes real multiplayer drift. Goal 2 is expensive and not worth it for
+single-player saves. **The plan: get goal 1, design the Level 3 scenarios around not having
+goal 2.**
+
+### 5.1 What breaks goal 1 today
+
+| # | Source | Where | Why it's not repeatable |
+|---|---|---|---|
+| A | Vision scan stagger | `VisionComponent.initialize()`: `_scan_cooldown = randf() * SCAN_INTERVAL` | Each unit notices enemies on a random tick. That changes who auto-acquires whom. |
+| B | Sidestep tie-break | `Unit._less_crowded_side()`: `randf() < 0.5` | Melee units blocked in a crowd pick a random side. |
+| C | Attack/death timing | `AnimationPlayer` on all 4 unit scenes uses the default **Idle** callback mode | Damage lands from a method track in the attack animation, and that animation advances on **render** frames. Render frame timing varies run to run, and between machines, so a hit can land a physics tick earlier or later. |
+| D | Movement timers | `StopTimer`, `MovementCommandTimer` on all 4 unit scenes, default **Idle** process callback | Same as C: "gave up on the move" happens on a render frame, not a physics tick. |
+
+The state machine, vision scans and movement all run in `_physics_process` at a fixed 1/30 s,
+so they're repeatable on their own. A to D are what break that.
+
+**C and D are a multiplayer issue too**, beyond tests. Two peers at different frame rates (say 60
+and 144 fps) already run attack animations, and therefore damage timing, on different
+schedules. That's worth a line in `notes_multiplayer.md` Issue 3, and I added one.
+
+### 5.2 Fixes (cheap; do them in this order)
+
+**A. `src/components/VisionComponent.gd`, in `initialize()`.** Use the same trick
+`Unit.reset_chase()` already uses for `_chase_repath_phase`:
+
+```gdscript
+	# Stagger units so they don't all scan on the same physics tick. Derived from the
+	# unit's name instead of randf(), so every peer, and every run, gets the same phase.
+	# See notes_multiplayer.md Issue 3.
+	_scan_cooldown = float(hash(String(unit.name)) % 1000) / 1000.0 * SCAN_INTERVAL
+```
+
+`initialize()` runs from `Unit._ready()`, so `unit.name` is already final for map units. For
+loaded units it depends on fix E.
+
+**B. `src/units/Unit.gd`, in `_less_crowded_side()`.** Replace the `randf()` tie-break:
+
+```gdscript
+	if balance == 0:
+		# Deterministic tie-break (see notes_multiplayer.md Issue 3): about half the
+		# units go each way, decided by name, the same on every peer.
+		return 1.0 if hash(String(name)) % 2 == 0 else -1.0
+	return -1.0 if balance > 0 else 1.0
+```
+
+**C. Animation on physics ticks: editor change, all four unit scenes.** In `Unit.tscn`,
+`Lizardkin.tscn`, `LizardkinScout.tscn` and `Deathknight.tscn`, select `AnimationPlayer` →
+Inspector → Playback Options → **Callback Mode Process: Physics**. Animations then advance in
+fixed 1/30 s steps. With 30 ticks/s the animation updates 30 times a second, which is fine for
+pixel-art frame animation. If anything looks choppier, check that first.
+
+**D. Timers on physics ticks: editor change, same four scenes.** Select `StopTimer` and
+`MovementCommandTimer` → Inspector → **Process Callback: Physics**.
+
+**E. Restore unit names on load: `src/globals/SaveLoadManager.gd`.** Loaded units currently get
+auto-generated names: the unit loop never sets one, so the second "Lizardkin" becomes something
+like `@CharacterBody2D@…`. Every name-hash stagger (A, B, and the existing chase phase) is
+therefore different in a loaded world than in the original. Saving the name fixes that, and as
+a bonus NodePaths are the same before and after a load, which makes debugging easier.
+
+In the `unit_data` template, add:
+
+```gdscript
+	"name": "",
+```
+
+In `save_units()`, next to the other copies:
+
+```gdscript
+		unit_data_copy.name = String(unit.name)
+```
+
+In `load_from_data()`'s unit loop, **before** `base_map.add_child(unit_object)`. It has to be
+before, because `_ready()` (and so the vision stagger) runs inside `add_child()`:
+
+```gdscript
+		var UnitScene = load(unit.unit_file_location)
+		var unit_object = UnitScene.instantiate()
+		# Restore the name so name-based staggers (vision, chase) match the original.
+		# Old saves don't have one, so fall back to Godot's auto-name.
+		if unit.get("name", "") != "":
+			unit_object.name = unit.name
+		unit_object.add_to_group("Unit")
+```
+
+Free test coverage: `name` is now in the save dict, so every round-trip test checks it.
+`test_unit_fields_are_saved.gd` doesn't need changes, because `name` is a Node property, not a
+`Unit.gd` var.
+
+One caveat: units created by `UnitSpawner` get auto-generated `@…@` names, and Godot strips `@`
+from names you assign. Spawned units will come back with a sanitized, slightly different name.
+That's harmless for single player. For multiplayer, spawned units need explicit identical names
+on every peer anyway, since ATTACK/FOLLOW commands send NodePaths. That's a separate item for
+the multiplayer work, not for this.
+
+### 5.3 What's left for goal 2, and why it's OK to leave
+
+After A to E, these still differ between "the original kept going" and "the loaded world":
+
+- **Animation position:** a unit mid-swing restarts its attack animation on load, so its next hit lands up to 0.6 s later.
+- **Timer time left:** `StopTimer` and `MovementCommandTimer` restart.
+- **Phases:** the vision scan phase and chase re-path cooldown start fresh instead of continuing.
+- **Steering state:** `_sidestep_*` and `_blocked_time`.
+
+All of these are sub-second timing shifts. They're repeatable (same save, same result, every
+time). They only change the outcome when an outcome is decided by a fraction of a second, like
+an even fight. Level 3 avoids those on purpose: a close fight tests timing luck, not save/load.
+
+Saving all of these would mean ~10 more fields plus `AnimationPlayer.seek()` on load, for a
+single-player feature where nobody would notice. Not worth it. Revisit only if you ever add
+replays or lockstep multiplayer, where it matters.
+
+### 5.4 The Level 3 tests
+
+New file: `tests/integration/test_save_load_play_forward.gd`. Each test plays a scenario to its
+end **twice, one after the other**: once in the original world, once in a world loaded from a
+snapshot taken partway through. Then it compares the summaries.
+
+Why sequential and not side by side: both worlds would share one physics space, so units from
+the two worlds would collide and see each other. `GameManager` is global as well.
+
+```gdscript
+extends GutTest
+
+# Level 3: play a scenario to its end in the original world, then again in a world loaded
+# from a snapshot taken partway through, and compare OUTCOMES (who's alive, what they're
+# doing, score). Scenarios are deliberately lopsided: an even fight tests timing luck,
+# not save/load. See notes/2026-11-23_more-save-load-tests Part 5.
+
+const MAP_PATH := "res://maps/SingleplayerTestMap/SingleplayerTestMap.tscn"
+# A clear spot away from both armies (vision range is 100). Move it if the tilemap ever
+# puts an obstacle here.
+const ARENA := Vector2(250, 120)
+
+var _game: Node = null
+
+func before_each():
+	GameManager.clear_data()
+	GameManager.is_loaded_game = false
+	SaveLoadManager._clear_contents_to_save()
+
+func after_each():
+	if is_instance_valid(_game):
+		_game.queue_free()
+	_game = null
+	GameManager.clear_data()
+	get_tree().paused = false
+	await get_tree().process_frame
+
+
+# ---------------------------------------------------------------------------
+# Scenarios
+# ---------------------------------------------------------------------------
+
+# Three of ours vs one isolated enemy, snapshot after the first hit.
+func test_play_forward_lopsided_fight():
+	_game = await _start_test_game()
+	var victim = _game.get_node("Lizardkin")
+	var attackers = [_game.get_node("lizardkin"), _game.get_node("lizardkin2"), _game.get_node("lizardkin3")]
+	victim.position = ARENA
+	for i in attackers.size():
+		attackers[i].position = ARENA + Vector2(-18, (i - 1) * 14)
+	var victim_index := _unit_index(_game, victim)
+
+	_select(attackers)
+	_order(Command.Type.ATTACK, victim.position, victim)
+	var victim_id: int = victim.get_instance_id()
+	var max_health: float = victim.stats.max_health
+	assert_true(await wait_until(func(): return instance_from_id(victim_id).health_component.value < max_health, 3.0),
+		"precondition: first hit landed")
+
+	var snapshot := SaveLoadManager.build_save_data(_game)
+	var victim_dead := func(ids: Array) -> bool: return not _is_alive(ids[victim_index])
+
+	var original := await _play_out(victim_dead, 10.0)
+	var loaded := await _load_and_play_out(snapshot, victim_dead, 10.0)
+
+	assert_true(original.finished, "original world: victim died")
+	assert_true(loaded.finished, "loaded world: victim died")
+	assert_eq(loaded.alive, original.alive, "same units alive")
+	assert_eq(loaded.states, original.states, "same end states")
+	assert_eq(loaded.score, original.score, "same score")
+
+# A shift-queued chain that ends in an attack, snapshot partway through the chain.
+func test_play_forward_command_chain_completes():
+	_game = await _start_test_game()
+	var runner = _game.get_node("lizardkin")
+	var victim = _game.get_node("Lizardkin")
+	victim.position = ARENA
+	var runner_index := _unit_index(_game, runner)
+	var victim_index := _unit_index(_game, victim)
+
+	_select([runner])
+	_order(Command.Type.MOVE, Vector2(100, 29), null, true)
+	_order(Command.Type.MOVE, Vector2(150, 120), null, true)
+	_order(Command.Type.ATTACK, victim.position, victim, true)
+	await wait_physics_frames(10)   # still on the first MOVE
+
+	var snapshot := SaveLoadManager.build_save_data(_game)
+	assert_eq(snapshot.Units[runner_index].command_queue.size(), 2, "precondition: 2 commands still queued")
+	var chain_done := func(ids: Array) -> bool: return not _is_alive(ids[victim_index])
+
+	var original := await _play_out(chain_done, 15.0)
+	var loaded := await _load_and_play_out(snapshot, chain_done, 15.0)
+
+	assert_true(original.finished, "original world: chain finished")
+	assert_true(loaded.finished, "loaded world: chain finished")
+	assert_eq(loaded.alive, original.alive, "same units alive")
+	assert_eq(loaded.queue_sizes, original.queue_sizes, "same queues (all empty)")
+	assert_eq(loaded.score, original.score, "same score")
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+# Plays the current world until done(ids) is true or timeout, waits for things to settle,
+# and summarizes it. ids are instance IDs in save order: IDs, not nodes, because units die
+# and get freed mid-scenario (see the lambda note in Part 3.6).
+func _play_out(done: Callable, timeout: float) -> Dictionary:
+	var ids := _unit_ids()
+	var finished: bool = await wait_until(func(): return done.call(ids), timeout)
+	await wait_physics_frames(30)   # 1 s: let attack/death animations finish, units go idle
+	var alive := ids.map(func(id): return _is_alive(id))
+	return {
+		"finished": finished,
+		"alive": alive,
+		"states": ids.map(func(id): return instance_from_id(id).state_machine.state if _is_alive(id) else -1),
+		"queue_sizes": ids.map(func(id): return instance_from_id(id).state_machine.command_queue.size() if _is_alive(id) else -1),
+		"score": GameManager.Teams[0].score_manager.score,
+	}
+
+func _load_and_play_out(snapshot: Dictionary, done: Callable, timeout: float) -> Dictionary:
+	_game.queue_free()
+	await get_tree().process_frame
+	_game = SaveLoadManager.load_from_data(snapshot)
+	return await _play_out(done, timeout)
+
+func _unit_ids() -> Array:
+	return _game.get_children().filter(func(c): return c.is_in_group("Unit")).map(func(u): return u.get_instance_id())
+
+func _is_alive(id: int) -> bool:
+	return is_instance_id_valid(id) and not instance_from_id(id).is_dying()
+```
+
+Plus copies of `_start_test_game()`, `_player()`, `_select()`, `_order()` and `_unit_index()`
+from `test_save_load_round_trip.gd`. Two files now share five helpers, so move them into
+`tests/helpers/TestGame.gd`, the same way `SaveCompare.gd` is shared, rather than
+copy-pasting. They use `get_tree()` and `wait_physics_frames()`, so either pass the test in
+(`TestGame.start(self)`) or make a base class (`extends GutTest`, and both test files
+`extends "res://tests/helpers/TestGame.gd"`). I'd go with the base class: less plumbing, and
+GUT supports it.
+
+Why `states` is only compared in the fight test: in the chain test the runner stays in its
+last state (IDLE after the kill) in both worlds anyway, so `queue_sizes` and `alive` say what
+matters. Add it if you like.
+
+### 5.5 Proving it isn't flaky before it goes in CI
+
+Before trusting a Level 3 test, run it **20 times in a row** locally. On Windows (cmder):
+
+```
+for /L %i in (1,1,20) do godot --headless -s addons/gut/gut_cmdln.gd -gdir= -gtest=res://tests/integration/test_save_load_play_forward.gd
+```
+
+It should be all pass or all fail, never mixed. A mixed result means something from 5.1 is
+still unfixed, or a new source of randomness slipped in. Run it once **before** fixes A to D as
+well, to see the flakiness for yourself. That's the before/after for why the fixes matter.
+
+### 5.6 Order of work
+
+1. Get the current suite green (the Part 3.6 lambda fix).
+2. Fixes A, B (code) and C, D (editor), then E (save the name). Run the whole suite: the
+   round-trip tests should still pass, now including `name`.
+3. Move the shared helpers into `tests/helpers/TestGame.gd`.
+4. Add `test_save_load_play_forward.gd`, run it 20×, then push.
+
+---
+
 ## Checklist
 
 - [ ] 1a: fix `_set_timer_from_load()` in `ScoreManager.gd` and `ScoreHUD.gd`
@@ -583,3 +884,5 @@ real but negligible, so I'm only writing it down.
 - [ ] 4a: call `_set_movement_groups()` in `instantiate_units()` (this makes the `NOT_SAVED` comment for `movement_group` true)
 - [ ] 3.1–3.7, one at a time, running the suite after each
 - [ ] Push and confirm CI runs all of them
+- [ ] Part 3.6: capture the instance ID in the `wait_until` lambda
+- [ ] Part 5: determinism fixes A–E, shared `TestGame.gd` helpers, Level 3 tests (run 20× before pushing)
