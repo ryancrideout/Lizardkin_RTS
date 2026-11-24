@@ -76,6 +76,8 @@ func instantiate_units():
 		if is_instance_of(child, Unit):
 			set_unit_owner(child)
 			_set_unit_selection(child)
+	# _ready() already called this, but on a load the units didn't exist yet.
+	_set_movement_groups()
 
 func _instantiate_data_from_load():
 	# Go through children nodes and add the Players to the Teams and player map.
