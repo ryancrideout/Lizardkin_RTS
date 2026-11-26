@@ -359,7 +359,15 @@ The host leaving ends the match for everyone. `NetworkManager._on_server_disconn
 
 Every peer runs its own `ScoreManager.ComboTimer`, and `_on_ComboTimer_timeout()` pays out locally. Combo counts stay in step (they only change through the host's `sync_score_bounty` RPC), but timers on different machines don't. Suppose a kill lands just as the combo expires. On the host the timer expired first, so the combo paid out at 4 and the kill starts a new combo. On a client the kill arrived first, so the combo is 5 when it pays out. Now the two peers show different scores.
 
-Same fix as deaths: the host decides.
+Same fix as deaths: the host decides. And the payout message carries **absolute state** (the team's new total score, with the combo back at 0), not just the bonus. Every payout then also corrects any score drift on clients, instead of adding a delta on top of a number that might already be wrong.
+
+Three options were considered (dev's attempt-first exercise, 2026-11-25):
+
+| Send | Pros | Cons |
+|---|---|---|
+| The event ("team A's combo expired"), each peer computes the bonus | Smallest message | A client whose count is off stays off, and repeats the error |
+| The result (the bonus) | The host's number wins | Still a delta, so a drifted score stays drifted |
+| **The result + absolute state (chosen)** | Corrects any drift on every payout | A few more bytes |
 
 `ScoreManager.gd`:
 
@@ -369,27 +377,47 @@ func _on_ComboTimer_timeout() -> void:
 	# In single player, is_server() is true (OfflineMultiplayerPeer), so this always runs.
 	if not multiplayer.is_server():
 		return
-	GameManager.sync_combo_payout.rpc(team, calculate_combo_bonus(combo))
+	var combo_bonus := calculate_combo_bonus(combo)
+	GameManager.sync_combo_payout.rpc(team, combo_bonus, score + combo_bonus)
 
-func apply_combo_payout(combo_bonus: int) -> void:
-	score += combo_bonus
+# Takes the host's total instead of adding the bonus, so a drifted client snaps back.
+func apply_combo_payout(new_score: int) -> void:
+	score = new_score
 	combo = 0
 	combo_timer.stop()
 ```
 
-`GameManager.gd`:
+`GameManager.gd` (replaces the old `add_score_bounty_for_players()`, which only the timeout called):
 
 ```gdscript
 @rpc("authority", "call_local", "reliable")
-func sync_combo_payout(team_id, combo_bonus):
-	Teams[team_id].score_manager.apply_combo_payout(combo_bonus)
-	add_score_bounty_for_players(team_id, combo_bonus)
+func sync_combo_payout(team_id: int, combo_bonus: int, new_score: int) -> void:
+	Teams[team_id].score_manager.apply_combo_payout(new_score)
+	for player in Teams[team_id].players:
+		if is_instance_valid(player):
+			player.score_hud.set_actual_score(new_score)
+			# combo_bonus is only for the "+370" popup; the score itself comes from new_score.
+			player.score_hud.show_combo_payout(combo_bonus)
 	reset_combo_timer_for_players(team_id)
 ```
 
-The host sends reliable RPCs in order, so every client sees `sync_score_bounty` and `sync_combo_payout` in the same order the host did. Clients' timers still run, but now only for display.
+`ScoreHUD.gd`:
 
-`tests/unit/test_combo.gd` runs offline, where `is_server()` is true. If any test calls `_on_ComboTimer_timeout()` and checks `score` on the same frame, it still passes: with `call_local`, the RPC runs right away on the caller.
+```gdscript
+# The host's total. display_score counts up toward it in _process(); if a correction
+# ever moves the total down, drop the display with it instead of leaving it too high.
+func set_actual_score(value: int) -> void:
+	actual_score = value
+	display_score = min(display_score, actual_score)
+```
+
+Check before deleting `add_score_bounty_for_players()`: grep for other callers. As of 2026-11-25, the combo timeout is the only one.
+
+**Why this is correct without timestamps: ordering.** Every machine's clock is different, so "at this time" means a slightly different moment on each peer. What guarantees correctness is that reliable RPCs from one sender arrive in the order they were sent. The host's "kill, kill, payout" can't arrive at a client as "kill, payout, kill". Clients' timers still run, but now only for display.
+
+**Optional, same idea:** `sync_score_bounty` could also send the new total instead of just the bounty. Then kills correct drift too, not only payouts. That's not needed for the MVP, since the payout already corrects it at least every 10 seconds of combo.
+
+**Tests:** `tests/unit/test_combo.gd` runs offline, where `is_server()` is true, and `call_local` runs the RPC right away on the caller. So a test that calls `_on_ComboTimer_timeout()` and checks `score` on the same frame still passes. Update any test that calls `apply_combo_payout()` directly: it now takes the new total, not the bonus.
 
 ### 1.6 A desync monitor (debug builds)
 
