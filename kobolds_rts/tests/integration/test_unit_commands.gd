@@ -132,7 +132,7 @@ func test_dying_unit_ignores_commands():
 	unit.health_component.value = 0
 	assert_true(await wait_until(func(): return sm.state == UnitStateMachine.State.DYING, 1.0),
 		"precondition: dying")
-	assert_false(_player().selected.has(unit), "deselected when it started dying")
+	assert_false(_player().player_selection.has(unit), "deselected when it started dying")
 
 	# A dying unit is out of the selection, so the only orders that can still reach it
 	# are ones already in flight (e.g. an RPC that arrives a frame late). Those go straight

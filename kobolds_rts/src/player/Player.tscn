@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://bbm75f7jdneem" path="res://src/player/FogOfWar.gd" id="4_v5qoq"]
 [ext_resource type="PackedScene" uid="uid://2xhguqk2sfe0" path="res://ui/PauseMenu.tscn" id="4_yid1c"]
 [ext_resource type="PackedScene" uid="uid://knibffok5n48" path="res://ui/ScoreHUD.tscn" id="5_565yv"]
+[ext_resource type="Script" uid="uid://dgbsmyaayyouc" path="res://src/player/PlayerSelection.gd" id="5_jtmj1"]
 [ext_resource type="PackedScene" uid="uid://byqng00rscups" path="res://ui/CommandCardUI.tscn" id="6_v7rlw"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_pso28"]
@@ -33,6 +34,9 @@ script = ExtResource("4_v5qoq")
 
 [node name="UpdateTimer" type="Timer" parent="FogOfWar" unique_id=485537350]
 wait_time = 0.2
+
+[node name="PlayerSelection" type="Node2D" parent="." unique_id=1130906656]
+script = ExtResource("5_jtmj1")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=431333102]
 

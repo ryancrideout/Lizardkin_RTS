@@ -11,14 +11,14 @@ var team = 0
 var starting_camera_position = null
 
 # Helper variables for Player actions
-var selected = []
-var weakref_selected = []
+# var selected = []
+# var weakref_selected = []
 var is_selecting = false
 var selection_start = Vector2.ZERO
 var selection_rectangle = RectangleShape2D.new()
 var previous_mouse_location = null
-var control_groups: Dictionary = {}
-var _last_recall_time_by_group: Dictionary = {}
+# var control_groups: Dictionary = {}
+# var _last_recall_time_by_group: Dictionary = {}
 const DOUBLE_TAP_WINDOW_MS := 400
 
 # Shift-selection: whether the current box adds to the selection instead of replacing it,
@@ -30,7 +30,7 @@ const CLICK_DRAG_THRESHOLD := 4.0
 # Variables for commands
 var pending_command_type: Command.Type = Command.Type.NONE
 var shift_command_queue: Array = []
-var _movement_group_snapshot = null
+# var _movement_group_snapshot = null
 
 # Multiplayer variables
 @export var _outgoing_commands: Array = []
@@ -38,6 +38,7 @@ var _movement_group_snapshot = null
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
 @onready var fog_of_war = $FogOfWar
+@onready var player_selection = $PlayerSelection
 @onready var pause_menu = $CanvasLayer/PauseMenu
 @onready var score_hud = $CanvasLayer/ScoreHUD
 @onready var command_card_ui = $CanvasLayer/CommandCardUI
@@ -61,6 +62,7 @@ func _ready():
 		command_card_ui.command_card.command_pressed.connect(_press_command)
 		command_card_ui.minimap_left_clicked.connect(_on_minimap_left_clicked)
 		command_card_ui.minimap_right_clicked.connect(_on_minimap_right_clicked)
+		player_selection.changed.connect(command_card_ui.selection_panel.update_from_selection)
 		camera.make_current()
 	else:
 		score_hud.set_should_be_visible(false)
@@ -128,8 +130,8 @@ func _physics_process(_delta) -> void:
 		var command_to_issue = _outgoing_commands.pop_front()
 		
 		var position_modifier = []
-		if selected.size() > 0:
-			position_modifier = Utility.flock_movement(selected, position_modifier)
+		if player_selection.units.size() > 0:
+			position_modifier = Utility.flock_movement(player_selection.units, position_modifier)
 		
 		# Depending on the command, feed certain parameters into the issue_units_command
 		issue_units_command.rpc(command_to_issue.command, position_modifier, command_to_issue.is_shift)
@@ -171,15 +173,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
 
 		# Handle Shift Logic here. When we first press shift, collect commands.
-		if selected != [] and Input.is_action_pressed("shift"):
+		if not player_selection.is_empty() and Input.is_action_pressed("shift"):
 			_read_shift_command(event)
 			
 		# The second half of the shift logic. When we release the shift key, send off commands.
-		elif selected != [] and Input.is_action_just_released("shift"):
+		elif not player_selection.is_empty() and Input.is_action_just_released("shift"):
 			_queue_shift_command()
 			
 		# Handle non-shift commands.
-		elif selected != [] and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
+		elif not player_selection.is_empty() and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
 			_read_and_queue_command(event)
 
 		if Input.is_action_just_pressed("escape"):
@@ -191,47 +193,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			for slot in range(0, 9):
 				if event.is_action_pressed("control_group_%d" % slot):
 					if Input.is_action_pressed("ctrl"):
-						_assign_control_group(slot)
+						player_selection.assign_group(slot)
 					else:
 						_recall_control_group(slot)
 
 @rpc("any_peer", "call_local", "reliable")
 func _deselect_all():
-	# Go through and deselect each item, and reset the selected array.
-	for unit in weakref_selected.duplicate():
-		var reference = unit.get_ref()
-		if reference:
-			reference.deselect()
-			selected.erase(reference)
-			# Disconnect the signal that emits when a unit dies; The point of that
-			# signal is to remove the unit from player selection.
-			if reference.state_machine.unit_died.is_connected(_on_unit_died):
-				unit.get_ref().state_machine.unit_died.disconnect(_on_unit_died)
-		else:
-			# The unit was freed without _on_unit_died ever running for it (e.g. a
-			# unit restored from a save, if that connection was ever missed again in
-			# the future) - selected never got pruned for it, so do that here instead
-			# of leaving a freed reference behind indefinitely.
-			selected = selected.filter(func(s): return is_instance_valid(s))
-		weakref_selected.erase(unit)
-
+	player_selection.clear()
 	# Reset pending command type for future commands
 	_set_pending_command_type(Command.Type.NONE)
-	
-	command_card_ui.selection_panel.update_from_selection(selected)
-	_movement_group_snapshot = null
-
-func get_movement_group() -> Dictionary:
-	# Built once per selection and shared by every unit given the same order.
-	# Never mutated after it's built: selection changes swap in a fresh one, so
-	# units already moving keep the squad they were ordered with.
-	if _movement_group_snapshot == null:
-		_movement_group_snapshot = {}
-		for weak_unit in weakref_selected:
-			var unit = weak_unit.get_ref()
-			if unit:
-				_movement_group_snapshot[unit.get_instance_id()] = true
-	return _movement_group_snapshot
 
 # This might make more sense under the SelectDraw class
 func _start_box_selection(event, append: bool = false):
@@ -318,30 +288,7 @@ func _query_unit_at_point(world_position: Vector2) -> Unit:
 
 @rpc("any_peer", "call_local", "reliable")
 func _execute_box_selection(unit_paths: Array[NodePath]):
-	for path in unit_paths:
-		var unit = get_node_or_null(path)
-		# Skip units already selected, so a shift+drag over them doesn't add duplicates.
-		if unit != null and not selected.has(unit):
-			selected.append(unit)
-			weakref_selected.append(weakref(unit))
-			if not unit.state_machine.unit_died.is_connected(_on_unit_died):
-				unit.state_machine.unit_died.connect(_on_unit_died)
-
-	# Once we've selected the units, go through and let them "know" they're selected.
-	for unit in selected:
-		if unit != null:
-			unit.select()
-			unit.active_commander = self
-	command_card_ui.selection_panel.update_from_selection(selected)
-	_movement_group_snapshot = null
-
-func _on_unit_died(unit_instance):
-	selected.erase(unit_instance)
-	command_card_ui.selection_panel.update_from_selection(selected)
-	for weak_unit in weakref_selected:
-		if weak_unit.get_ref() == unit_instance:
-			weakref_selected.erase(weak_unit)
-			break
+	player_selection.add_many(unit_paths.map(func(p): return get_node_or_null(p)))
 
 func _on_minimap_left_clicked(world_position: Vector2) -> void:
 	if pending_command_type != Command.Type.NONE:
@@ -368,7 +315,7 @@ func _read_shift_command(event):
 		if not _queue_command_at_world_position(event_position, event.button_index, true):
 			return
 		if line_start == null:
-			for unit in selected:
+			for unit in player_selection.units:
 				if is_instance_valid(unit):
 					select_draw.queue_shift_line(unit.position, event_position)
 		else:
@@ -420,7 +367,7 @@ func issue_units_command(issued_command, position_modifier, is_shift_command: bo
 	if applicable. 
 	"""
 	var unit_index = 0
-	for unit in selected:
+	for unit in player_selection.units:
 		if unit_index >= position_modifier.size():
 			break
 		if is_shift_command:
@@ -483,69 +430,36 @@ func _click_target_type(command_type: Command.Type, target_unit: Unit, my_team: 
 @rpc("any_peer", "call_local", "reliable")
 func _toggle_unit_in_selection(unit_path: NodePath) -> void:
 	var unit = get_node_or_null(unit_path)
-	if unit == null or not is_instance_valid(unit):
-		return
-	if selected.has(unit):
-		# Already selected: remove it. Same per-unit cleanup as _deselect_all().
-		unit.deselect()
-		selected.erase(unit)
-		if unit.state_machine.unit_died.is_connected(_on_unit_died):
-			unit.state_machine.unit_died.disconnect(_on_unit_died)
-		for weak_unit in weakref_selected:
-			if weak_unit.get_ref() == unit:
-				weakref_selected.erase(weak_unit)
-				break
-	else:
-		selected.append(unit)
-		weakref_selected.append(weakref(unit))
-		if not unit.state_machine.unit_died.is_connected(_on_unit_died):
-			unit.state_machine.unit_died.connect(_on_unit_died)
-		unit.select()
-		unit.active_commander = self
-	command_card_ui.selection_panel.update_from_selection(selected)
-	# Selection changed, so the next order needs a fresh movement group (see get_movement_group()).
-	_movement_group_snapshot = null
+	if unit != null:
+		player_selection.toggle(unit)
 
 func _exit_tree() -> void:
 	# Leaving a match (exit to menu, restart, load) mid-hover would otherwise
 	# carry a red Hover or Target cursor onto the menu screen.
 	Cursor.show_menu()
 
-func _assign_control_group(slot: int) -> void:
-	if selected.is_empty():
-		return
-	control_groups[slot] = selected.map(func(u): return weakref(u))
-
 func _recall_control_group(slot: int) -> void:
-	if not control_groups.has(slot):
+	# Selection is still networked until Step 5, so recall goes through the RPCs.
+	if not player_selection.control_groups.has(slot):
 		return
-	var alive_units: Array = []
-	for weak_unit in control_groups[slot]:
-		var unit = weak_unit.get_ref()
-		if is_instance_valid(unit):
-			alive_units.append(unit)
-	control_groups[slot] = alive_units.map(func(u): return weakref(u)) # prune while we're here
-	if alive_units.is_empty():
-		return
-
-	var now := Time.get_ticks_msec()
-	var is_double_tap: bool
-	is_double_tap = _last_recall_time_by_group.has(slot) and (now - _last_recall_time_by_group[slot]) < DOUBLE_TAP_WINDOW_MS
-	_last_recall_time_by_group[slot] = now
-
-	# _execute_box_selection() takes a typed Array[NodePath]; map() returns an
-	# untyped Array, so copy into a typed one first.
+	var is_double_tap
+	is_double_tap = player_selection.recall_group(slot)
+	# recall_group() only changed the local selection. Mirror it to the other peers.
 	var paths: Array[NodePath] = []
-	paths.assign(alive_units.map(func(u): return u.get_path()))
+	paths.assign(player_selection.units.map(func(u): return u.get_path()))
 	_deselect_all.rpc()
 	_execute_box_selection.rpc(paths)
-
 	if is_double_tap:
-		var centroid := Vector2.ZERO
-		for unit in alive_units:
-			centroid += unit.position
-		camera.position = centroid / alive_units.size()
-		camera.reset_smoothing()
+		_center_camera_on(player_selection.units)
+
+func _center_camera_on(units: Array) -> void:
+	if units.is_empty():
+		return
+	var centroid := Vector2.ZERO
+	for unit in units:
+		centroid += unit.position
+	camera.position = centroid / units.size()
+	camera.reset_smoothing()
 
 func _find_units_of_type_on_screen(unit_scene_file_path: String) -> Array[NodePath]:
 	var visible_rect := Rect2(
