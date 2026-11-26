@@ -33,12 +33,12 @@ var shift_command_queue: Array = []
 var command_name_list = []
 var command_position_list = []
 var unit_command_modifier
-var command_issued
+# var command_issued
 var _movement_group_snapshot = null
 
 # Multiplayer variables
-@export var command_list: Array = []
-var command_to_issue
+@export var _outgoing_commands: Array = []
+# var command_to_issue
 
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
@@ -87,7 +87,7 @@ func _update_mouse_cursor() -> void:
 	# world is "under" the mouse.
 	var hovered_unit: Unit = null
 	if get_viewport().gui_get_hovered_control() == null and not camera.panning:
-		var world_position = (((mouse_screen - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+		var world_position = camera.screen_to_world(mouse_screen)
 		hovered_unit = _query_unit_at_point(world_position)
 
 	var target_type := _click_target_type(pending_command_type, hovered_unit)
@@ -118,9 +118,9 @@ func load_data(save_data: Dictionary):
 
 func _physics_process(_delta) -> void:
 	# Issue our commands if we have them.
-	if command_list != []:
+	if _outgoing_commands != []:
 		# Command to issue structure looks like this:
-		command_to_issue = command_list.pop_front()
+		var command_to_issue = _outgoing_commands.pop_front()
 		
 		var position_modifier = []
 		if selected.size() > 0:
@@ -139,11 +139,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					# Armed command. Without shift, confirm it right away. With shift, fall
 					# through so _read_shift_command() below queues it as a waypoint.
 					if not is_shift_held:
-						var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+						var event_position = camera.screen_to_world(event.position)
 						_queue_command_at_world_position(event_position, MOUSE_BUTTON_LEFT)
 						return
 				if event.double_click:
-					var world_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+					var world_position = camera.screen_to_world(event.position)
 					var clicked_unit := _query_unit_at_point(world_position)
 					if clicked_unit != null and clicked_unit.valid_commanders.has(player_id):
 						_deselect_all.rpc()
@@ -162,27 +162,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
 		if is_selecting:
 			if event is InputEventMouseMotion:
-				var scaled_selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
-				select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
-
-		# Shift+left-click directly on a unit's hitbox appends it to the current selection
-		# instead of being swallowed by the shift-command dispatch below. Only applies with
-		# nothing explicitly armed - matches the same precondition normal left-click
-		# selection already requires (Player.gd:83 above), so an armed command's behavior
-		# under shift is completely untouched. A shift+click that misses every unit (empty
-		# ground, an enemy) is deliberately left alone here and falls through unchanged.
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed \
-				and Input.is_action_pressed("shift") and pending_command_type == Command.Type.NONE:
-			var world_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
-			var target_unit := _query_unit_at_point(world_position)
-			if target_unit != null and target_unit.valid_commanders.has(player_id):
-				_toggle_unit_in_selection.rpc(target_unit.get_path())
-				return
-
-		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
-		if is_selecting:
-			if event is InputEventMouseMotion:
-				var scaled_selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+				var scaled_selection_end = camera.screen_to_world(event.position)
 				select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
 
 		# Handle Shift Logic here. When we first press shift, collect commands.
@@ -254,14 +234,14 @@ func _start_box_selection(event, append: bool = false):
 	_selection_is_append = append
 	_selection_start_screen = event.position
 	# Starting point of the rectangle selection
-	selection_start = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+	selection_start = camera.screen_to_world(event.position)
 
 # This might make more sense under the SelectDraw class
 # For multiplayer, we need to do the box selection cordinates and pass them along.
 func _finalize_box_selection(event):
 	is_selecting = false
 	# Ending point of the rectangle selection
-	var selection_end = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+	var selection_end = camera.screen_to_world(event.position)
 	select_draw.update_selecting_status(selection_start, selection_end, is_selecting)
 
 	var is_click: bool = event.position.distance_to(_selection_start_screen) < CLICK_DRAG_THRESHOLD
@@ -371,15 +351,15 @@ func _issue_hold_command() -> void:
 	# Reset pending command type as "hold" applies immediately.
 	_set_pending_command_type(Command.Type.NONE)
 	command_card_ui.command_card.set_armed_command(Command.Type.HOLD)
-	command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
-	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+	var command_issued := Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+	_outgoing_commands.append({"command": command_issued.to_dict(), "is_shift": false})
 
 func _issue_stop_command() -> void:
 	# Reset pending command type as "stop" applies immediately.
 	_set_pending_command_type(Command.Type.NONE)
 	command_card_ui.command_card.set_armed_command(Command.Type.STOP)
-	command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
-	command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+	var command_issued := Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+	_outgoing_commands.append({"command": command_issued.to_dict(), "is_shift": false})
 
 func _on_command_card_pressed(command_type: Command.Type) -> void:
 	match command_type:
@@ -416,18 +396,18 @@ func _read_shift_command(event):
 		elif event.is_action_pressed("hold"):
 			_set_pending_command_type(Command.Type.NONE)
 			command_card_ui.command_card.set_armed_command(Command.Type.HOLD)
-			command_issued = Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
+			var command_issued := Command.new(Command.Type.HOLD, Vector2.ZERO, Time.get_ticks_msec())
 			shift_command_queue.append(command_issued.to_dict())
 		elif event.is_action_pressed("stop"):
 			_set_pending_command_type(Command.Type.NONE)
 			command_card_ui.command_card.set_armed_command(Command.Type.STOP)
-			command_issued = Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
+			var command_issued := Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec())
 			shift_command_queue.append(command_issued.to_dict())
 	elif event is InputEventMouseButton and event.pressed \
 			and (event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_RIGHT):
 		# Only left/right presses can queue a command. Releases, the wheel and middle-click
 		# never do, so they must not draw lines either.
-		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+		var event_position = camera.screen_to_world(event.position)
 		# Remember where this segment starts before queuing, since queuing moves
 		# previous_mouse_location to event_position.
 		var line_start = previous_mouse_location
@@ -446,7 +426,7 @@ func _queue_shift_command():
 	previous_mouse_location = null
 	select_draw.clear_canvas()
 	# Make a deep copy of the shift_command_queue, issue it, and then clear the shift_command_queue.
-	command_list.append({"command": shift_command_queue.duplicate(true), "is_shift": true})
+	_outgoing_commands.append({"command": shift_command_queue.duplicate(true), "is_shift": true})
 	shift_command_queue.clear()
 	_set_pending_command_type(Command.Type.NONE)
 
@@ -463,7 +443,7 @@ func _read_and_queue_command(event):
 		elif event.is_action_pressed("stop"):
 			_issue_stop_command()
 	elif event is InputEventMouseButton:
-		var event_position = (((event.position - camera.midpoint) / camera.zoom) + camera.get_screen_center_position())
+		var event_position = camera.screen_to_world(event.position)
 		_queue_command_at_world_position(event_position, event.button_index)
 
 func _set_pending_command_type(new_type: Command.Type) -> void:
@@ -478,22 +458,22 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 		MOUSE_BUTTON_LEFT:
 			if pending_command_type == Command.Type.NONE:
 				return false
-			command_issued = _build_click_command(pending_command_type, world_position, can_target_units)
+			var command_issued := _build_click_command(pending_command_type, world_position, can_target_units)
 			if is_shift_command:
 				shift_command_queue.append(command_issued.to_dict())
 				previous_mouse_location = world_position
 			else:
-				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+				_outgoing_commands.append({"command": command_issued.to_dict(), "is_shift": false})
 			# Reset pending command type for future commands
 			_set_pending_command_type(Command.Type.NONE)
 			return true
 		MOUSE_BUTTON_RIGHT:
-			command_issued = _build_click_command(pending_command_type, world_position, can_target_units)
+			var command_issued := _build_click_command(pending_command_type, world_position, can_target_units)
 			if is_shift_command:
 				shift_command_queue.append(command_issued.to_dict())
 				previous_mouse_location = world_position
 			else:
-				command_list.append({"command": command_issued.to_dict(), "is_shift": false})
+				_outgoing_commands.append({"command": command_issued.to_dict(), "is_shift": false})
 			# Reset pending command type for future commands
 			_set_pending_command_type(Command.Type.NONE)
 			return true

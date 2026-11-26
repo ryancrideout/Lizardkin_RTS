@@ -137,5 +137,9 @@ func _on_viewport_size_changed():
 	_recalculate_view_limits()
 	_fix_out_of_bounds_camera()
 
+# Screen pixel -> world position, using the rendered (smoothed) camera center.
+func screen_to_world(screen_position: Vector2) -> Vector2:
+	return ((screen_position - midpoint) / zoom) + get_screen_center_position()
+
 # TODO:
 # Have UI / Menu settings for camera sensitivity.
