@@ -45,7 +45,7 @@ func build_click_command(command_type: Command.Type, world_position: Vector2, ta
 
 # Which command a click with `command_type` armed would issue against `target_unit`:
 # ATTACK, FOLLOW, or NONE if the click ignores the unit and acts on the ground.
-# Shared by _build_click_command() and the mouse cursor, so the cursor never
+# Shared by build_click_command() and the mouse cursor, so the cursor never
 # promises something the click won't do.
 static func click_target_type(command_type: Command.Type, target_unit: Unit, my_team: int) -> Command.Type:
 	if target_unit == null:

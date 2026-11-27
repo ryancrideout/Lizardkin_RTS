@@ -10,9 +10,6 @@ var network_id = 1
 var team = 0
 var starting_camera_position = null
 
-# Helper variables for Player actions
-const DOUBLE_TAP_WINDOW_MS := 400
-
 # Multiplayer variables
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
@@ -32,7 +29,7 @@ func _ready():
 	fog_of_war.set_should_be_visible(local)
 	if local:
 		player_selection.changed.connect(command_card_ui.selection_panel.update_from_selection)
-		command_card_ui.command_card.command_pressed.connect(player_input.press_command)
+		command_card_ui.command_card.command_pressed.connect(player_input.on_command_card_pressed)
 		command_card_ui.minimap_left_clicked.connect(player_input.on_minimap_left_clicked)
 		command_card_ui.minimap_right_clicked.connect(player_input.on_minimap_right_clicked)
 		camera.make_current()
@@ -51,22 +48,6 @@ func load_data(save_data: Dictionary):
 	network_id = save_data.network_id
 	team = save_data.team
 	starting_camera_position = save_data.camera_position
-
-#@rpc("any_peer", "call_local", "reliable")
-#func _deselect_all():
-	#player_selection.clear()
-	## Reset pending command type for future commands
-	#player_input.set_pending_command_type(Command.Type.NONE)
-	#
-#@rpc("any_peer", "call_local", "reliable")
-#func _execute_box_selection(unit_paths: Array[NodePath]):
-	#player_selection.add_many(unit_paths.map(func(p): return get_node_or_null(p)))
-#
-#@rpc("any_peer", "call_local", "reliable")
-#func _toggle_unit_in_selection(unit_path: NodePath) -> void:
-	#var unit = get_node_or_null(unit_path)
-	#if unit != null:
-		#player_selection.toggle(unit)
 
 func _exit_tree() -> void:
 	# Leaving a match (exit to menu, restart, load) mid-hover would otherwise

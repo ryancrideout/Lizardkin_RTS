@@ -243,12 +243,6 @@ func _has_reached_target() -> bool:
 func set_movement_target(target):
 	# Don't want units 'giving up' while they're still moving to their target.
 	stop_timer.stop()
-	# This might need to be changed so that we look at the "movement queue" instead, and 
-	# when a unit in that group reaches the destination, then we're good. 
-	# NOTE: This might need to be changed, I don't know how well this will play with the 
-	#		Patrol command
-	# NOTE: We'll probably add flocking behaviour here?
-	# movement_group = active_commander.player_selection.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
 

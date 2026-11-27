@@ -36,67 +36,65 @@ func _process(_delta: float) -> void:
 	_update_mouse_cursor()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
-		# Left click functionality - start/finish a selection, or confirm an armed command.
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			var is_shift_held := Input.is_action_pressed("shift")
-			if event.pressed:
-				if pending_command_type != Command.Type.NONE:
-					# Armed command. Without shift, confirm it right away. With shift, fall
-					# through so _read_shift_command() below queues it as a waypoint.
-					if not is_shift_held:
-						var event_position = camera.screen_to_world(event.position)
-						_queue_command_at_world_position(event_position, MOUSE_BUTTON_LEFT)
-						return
-				if event.double_click:
-					var world_position = camera.screen_to_world(event.position)
-					var clicked_unit := _query_unit_at_point(world_position)
-					if clicked_unit != null and clicked_unit.valid_commanders.has(player.player_id):
-						#player._deselect_all.rpc()
-						#player._execute_box_selection.rpc(_find_units_of_type_on_screen(clicked_unit.scene_file_path))
-						player.player_selection.replace_with(clicked_unit)
-						return
-				else:
-					# Nothing armed, so this press starts a selection. Whether it replaces the
-					# current selection is decided on release (see _finalize_box_selection).
-					_start_box_selection(event, is_shift_held)
+	# No authority check: Player._ready() turns this node off on peers that don't own this Player.
+	# Left click functionality - start/finish a selection, or confirm an armed command.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var is_shift_held := Input.is_action_pressed("shift")
+		if event.pressed:
+			if pending_command_type != Command.Type.NONE:
+				# Armed command. Without shift, confirm it right away. With shift, fall
+				# through so _read_shift_command() below queues it as a waypoint.
+				if not is_shift_held:
+					var event_position = camera.screen_to_world(event.position)
+					_queue_command_at_world_position(event_position, MOUSE_BUTTON_LEFT)
 					return
-			elif is_selecting:
-				# Finish on release whether or not shift is still held.
-				_finalize_box_selection(event)
+			elif event.double_click:
+				var world_position = camera.screen_to_world(event.position)
+				var clicked_unit := _query_unit_at_point(world_position)
+				if clicked_unit != null and clicked_unit.valid_commanders.has(player.player_id):
+					selection.replace_with(_find_units_of_type_on_screen(clicked_unit.scene_file_path))
+					set_pending_command_type(Command.Type.NONE)
+					return
+			else:
+				# Nothing armed, so this press starts a selection. Whether it replaces the
+				# current selection is decided on release (see _finalize_box_selection).
+				_start_box_selection(event, is_shift_held)
 				return
+		elif is_selecting:
+			# Finish on release whether or not shift is still held.
+			_finalize_box_selection(event)
+			return
 
-		# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
-		if is_selecting:
-			if event is InputEventMouseMotion:
-				var scaled_selection_end = camera.screen_to_world(event.position)
-				select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
+	# If we're in the middle of a selection, make sure our selection rectangle is updated accordingly.
+	if is_selecting:
+		if event is InputEventMouseMotion:
+			var scaled_selection_end = camera.screen_to_world(event.position)
+			select_draw.update_selecting_status(selection_start, scaled_selection_end, is_selecting)
 
-		# Handle Shift Logic here. When we first press shift, collect commands.
-		if not player.player_selection.is_empty() and Input.is_action_pressed("shift"):
-			_read_shift_command(event)
-			
-		# The second half of the shift logic. When we release the shift key, send off commands.
-		elif not player.player_selection.is_empty() and Input.is_action_just_released("shift"):
-			_queue_shift_command()
-			
-		# Handle non-shift commands.
-		elif not player.player_selection.is_empty() and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
-			_read_and_queue_command(event)
+	# Handle Shift Logic here. When we first press shift, collect commands.
+	if not selection.is_empty() and Input.is_action_pressed("shift"):
+		_read_shift_command(event)
 
-		if Input.is_action_just_pressed("escape"):
-			pause_menu.set_camera_position(camera.get_screen_center_position())
-			pause_menu.set_zoom_level(camera.zoom)
-			pause_menu.handle_pause_call()
+	# The second half of the shift logic. When we release the shift key, send off commands.
+	elif not selection.is_empty() and Input.is_action_just_released("shift"):
+		_queue_shift_command()
 
-		if event is InputEventKey and event.pressed and not event.echo:
-			for slot in range(0, 9):
-				if event.is_action_pressed("control_group_%d" % slot):
-					if Input.is_action_pressed("ctrl"):
-						player.player_selection.assign_group(slot)
-					else:
-						# _recall_control_group(slot)
-						if selection.recall_group(slot): _center_camera_on(selection.units)
+	# Handle non-shift commands.
+	elif not selection.is_empty() and event is not InputEventMouseMotion and not Input.is_action_pressed("shift"):
+		_read_and_queue_command(event)
+
+	if Input.is_action_just_pressed("escape"):
+		pause_menu.set_camera_position(camera.get_screen_center_position())
+		pause_menu.set_zoom_level(camera.zoom)
+		pause_menu.handle_pause_call()
+
+	if event is InputEventKey and event.pressed and not event.echo:
+		for slot in range(0, 9):
+			if event.is_action_pressed("control_group_%d" % slot):
+				if Input.is_action_pressed("ctrl"):
+					selection.assign_group(slot)
+				else:
+					_recall_control_group(slot)
 
 func _update_mouse_cursor() -> void:
 	# The multiplayer pause menu doesn't pause the tree, so this still runs under
@@ -158,7 +156,7 @@ func _read_shift_command(event):
 		if not _queue_command_at_world_position(event_position, event.button_index, true):
 			return
 		if line_start == null:
-			for unit in player.player_selection.units:
+			for unit in selection.units:
 				if is_instance_valid(unit):
 					select_draw.queue_shift_line(unit.position, event_position)
 		else:
@@ -170,7 +168,7 @@ func _queue_shift_command():
 	previous_mouse_location = null
 	select_draw.clear_canvas()
 	# Make a deep copy of the shift_command_queue, issue it, and then clear the shift_command_queue.
-	player.command_issuer.send(shift_command_queue.duplicate(true), true)
+	commands.send(shift_command_queue.duplicate(true), true)
 	shift_command_queue.clear()
 	set_pending_command_type(Command.Type.NONE)
 
@@ -197,7 +195,7 @@ func press_command(command_type: Command.Type, is_shift: bool) -> void:
 		if is_shift:
 			shift_command_queue.append(command.to_dict())
 		else:
-			player.command_issuer.send(command.to_dict(), false)
+			commands.send(command.to_dict(), false)
 	else:
 		set_pending_command_type(command_type)
 
@@ -210,12 +208,12 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 		return false
 	var target_unit: Unit = _query_unit_at_point(world_position) if can_target_units else null
 	var command
-	command = player.command_issuer.build_click_command(pending_command_type, world_position, target_unit)
+	command = commands.build_click_command(pending_command_type, world_position, target_unit)
 	if is_shift_command:
 		shift_command_queue.append(command.to_dict())
 		previous_mouse_location = world_position
 	else:
-		player.command_issuer.send(command.to_dict(), false)
+		commands.send(command.to_dict(), false)
 	# Reset pending command type for future commands
 	set_pending_command_type(Command.Type.NONE)
 	return true
@@ -228,8 +226,6 @@ func _start_box_selection(event, append: bool = false):
 	# Starting point of the rectangle selection
 	selection_start = camera.screen_to_world(event.position)
 
-# This might make more sense under the SelectDraw class
-# For multiplayer, we need to do the box selection cordinates and pass them along.
 func _finalize_box_selection(event):
 	is_selecting = false
 	# Ending point of the rectangle selection
@@ -243,25 +239,20 @@ func _finalize_box_selection(event):
 	if _selection_is_append and is_click:
 		var target_unit := _query_unit_at_point(selection_end)
 		if target_unit != null and target_unit.valid_commanders.has(player.player_id):
-			# player._toggle_unit_in_selection.rpc(target_unit.get_path())
-			player.player_selection.toggle(target_unit)
+			selection.toggle(target_unit)
 		return
 
-	# Resolve locally on the authority only - the rectangle itself never needs to be
-	# re-queried by other peers, since physics query order isn't guaranteed to match
-	# across independently-simulated physics worlds.
-	var unit_paths: Array[NodePath] = _query_units_in_rectangle(selection_end, selection_start)
+	var units := _query_units_in_rectangle(selection_end, selection_start)
 
-	if not _selection_is_append:
-		# Age of Empires style: a plain click always replaces the selection (so clicking
-		# empty ground clears it), but a drag that catches none of your units keeps it.
-		if unit_paths.is_empty() and not is_click:
-			return
-		# player._deselect_all.rpc()
-		player.player_selection.clear()
-	# player._execute_box_selection.rpc(unit_paths)
-	# Unsure how to translate units from unit paths.
-	player.player_selection.add_many(unit_paths)
+	if _selection_is_append:
+		selection.add_many(units)
+		return
+	# Age of Empires style: a plain click always replaces the selection (so clicking
+	# empty ground clears it), but a drag that catches none of your units keeps it.
+	if units.is_empty() and not is_click:
+		return
+	selection.replace_with(units)
+	set_pending_command_type(Command.Type.NONE)
 
 func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath]:
 	# Extents means distance from the middle of the rectangle.
@@ -282,13 +273,14 @@ func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath
 	query.collision_mask = 8
 	# Any collision shapes in this area are "selected"
 	var selected_areas := space.intersect_shape(query, 255)
-	var paths: Array[NodePath] = []
+	var units: Array = []
 	for area in selected_areas:
 		if area.collider.name == "MouseDetection":
+			var unit = area.collider.get_parent()
 			# Select unit only if the player is a valid commander.
-			if area.collider.get_parent().valid_commanders.has(player.player_id):
-				paths.append(area.collider.get_parent().get_path())
-	return paths
+			if unit.valid_commanders.has(player.player_id):
+				units.append(unit)
+	return units
 
 func _query_unit_at_point(world_position: Vector2) -> Unit:
 	var space = player.get_world_2d().direct_space_state
@@ -312,7 +304,7 @@ func _find_units_of_type_on_screen(unit_scene_file_path: String) -> Array[NodePa
 		camera.get_screen_center_position() - Vector2(camera.width, camera.height) / 2.0,
 		Vector2(camera.width, camera.height)
 	)
-	var paths: Array[NodePath] = []
+	var units: Array = []
 	for unit in get_tree().get_nodes_in_group("Unit"):
 		if not is_instance_valid(unit):
 			continue
@@ -321,8 +313,8 @@ func _find_units_of_type_on_screen(unit_scene_file_path: String) -> Array[NodePa
 		if not unit.valid_commanders.has(player.player_id):
 			continue
 		if visible_rect.has_point(unit.position):
-			paths.append(unit.get_path())
-	return paths
+			units.append(unit)
+	return units
 	
 func on_minimap_left_clicked(world_position: Vector2) -> void:
 	if pending_command_type != Command.Type.NONE:
@@ -335,20 +327,12 @@ func on_minimap_left_clicked(world_position: Vector2) -> void:
 func on_minimap_right_clicked(world_position: Vector2) -> void:
 	_queue_command_at_world_position(world_position, MOUSE_BUTTON_RIGHT, false, false)
 
-#func _recall_control_group(slot: int) -> void:
-	## Selection is still networked until Step 5, so recall goes through the RPCs.
-	#if not player.player_selection.control_groups.has(slot):
-		#return
-	#var is_double_tap
-	#is_double_tap = player.player_selection.recall_group(slot)
-	## recall_group() only changed the local selection. Mirror it to the other peers.
-	#var paths: Array[NodePath] = []
-	#paths.assign(player.player_selection.units.map(func(u): return u.get_path()))
-	##player._deselect_all.rpc()
-	##player._execute_box_selection.rpc(paths)
-	#player.player_selection.replace_with(player.player_selection.units)
-	#if is_double_tap:
-		#_center_camera_on(player.player_selection.units)
+func _recall_control_group(slot: int) -> void:
+	if not selection.control_groups.has(slot):
+		return
+	set_pending_command_type(Command.Type.NONE)
+	if selection.recall_group(slot):
+		_center_camera_on(selection.units)
 
 func _center_camera_on(units: Array) -> void:
 	if units.is_empty():
@@ -358,3 +342,8 @@ func _center_camera_on(units: Array) -> void:
 		centroid += unit.position
 	camera.position = centroid / units.size()
 	camera.reset_smoothing()
+
+# The command card's signal only carries the type. Holding shift while clicking a
+# button queues it, the same as the hotkey would.
+func on_command_card_pressed(command_type: Command.Type) -> void:
+	press_command(command_type, Input.is_action_pressed("shift"))

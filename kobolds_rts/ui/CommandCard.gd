@@ -15,7 +15,7 @@ func _ready() -> void:
 	hold_button.pressed.connect(func(): command_pressed.emit(Command.Type.HOLD))
 	stop_button.pressed.connect(func(): command_pressed.emit(Command.Type.STOP))
 
-# Called by Player.gd whenever pending_command_type changes.
+# Called by PlayerInput.gd whenever pending_command_type changes.
 # Only the three toggle-mode buttons participate; Hold/Stop
 # never have an "armed" state, so they're not touched here.
 func set_armed_command(command_type: Command.Type) -> void:
