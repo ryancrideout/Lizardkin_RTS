@@ -46,7 +46,7 @@ func test_freed_unit_path_is_skipped():
 	var alive = _game.get_node("lizardkin2")
 	var paths := _paths([gone, alive])
 	gone.queue_free()
-	await wait_frames(2)
+	await wait_process_frames(2)
 	_issuer().apply_command(paths, _move(), [Vector2.ZERO, Vector2(20, 0)], false)
 	assert_almost_eq(alive.movement_target, TARGET + Vector2(20, 0), Vector2(0.1, 0.1))
 

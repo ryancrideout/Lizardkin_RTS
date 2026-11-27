@@ -64,7 +64,7 @@ func test_recall_group_prunes_freed_units():
 	sel.clear()
 
 	b.queue_free()
-	await wait_frames(2)
+	await wait_process_frames(2)
 
 	sel.recall_group(1)
 	assert_eq(sel.units.size(), 1, "only the live unit comes back")
