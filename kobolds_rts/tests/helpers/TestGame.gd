@@ -48,13 +48,9 @@ func _player() -> Node:
 	return _game.player_map[0]
 
 # Selects units the way a box-drag does. The real game always selects before it commands,
-# and set_movement_target() depends on that (it asks active_commander for a movement group).
+# and _order() sends whatever is selected.
 func _select(units: Array) -> void:
-	_player()._deselect_all()
-	var paths: Array[NodePath] = []
-	for unit in units:
-		paths.append(unit.get_path())
-	_player()._execute_box_selection(paths)
+	_player().player_selection.replace_with(units)
 
 # Orders the current selection the same way Player does after a click. Every selected unit
 # gets the same point (no formation offsets), which is all these tests need.
@@ -62,14 +58,20 @@ func _order(type: Command.Type, position: Vector2, target: Node = null, shift :=
 	var player = _player()
 	var target_path := target.get_path() if target != null else NodePath()
 	var command := Command.new(type, position, Time.get_ticks_msec(), target_path).to_dict()
+	var units: Array = player.player_selection.units
+	var unit_paths: Array[NodePath] = []
+	unit_paths.assign(units.map(func(u): return u.get_path()))
 	var offsets := []
-	offsets.resize(player.selected.size())
+	offsets.resize(units.size())
 	offsets.fill(Vector2.ZERO)
+	# The shift branch of apply_command() expects a list of commands.
+	var command_to_enter
 	if shift:
-		# The shift branch of issue_units_command() expects a list of commands.
-		player.issue_units_command([command], offsets, true)
+		command_to_enter = [command]
 	else:
-		player.issue_units_command(command, offsets, false)
+		command_to_enter = command
+	player.command_issuer.apply_command(unit_paths, command_to_enter, offsets, shift)
+
 
 # The unit's index in the save's Units list (build_save_data() walks the game's children in order).
 func _unit_index(game: Node, unit: Node) -> int:

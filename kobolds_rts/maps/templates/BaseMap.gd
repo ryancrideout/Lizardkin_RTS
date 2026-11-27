@@ -126,17 +126,14 @@ func _set_unit_selection(unit: Unit):
 		var commander = player_map[unit.active_commander]
 		unit.active_commander = commander
 		if unit.selected == true:
-			unit.select()
-			commander.selected.append(unit)
-			commander.weakref_selected.append(weakref(unit))
-			if not unit.state_machine.unit_died.is_connected(commander._on_unit_died):
-				unit.state_machine.unit_died.connect(commander._on_unit_died)
+			commander.player_selection.add(unit)
 
 func _set_movement_groups():
 	for player_id in player_map:
-		for unit in player_map[player_id].weakref_selected:
-			if unit.get_ref():
-				unit.get_ref().movement_group = player_map[player_id].get_movement_group()
+		var group = player_map[player_id].player_selection.get_movement_group()
+		for unit in player_map[player_id].player_selection.units:
+			if is_instance_valid(unit):
+				unit.movement_group = group
 
 func _set_map_dimensions(child: Node2D):
 	# Get the children of the TileMap Node, we're looking for the TileMapLayer
