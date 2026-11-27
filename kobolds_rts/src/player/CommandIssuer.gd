@@ -63,7 +63,7 @@ static func click_target_type(command_type: Command.Type, target_unit: Unit, my_
 	return Command.Type.FOLLOW
 
 @rpc("any_peer", "call_local", "reliable")
-func apply_command(unit_paths: Array[NodePath], issued_command, offsets: Array, is_shift_command: bool = false) -> void:
+func apply_command(unit_paths: Array, issued_command, offsets: Array, is_shift_command: bool = false) -> void:
 	"""
 	Issues commands to the unit (via Unit State Machine), but adjusts the positions of the commands
 	if applicable. 

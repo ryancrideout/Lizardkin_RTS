@@ -254,7 +254,7 @@ func _finalize_box_selection(event):
 	selection.replace_with(units)
 	set_pending_command_type(Command.Type.NONE)
 
-func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath]:
+func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array:
 	# Extents means distance from the middle of the rectangle.
 	selection_rectangle.extents = abs(rectangle_end - rectangle_start) / 2
 	# Look at our 2D world.
@@ -299,7 +299,7 @@ func _query_unit_at_point(world_position: Vector2) -> Unit:
 				return unit
 	return null
 
-func _find_units_of_type_on_screen(unit_scene_file_path: String) -> Array[NodePath]:
+func _find_units_of_type_on_screen(unit_scene_file_path: String) -> Array:
 	var visible_rect := Rect2(
 		camera.get_screen_center_position() - Vector2(camera.width, camera.height) / 2.0,
 		Vector2(camera.width, camera.height)
