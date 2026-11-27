@@ -123,19 +123,6 @@ func load_data(save_data: Dictionary):
 
 	starting_camera_position = save_data.camera_position
 
-#func _physics_process(_delta) -> void:
-	## Issue our commands if we have them.
-	#if _outgoing_commands != []:
-		## Command to issue structure looks like this:
-		#var command_to_issue = _outgoing_commands.pop_front()
-		#
-		#var position_modifier = []
-		#if player_selection.units.size() > 0:
-			#position_modifier = Utility.flock_movement(player_selection.units, position_modifier)
-		#
-		## Depending on the command, feed certain parameters into the issue_units_command
-		#command_issuer.apply_command.rpc(command_to_issue.command, position_modifier, command_to_issue.is_shift)
-
 func _unhandled_input(event: InputEvent) -> void:
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
 		# Left click functionality - start/finish a selection, or confirm an armed command.
@@ -345,13 +332,14 @@ func _set_pending_command_type(new_type: Command.Type) -> void:
 
 # Returns true if a command was actually queued. A left-click with nothing armed isn't a
 # command (it's selection's job), so it returns false.
-func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false, _can_target_units: bool = true) -> bool:
+func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false, can_target_units: bool = true) -> bool:
 	if button_index != MOUSE_BUTTON_LEFT and button_index != MOUSE_BUTTON_RIGHT:
 		return false
 	if button_index == MOUSE_BUTTON_LEFT and pending_command_type == Command.Type.NONE:
 		return false
+	var target_unit: Unit = _query_unit_at_point(world_position) if can_target_units else null
 	var command
-	command = command_issuer.build_click_command(pending_command_type, world_position, null)
+	command = command_issuer.build_click_command(pending_command_type, world_position, target_unit)
 	if is_shift_command:
 		shift_command_queue.append(command.to_dict())
 		previous_mouse_location = world_position
@@ -360,54 +348,6 @@ func _queue_command_at_world_position(world_position: Vector2, button_index: int
 	# Reset pending command type for future commands
 	_set_pending_command_type(Command.Type.NONE)
 	return true
-
-#@rpc("any_peer", "call_local", "reliable")
-#func issue_units_command(issued_command, position_modifier, is_shift_command: bool = false):
-	#"""
-	#Issues commands to the unit (via Unit State Machine), but adjusts the positions of the commands
-	#if applicable. 
-	#"""
-	#var unit_index = 0
-	#for unit in player_selection.units:
-		#if unit_index >= position_modifier.size():
-			#break
-		#if is_shift_command:
-			#for command in issued_command:
-				#var command_copy = command.duplicate()
-				#if command_copy.position != Vector2.ZERO:
-					#command_copy.position += position_modifier[unit_index]
-				#if is_instance_valid(unit):
-					#unit.state_machine.process_command(command_copy, is_shift_command)
-			#
-		#else:
-			#var command_copy = issued_command.duplicate()
-			#if command_copy.position != Vector2.ZERO:
-				#command_copy.position += position_modifier[unit_index]
-			#if is_instance_valid(unit):
-				#unit.state_machine.process_command(command_copy, is_shift_command)
-		#unit_index += 1
-
-## Builds the command for a click. Like StarCraft, a click that lands on a unit's
-## hitbox can target that unit:
-## - Attack-move: ATTACK any unit, including your own.
-## - Default right-click (nothing armed): ATTACK an enemy, FOLLOW an own/allied
-##   unit, otherwise it's a plain move.
-## Move/Patrol ignore hitboxes. Minimap clicks pass can_target_units = false, since
-## a minimap pixel covers too much ground to mean "that unit".
-#func _build_click_command(command_type: Command.Type, world_position: Vector2, can_target_units: bool) -> Command:
-	#var timestamp := Time.get_ticks_msec()
-	#if can_target_units:
-		#var target_unit := _query_unit_at_point(world_position)
-		#match CommandIssuer.click_target_type(command_type, target_unit, team):
-			#Command.Type.ATTACK:
-				#target_unit.flash_command_target(Unit.ATTACK_FLASH_COLOR)
-				#return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
-			#Command.Type.FOLLOW:
-				#target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
-				#return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
-	#if command_type == Command.Type.NONE:
-		#command_type = Command.Type.MOVE
-	#return Command.new(command_type, world_position, timestamp)
 
 @rpc("any_peer", "call_local", "reliable")
 func _toggle_unit_in_selection(unit_path: NodePath) -> void:
