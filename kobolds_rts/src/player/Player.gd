@@ -52,21 +52,21 @@ func load_data(save_data: Dictionary):
 	team = save_data.team
 	starting_camera_position = save_data.camera_position
 
-@rpc("any_peer", "call_local", "reliable")
-func _deselect_all():
-	player_selection.clear()
-	# Reset pending command type for future commands
-	player_input.set_pending_command_type(Command.Type.NONE)
-	
-@rpc("any_peer", "call_local", "reliable")
-func _execute_box_selection(unit_paths: Array[NodePath]):
-	player_selection.add_many(unit_paths.map(func(p): return get_node_or_null(p)))
-
-@rpc("any_peer", "call_local", "reliable")
-func _toggle_unit_in_selection(unit_path: NodePath) -> void:
-	var unit = get_node_or_null(unit_path)
-	if unit != null:
-		player_selection.toggle(unit)
+#@rpc("any_peer", "call_local", "reliable")
+#func _deselect_all():
+	#player_selection.clear()
+	## Reset pending command type for future commands
+	#player_input.set_pending_command_type(Command.Type.NONE)
+	#
+#@rpc("any_peer", "call_local", "reliable")
+#func _execute_box_selection(unit_paths: Array[NodePath]):
+	#player_selection.add_many(unit_paths.map(func(p): return get_node_or_null(p)))
+#
+#@rpc("any_peer", "call_local", "reliable")
+#func _toggle_unit_in_selection(unit_path: NodePath) -> void:
+	#var unit = get_node_or_null(unit_path)
+	#if unit != null:
+		#player_selection.toggle(unit)
 
 func _exit_tree() -> void:
 	# Leaving a match (exit to menu, restart, load) mid-hover would otherwise

@@ -58,14 +58,19 @@ func _order(type: Command.Type, position: Vector2, target: Node = null, shift :=
 	var player = _player()
 	var target_path := target.get_path() if target != null else NodePath()
 	var command := Command.new(type, position, Time.get_ticks_msec(), target_path).to_dict()
+	var units: Array = player.selection.units
+	var unit_paths: Array[NodePath] = []
+	unit_paths.assign(units.map(func(u): return u.get_path()))
 	var offsets := []
-	offsets.resize(player.player_selection.units.size())
+	offsets.resize(units.size())
 	offsets.fill(Vector2.ZERO)
+	# The shift branch of apply_command() expects a list of commands.
+	var command_to_enter
 	if shift:
-		# The shift branch of issue_units_command() expects a list of commands.
-		player.command_issuer.apply_command([command], offsets, true)
+		command_to_enter = [command]
 	else:
-		player.command_issuer.apply_command(command, offsets, false)
+		command_to_enter = command
+	player.command_issuer.apply_command(unit_paths, command_to_enter, offsets, shift)
 
 # The unit's index in the save's Units list (build_save_data() walks the game's children in order).
 func _unit_index(game: Node, unit: Node) -> int:

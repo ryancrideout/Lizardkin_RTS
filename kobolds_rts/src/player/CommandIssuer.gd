@@ -15,12 +15,13 @@ func _physics_process(_delta: float) -> void:
 	if _outgoing.is_empty():
 		return
 	var order = _outgoing.pop_front()
-	var units
-	units = player.player_selection.units
-	var offsets := []
-	if not units.is_empty():
-		offsets = Utility.flock_movement(units, offsets)
-	apply_command.rpc(order.command, offsets, order.is_shift)
+	var units: Array = player.player_selection.units.filter(func(u): return is_instance_valid(u))
+	if units.is_empty():
+		return
+	var unit_paths: Array[NodePath] = []
+	unit_paths.assign(units.map(func(u): return u.get_path()))
+	var offsets = Utility.flock_movement(units, [])
+	apply_command.rpc(unit_paths, order.command, offsets, order.is_shift)
 
 # Builds the command for a click. Like StarCraft, a click that lands on a unit's
 # hitbox can target that unit:
@@ -62,27 +63,34 @@ static func click_target_type(command_type: Command.Type, target_unit: Unit, my_
 	return Command.Type.FOLLOW
 
 @rpc("any_peer", "call_local", "reliable")
-func apply_command(issued_command, position_modifier, is_shift_command: bool = false):
+func apply_command(unit_paths: Array[NodePath], issued_command, offsets: Array, is_shift_command: bool = false) -> void:
 	"""
 	Issues commands to the unit (via Unit State Machine), but adjusts the positions of the commands
 	if applicable. 
 	"""
-	var unit_index = 0
-	for unit in player.player_selection.units:
-		if unit_index >= position_modifier.size():
-			break
-		if is_shift_command:
-			for command in issued_command:
-				var command_copy = command.duplicate()
-				if command_copy.position != Vector2.ZERO:
-					command_copy.position += position_modifier[unit_index]
-				if is_instance_valid(unit):
-					unit.state_machine.process_command(command_copy, is_shift_command)
-			
-		else:
-			var command_copy = issued_command.duplicate()
+	var units: Array = []
+	for path in unit_paths:
+		# Keep nulls so indexes still line up with offsets.
+		units.append(get_node_or_null(path))
+
+	# One movement group per order, built on each peer from that order's units
+	# (instance ids are local, so each peer builds its own).
+	var movement_group := {}
+	for unit in units:
+		if is_instance_valid(unit):
+			movement_group[unit.get_instance_id()] = true
+
+	var command_list: Array = issued_command if is_shift_command else [issued_command]
+	for i in units.size():
+		var unit = units[i]
+		if not is_instance_valid(unit) or unit.is_dying():
+			continue
+		# A peer can only order units its player may command.
+		if not unit.valid_commanders.has(player.player_id):
+			continue
+		unit.movement_group = movement_group
+		for command in command_list:
+			var command_copy = command.duplicate()
 			if command_copy.position != Vector2.ZERO:
-				command_copy.position += position_modifier[unit_index]
-			if is_instance_valid(unit):
-				unit.state_machine.process_command(command_copy, is_shift_command)
-		unit_index += 1
+				command_copy.position += offsets[i]
+			unit.state_machine.process_command(command_copy, is_shift_command)

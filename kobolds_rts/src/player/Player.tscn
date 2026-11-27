@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://dgbsmyaayyouc" path="res://src/player/PlayerSelection.gd" id="5_jtmj1"]
 [ext_resource type="Script" uid="uid://cd5qoxut68b7m" path="res://src/player/CommandIssuer.gd" id="6_ebyyx"]
 [ext_resource type="PackedScene" uid="uid://byqng00rscups" path="res://ui/CommandCardUI.tscn" id="6_v7rlw"]
+[ext_resource type="Script" uid="uid://cw584xtgexsse" path="res://src/player/PlayerInput.gd" id="7_bj1ma"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_pso28"]
 
@@ -36,13 +37,14 @@ script = ExtResource("4_v5qoq")
 [node name="UpdateTimer" type="Timer" parent="FogOfWar" unique_id=485537350]
 wait_time = 0.2
 
-[node name="PlayerSelection" type="Node2D" parent="." unique_id=1130906656]
+[node name="PlayerSelection" type="Node" parent="." unique_id=2016265707]
 script = ExtResource("5_jtmj1")
 
-[node name="CommandIssuer" type="Node2D" parent="." unique_id=1917361980]
+[node name="CommandIssuer" type="Node" parent="." unique_id=803587257]
 script = ExtResource("6_ebyyx")
 
-[node name="PlayerInput" type="Node2D" parent="." unique_id=1841662481]
+[node name="PlayerInput" type="Node" parent="." unique_id=1813965218]
+script = ExtResource("7_bj1ma")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=431333102]
 

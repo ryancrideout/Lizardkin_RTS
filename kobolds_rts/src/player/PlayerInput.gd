@@ -52,8 +52,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					var world_position = camera.screen_to_world(event.position)
 					var clicked_unit := _query_unit_at_point(world_position)
 					if clicked_unit != null and clicked_unit.valid_commanders.has(player.player_id):
-						player._deselect_all.rpc()
-						player._execute_box_selection.rpc(_find_units_of_type_on_screen(clicked_unit.scene_file_path))
+						#player._deselect_all.rpc()
+						#player._execute_box_selection.rpc(_find_units_of_type_on_screen(clicked_unit.scene_file_path))
+						player.player_selection.replace_with(clicked_unit)
 						return
 				else:
 					# Nothing armed, so this press starts a selection. Whether it replaces the
@@ -94,7 +95,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					if Input.is_action_pressed("ctrl"):
 						player.player_selection.assign_group(slot)
 					else:
-						_recall_control_group(slot)
+						# _recall_control_group(slot)
+						if selection.recall_group(slot): _center_camera_on(selection.units)
 
 func _update_mouse_cursor() -> void:
 	# The multiplayer pause menu doesn't pause the tree, so this still runs under
@@ -241,7 +243,8 @@ func _finalize_box_selection(event):
 	if _selection_is_append and is_click:
 		var target_unit := _query_unit_at_point(selection_end)
 		if target_unit != null and target_unit.valid_commanders.has(player.player_id):
-			player._toggle_unit_in_selection.rpc(target_unit.get_path())
+			# player._toggle_unit_in_selection.rpc(target_unit.get_path())
+			player.player_selection.toggle(target_unit)
 		return
 
 	# Resolve locally on the authority only - the rectangle itself never needs to be
@@ -254,8 +257,11 @@ func _finalize_box_selection(event):
 		# empty ground clears it), but a drag that catches none of your units keeps it.
 		if unit_paths.is_empty() and not is_click:
 			return
-		player._deselect_all.rpc()
-	player._execute_box_selection.rpc(unit_paths)
+		# player._deselect_all.rpc()
+		player.player_selection.clear()
+	# player._execute_box_selection.rpc(unit_paths)
+	# Unsure how to translate units from unit paths.
+	player.player_selection.add_many(unit_paths)
 
 func _query_units_in_rectangle(rectangle_end, rectangle_start) -> Array[NodePath]:
 	# Extents means distance from the middle of the rectangle.
@@ -329,19 +335,20 @@ func on_minimap_left_clicked(world_position: Vector2) -> void:
 func on_minimap_right_clicked(world_position: Vector2) -> void:
 	_queue_command_at_world_position(world_position, MOUSE_BUTTON_RIGHT, false, false)
 
-func _recall_control_group(slot: int) -> void:
-	# Selection is still networked until Step 5, so recall goes through the RPCs.
-	if not player.player_selection.control_groups.has(slot):
-		return
-	var is_double_tap
-	is_double_tap = player.player_selection.recall_group(slot)
-	# recall_group() only changed the local selection. Mirror it to the other peers.
-	var paths: Array[NodePath] = []
-	paths.assign(player.player_selection.units.map(func(u): return u.get_path()))
-	player._deselect_all.rpc()
-	player._execute_box_selection.rpc(paths)
-	if is_double_tap:
-		_center_camera_on(player.player_selection.units)
+#func _recall_control_group(slot: int) -> void:
+	## Selection is still networked until Step 5, so recall goes through the RPCs.
+	#if not player.player_selection.control_groups.has(slot):
+		#return
+	#var is_double_tap
+	#is_double_tap = player.player_selection.recall_group(slot)
+	## recall_group() only changed the local selection. Mirror it to the other peers.
+	#var paths: Array[NodePath] = []
+	#paths.assign(player.player_selection.units.map(func(u): return u.get_path()))
+	##player._deselect_all.rpc()
+	##player._execute_box_selection.rpc(paths)
+	#player.player_selection.replace_with(player.player_selection.units)
+	#if is_double_tap:
+		#_center_camera_on(player.player_selection.units)
 
 func _center_camera_on(units: Array) -> void:
 	if units.is_empty():

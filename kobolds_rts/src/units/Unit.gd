@@ -248,7 +248,7 @@ func set_movement_target(target):
 	# NOTE: This might need to be changed, I don't know how well this will play with the 
 	#		Patrol command
 	# NOTE: We'll probably add flocking behaviour here?
-	movement_group = active_commander.player_selection.get_movement_group()
+	# movement_group = active_commander.player_selection.get_movement_group()
 	navigation_agent.target_position = target
 	movement_target = target
 
