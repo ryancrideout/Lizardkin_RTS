@@ -63,9 +63,9 @@ func _order(type: Command.Type, position: Vector2, target: Node = null, shift :=
 	offsets.fill(Vector2.ZERO)
 	if shift:
 		# The shift branch of issue_units_command() expects a list of commands.
-		player.issue_units_command([command], offsets, true)
+		player.command_issuer.apply_command([command], offsets, true)
 	else:
-		player.issue_units_command(command, offsets, false)
+		player.command_issuer.apply_command(command, offsets, false)
 
 # The unit's index in the save's Units list (build_save_data() walks the game's children in order).
 func _unit_index(game: Node, unit: Node) -> int:

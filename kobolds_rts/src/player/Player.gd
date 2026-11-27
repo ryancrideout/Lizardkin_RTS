@@ -33,12 +33,12 @@ var shift_command_queue: Array = []
 # var _movement_group_snapshot = null
 
 # Multiplayer variables
-@export var _outgoing_commands: Array = []
-
+# @export var _outgoing_commands: Array = []
 @onready var select_draw = $SelectDraw
 @onready var camera = $Camera2D
 @onready var fog_of_war = $FogOfWar
 @onready var player_selection = $PlayerSelection
+@onready var command_issuer = $CommandIssuer
 @onready var pause_menu = $CanvasLayer/PauseMenu
 @onready var score_hud = $CanvasLayer/ScoreHUD
 @onready var command_card_ui = $CanvasLayer/CommandCardUI
@@ -97,7 +97,7 @@ func _update_mouse_cursor() -> void:
 		var world_position = camera.screen_to_world(mouse_screen)
 		hovered_unit = _query_unit_at_point(world_position)
 
-	var target_type := _click_target_type(pending_command_type, hovered_unit, team)
+	var target_type := CommandIssuer.click_target_type(pending_command_type, hovered_unit, team)
 	var is_attack := target_type == Command.Type.ATTACK
 
 	if pending_command_type != Command.Type.NONE:
@@ -123,18 +123,18 @@ func load_data(save_data: Dictionary):
 
 	starting_camera_position = save_data.camera_position
 
-func _physics_process(_delta) -> void:
-	# Issue our commands if we have them.
-	if _outgoing_commands != []:
-		# Command to issue structure looks like this:
-		var command_to_issue = _outgoing_commands.pop_front()
-		
-		var position_modifier = []
-		if player_selection.units.size() > 0:
-			position_modifier = Utility.flock_movement(player_selection.units, position_modifier)
-		
-		# Depending on the command, feed certain parameters into the issue_units_command
-		issue_units_command.rpc(command_to_issue.command, position_modifier, command_to_issue.is_shift)
+#func _physics_process(_delta) -> void:
+	## Issue our commands if we have them.
+	#if _outgoing_commands != []:
+		## Command to issue structure looks like this:
+		#var command_to_issue = _outgoing_commands.pop_front()
+		#
+		#var position_modifier = []
+		#if player_selection.units.size() > 0:
+			#position_modifier = Utility.flock_movement(player_selection.units, position_modifier)
+		#
+		## Depending on the command, feed certain parameters into the issue_units_command
+		#command_issuer.apply_command.rpc(command_to_issue.command, position_modifier, command_to_issue.is_shift)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id():
@@ -327,7 +327,7 @@ func _queue_shift_command():
 	previous_mouse_location = null
 	select_draw.clear_canvas()
 	# Make a deep copy of the shift_command_queue, issue it, and then clear the shift_command_queue.
-	_outgoing_commands.append({"command": shift_command_queue.duplicate(true), "is_shift": true})
+	command_issuer.send(shift_command_queue.duplicate(true), true)
 	shift_command_queue.clear()
 	_set_pending_command_type(Command.Type.NONE)
 
@@ -345,87 +345,69 @@ func _set_pending_command_type(new_type: Command.Type) -> void:
 
 # Returns true if a command was actually queued. A left-click with nothing armed isn't a
 # command (it's selection's job), so it returns false.
-func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false, can_target_units: bool = true) -> bool:
+func _queue_command_at_world_position(world_position: Vector2, button_index: int, is_shift_command: bool = false, _can_target_units: bool = true) -> bool:
 	if button_index != MOUSE_BUTTON_LEFT and button_index != MOUSE_BUTTON_RIGHT:
 		return false
 	if button_index == MOUSE_BUTTON_LEFT and pending_command_type == Command.Type.NONE:
 		return false
-	var command := _build_click_command(pending_command_type, world_position, can_target_units)
+	var command
+	command = command_issuer.build_click_command(pending_command_type, world_position, null)
 	if is_shift_command:
 		shift_command_queue.append(command.to_dict())
 		previous_mouse_location = world_position
 	else:
-		_outgoing_commands.append({"command": command.to_dict(), "is_shift": false})
+		command_issuer.send(command.to_dict(), false)
 	# Reset pending command type for future commands
 	_set_pending_command_type(Command.Type.NONE)
 	return true
 
-@rpc("any_peer", "call_local", "reliable")
-func issue_units_command(issued_command, position_modifier, is_shift_command: bool = false):
-	"""
-	Issues commands to the unit (via Unit State Machine), but adjusts the positions of the commands
-	if applicable. 
-	"""
-	var unit_index = 0
-	for unit in player_selection.units:
-		if unit_index >= position_modifier.size():
-			break
-		if is_shift_command:
-			for command in issued_command:
-				var command_copy = command.duplicate()
-				if command_copy.position != Vector2.ZERO:
-					command_copy.position += position_modifier[unit_index]
-				if is_instance_valid(unit):
-					unit.state_machine.process_command(command_copy, is_shift_command)
-			
-		else:
-			var command_copy = issued_command.duplicate()
-			if command_copy.position != Vector2.ZERO:
-				command_copy.position += position_modifier[unit_index]
-			if is_instance_valid(unit):
-				unit.state_machine.process_command(command_copy, is_shift_command)
-		unit_index += 1
+#@rpc("any_peer", "call_local", "reliable")
+#func issue_units_command(issued_command, position_modifier, is_shift_command: bool = false):
+	#"""
+	#Issues commands to the unit (via Unit State Machine), but adjusts the positions of the commands
+	#if applicable. 
+	#"""
+	#var unit_index = 0
+	#for unit in player_selection.units:
+		#if unit_index >= position_modifier.size():
+			#break
+		#if is_shift_command:
+			#for command in issued_command:
+				#var command_copy = command.duplicate()
+				#if command_copy.position != Vector2.ZERO:
+					#command_copy.position += position_modifier[unit_index]
+				#if is_instance_valid(unit):
+					#unit.state_machine.process_command(command_copy, is_shift_command)
+			#
+		#else:
+			#var command_copy = issued_command.duplicate()
+			#if command_copy.position != Vector2.ZERO:
+				#command_copy.position += position_modifier[unit_index]
+			#if is_instance_valid(unit):
+				#unit.state_machine.process_command(command_copy, is_shift_command)
+		#unit_index += 1
 
-# Builds the command for a click. Like StarCraft, a click that lands on a unit's
-# hitbox can target that unit:
-# - Attack-move: ATTACK any unit, including your own.
-# - Default right-click (nothing armed): ATTACK an enemy, FOLLOW an own/allied
-#   unit, otherwise it's a plain move.
-# Move/Patrol ignore hitboxes. Minimap clicks pass can_target_units = false, since
-# a minimap pixel covers too much ground to mean "that unit".
-func _build_click_command(command_type: Command.Type, world_position: Vector2, can_target_units: bool) -> Command:
-	var timestamp := Time.get_ticks_msec()
-	if can_target_units:
-		var target_unit := _query_unit_at_point(world_position)
-		match _click_target_type(command_type, target_unit, team):
-			Command.Type.ATTACK:
-				target_unit.flash_command_target(Unit.ATTACK_FLASH_COLOR)
-				return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
-			Command.Type.FOLLOW:
-				target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
-				return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
-	if command_type == Command.Type.NONE:
-		command_type = Command.Type.MOVE
-	return Command.new(command_type, world_position, timestamp)
-
-# Which command a click with `command_type` armed would issue against `target_unit`:
-# ATTACK, FOLLOW, or NONE if the click ignores the unit and acts on the ground.
-# Shared by _build_click_command() and the mouse cursor, so the cursor never
-# promises something the click won't do.
-func _click_target_type(command_type: Command.Type, target_unit: Unit, my_team: int) -> Command.Type:
-	if target_unit == null:
-		return Command.Type.NONE
-	# Only a default click (nothing armed) or Attack-Move can lock onto a unit;
-	# Move and Patrol act on the ground under it.
-	if command_type != Command.Type.ATTACK_MOVE and command_type != Command.Type.NONE:
-		return Command.Type.NONE
-	# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
-	# about command authority. Ownerless units (e.g. a test map's units for a
-	# player slot nobody filled) count as enemies, matching VisionComponent.
-	var is_enemy: bool = target_unit.unit_owner == null or target_unit.unit_owner.team != my_team
-	if command_type == Command.Type.ATTACK_MOVE or is_enemy:
-		return Command.Type.ATTACK
-	return Command.Type.FOLLOW
+## Builds the command for a click. Like StarCraft, a click that lands on a unit's
+## hitbox can target that unit:
+## - Attack-move: ATTACK any unit, including your own.
+## - Default right-click (nothing armed): ATTACK an enemy, FOLLOW an own/allied
+##   unit, otherwise it's a plain move.
+## Move/Patrol ignore hitboxes. Minimap clicks pass can_target_units = false, since
+## a minimap pixel covers too much ground to mean "that unit".
+#func _build_click_command(command_type: Command.Type, world_position: Vector2, can_target_units: bool) -> Command:
+	#var timestamp := Time.get_ticks_msec()
+	#if can_target_units:
+		#var target_unit := _query_unit_at_point(world_position)
+		#match CommandIssuer.click_target_type(command_type, target_unit, team):
+			#Command.Type.ATTACK:
+				#target_unit.flash_command_target(Unit.ATTACK_FLASH_COLOR)
+				#return Command.new(Command.Type.ATTACK, world_position, timestamp, target_unit.get_path())
+			#Command.Type.FOLLOW:
+				#target_unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
+				#return Command.new(Command.Type.FOLLOW, world_position, timestamp, target_unit.get_path())
+	#if command_type == Command.Type.NONE:
+		#command_type = Command.Type.MOVE
+	#return Command.new(command_type, world_position, timestamp)
 
 @rpc("any_peer", "call_local", "reliable")
 func _toggle_unit_in_selection(unit_path: NodePath) -> void:
@@ -494,6 +476,6 @@ func _press_command(command_type: Command.Type, is_shift: bool) -> void:
 		if is_shift:
 			shift_command_queue.append(command.to_dict())
 		else:
-			_outgoing_commands.append({"command": command.to_dict(), "is_shift": false})
+			command_issuer.send(command.to_dict(), false)
 	else:
 		_set_pending_command_type(command_type)
