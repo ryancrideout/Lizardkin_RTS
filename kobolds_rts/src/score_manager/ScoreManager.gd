@@ -51,11 +51,18 @@ func _set_timer_from_load(time_value):
 	combo_timer.start(time_value)
 
 func _on_ComboTimer_timeout() -> void:
-	var combo_bonus = calculate_combo_bonus(combo)
-	score += combo_bonus
-	GameManager.add_score_bounty_for_players(team, combo_bonus)
+	# Only the host decides when a combo pays out, the same way it decides deaths.
+	# In single player, is_server() is true (OfflineMultiplayerPeer), so this always runs.
+	if not multiplayer.is_server():
+		return
+	var combo_bonus := calculate_combo_bonus(combo)
+	GameManager.sync_combo_payout.rpc(team, combo_bonus, score + combo_bonus)
+
+# Takes the host's total instead of adding the bonus, so a drifted client snaps back.
+func apply_combo_payout(new_score: int) -> void:
+	score = new_score
 	combo = 0
-	GameManager.reset_combo_timer_for_players(team)
+	combo_timer.stop()
 	
 # The bonus added for reaching combo count `step`.
 static func bonus_for_combo_step(step: int) -> int:

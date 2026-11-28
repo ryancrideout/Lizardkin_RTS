@@ -11,8 +11,6 @@
 [ext_resource type="PackedScene" uid="uid://byqng00rscups" path="res://ui/CommandCardUI.tscn" id="6_v7rlw"]
 [ext_resource type="Script" uid="uid://cw584xtgexsse" path="res://src/player/PlayerInput.gd" id="7_bj1ma"]
 
-[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_pso28"]
-
 [node name="Player" type="Node2D" unique_id=1061764967 groups=["Player"]]
 z_as_relative = false
 script = ExtResource("1_kl6od")
@@ -54,6 +52,3 @@ z_as_relative = false
 [node name="ScoreHUD" parent="CanvasLayer" unique_id=1532806386 instance=ExtResource("5_565yv")]
 
 [node name="CommandCardUI" parent="CanvasLayer" unique_id=675917095 instance=ExtResource("6_v7rlw")]
-
-[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=141096619]
-replication_config = SubResource("SceneReplicationConfig_pso28")

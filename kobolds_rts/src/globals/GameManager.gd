@@ -69,11 +69,15 @@ func reset_combo_timer_for_players(team_id):
 		if is_instance_valid(player):
 			player.score_hud.reset_combo()
 		
-func add_score_bounty_for_players(team_id, score_bounty):
+@rpc("authority", "call_local", "reliable")
+func sync_combo_payout(team_id: int, combo_bonus: int, new_score: int) -> void:
+	Teams[team_id].score_manager.apply_combo_payout(new_score)
 	for player in Teams[team_id].players:
 		if is_instance_valid(player):
-			player.score_hud.add_bounty_to_actual_score(score_bounty)
-			player.score_hud.show_combo_payout(score_bounty)
+			player.score_hud.set_actual_score(new_score)
+			# combo_bonus is only for the "+370" popup; the score itself comes from new_score.
+			player.score_hud.show_combo_payout(combo_bonus)
+	reset_combo_timer_for_players(team_id)
 
 func clear_data():
 	# Clears the Game Manager data and sets the values to default

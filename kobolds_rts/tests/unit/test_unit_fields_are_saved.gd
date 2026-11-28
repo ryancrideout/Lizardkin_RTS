@@ -24,6 +24,8 @@ const NOT_SAVED := {
 	"_sidestep_time_left": "transient steering state",
 	"_sidestep_side": "transient steering state",
 	"_target_flash_tween": "visual only",
+	"net_position": "multiplayer only (host -> client position sync); MP has no save/load",
+	"_has_net_position": "multiplayer only (host -> client position sync); MP has no save/load",
 	# @onready node references: part of the unit's scene, never saved.
 	"stop_timer": "node ref", "movement_command_timer": "node ref", "sprite": "node ref",
 	"animation_player": "node ref", "state_machine": "node ref", "animation_controller": "node ref",

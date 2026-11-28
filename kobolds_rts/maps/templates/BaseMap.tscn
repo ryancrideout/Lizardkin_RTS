@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3 uid="uid://bckbylcsnn4nn"]
+[gd_scene format=3 uid="uid://bckbylcsnn4nn"]
 
 [ext_resource type="Script" uid="uid://b4tj66fs5v8kk" path="res://maps/templates/BaseMap.gd" id="1_3vdkm"]
 
-[node name="Game" type="Node2D" groups=["Game"]]
+[node name="Game" type="Node2D" unique_id=1225979608 groups=["Game"]]
 script = ExtResource("1_3vdkm")

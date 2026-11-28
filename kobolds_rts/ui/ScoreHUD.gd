@@ -126,3 +126,9 @@ func show_combo_payout(bonus: int) -> void:
 	tween.tween_property(popup, "position:y", popup.position.y - 8.0, 1.0)
 	tween.parallel().tween_property(popup, "modulate:a", 0.0, 1.0)
 	tween.tween_callback(popup.queue_free)
+
+# The host's total. display_score counts up toward it in _process(); if a correction
+# ever moves the total down, drop the display with it instead of leaving it too high.
+func set_actual_score(value: int) -> void:
+	actual_score = value
+	display_score = min(display_score, actual_score)

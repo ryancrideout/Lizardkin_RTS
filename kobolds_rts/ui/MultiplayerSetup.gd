@@ -1,89 +1,66 @@
 extends Control
 
 @export var ip_address = "127.0.0.1"
-@export var port = 8910
+
+const TEST_MAP_INFO: MapInfo = preload("res://resources/map_info/MultiplayerTestMap.tres")
+
+@onready var host_button = $MainMarginContainer/MainVBoxContainer/Host_Game
+@onready var join_button = $MainMarginContainer/MainVBoxContainer/Join_Game
+@onready var start_button = $MainMarginContainer/MainVBoxContainer/Start_Game
 @onready var color_dropdown = $MainMarginContainer/MainVBoxContainer/ColorPickerDropdown
-var peer
 
-func _ready():
-	multiplayer.peer_connected.connect(peer_connected)
-	multiplayer.peer_disconnected.connect(peer_disconnected)
-	multiplayer.connected_to_server.connect(connected_to_server)
-	multiplayer.connection_failed.connect(connection_failed)
-
-# This gets called on the server and clients
-func peer_connected(id):
-	print("Player connected, my lord! ID - " + str(id))
-	
-# This gets called on the server and clients
-func peer_disconnected(id):
-	print("Player has disconnected. ID - " + str(id))
-	
-# Called only from clients
-func connected_to_server():
-	print("Connected to server, my lord!")
-	# Could put the name here. And then do the colors.
-	send_player_information.rpc_id(1, "Name_Name", multiplayer.get_unique_id(), color_dropdown.get_selected_color_id())
-	
-# Called only from clients
-func connection_failed():
-	print("FAILED to connect!")
-	
-@rpc("any_peer", "reliable")
-func send_player_information(player_name: String, id: int, color: String):
-	if !GameManager.Players.has(id):
-		# This needs to be changed, but this has HUGE potential.
-		GameManager.Players[id] = {
-			"name": player_name,
-			"id": id,
-			"player_id": 0,
-			"color": color,
-			"team": GameManager.Players.size(),
-		}
-		
-	if multiplayer.is_server():
-		for player_id in GameManager.Players:
-			send_player_information.rpc(GameManager.Players[player_id].name, player_id, GameManager.Players[player_id].color)
-	
-# "authority" means that only the authority can call it?
-@rpc("any_peer", "call_local", "reliable")
-func start_game():
-	# Set the game type
-	GameManager.set_game_type(GameManager.MULTI_PLAYER)
-	GameManager.is_loaded_game = false
-	GameManager.current_map_scene_path = "res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn"
-
-	var scene = load("res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn").instantiate()
-	get_tree().root.add_child(scene)
-	get_tree().set_current_scene(scene)
-	self.hide()
-
-func _on_back_pressed() -> void:
-	get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
-
-func _on_start_game_pressed() -> void:
-	# rpc calls it for everyone, rpc_id calls it for one person.
-	# rpc_id(1) is the host, for example
-	start_game.rpc()
+func _ready() -> void:
+	# Method connections (not lambdas), so Godot drops them when this screen is freed
+	# by NetworkManager.load_match()'s change_scene_to_file().
+	NetworkManager.lobby_changed.connect(_on_lobby_changed)
+	NetworkManager.join_failed.connect(_on_join_failed)
+	# Only the host sees Start, and only once they're hosting.
+	start_button.visible = false
 
 func _on_host_game_pressed() -> void:
-	peer = ENetMultiplayerPeer.new()
-	# Set the port, plus the maximum number of clients - maybe do 8 at some point?
-	var error = peer.create_server(port, 4)
+	var error := NetworkManager.host("Host", color_dropdown.get_selected_color_id())
 	if error != OK:
-		print("cannot host: " + error)
+		print("Cannot host: %s" % error_string(error))
 		return
-	peer.get_host().compress(ENetConnection.COMPRESS_RANGE_CODER)
-	
-	multiplayer.set_multiplayer_peer(peer)
-	print("Waiting For Players!")
-	send_player_information("HostMasterDarius", multiplayer.get_unique_id(), color_dropdown.get_selected_color_id())
+	_lock_setup_controls()
+	start_button.visible = true
+	_on_lobby_changed()
+	print("Hosting on port %d. Waiting for players..." % NetworkManager.DEFAULT_PORT)
 
 func _on_join_game_pressed() -> void:
-	peer = ENetMultiplayerPeer.new()
-	peer.create_client(ip_address, port)
-	# Might be interested in COMPRESS_NONE or maybe COMPRESS_ZLIB
-	peer.get_host().compress(ENetConnection.COMPRESS_RANGE_CODER)
-	
-	multiplayer.set_multiplayer_peer(peer)
-	print("Joined Game!")
+	var error := NetworkManager.join(ip_address, "Client", color_dropdown.get_selected_color_id())
+	if error != OK:
+		print("Cannot join: %s" % error_string(error))
+		return
+	_lock_setup_controls()
+	print("Joining %s..." % ip_address)
+
+func _on_start_game_pressed() -> void:
+	NetworkManager.start_match(TEST_MAP_INFO.scene_path)
+
+func _on_back_pressed() -> void:
+	# Without this, the ENet peer stays open and the next "Host" fails (port in use).
+	NetworkManager.leave()
+	get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
+
+func _on_lobby_changed() -> void:
+	var count := GameManager.Players.size()
+	print("Lobby (%d players): %s" % [count, GameManager.Players])
+	start_button.text = "Start Game (%d/%d)" % [count, TEST_MAP_INFO.max_players]
+	# MultiplayerTestMap only has units for player_id 0 and 1.
+	start_button.disabled = count < TEST_MAP_INFO.min_players or count > TEST_MAP_INFO.max_players
+
+func _on_join_failed() -> void:
+	print("FAILED to connect to %s" % ip_address)
+	NetworkManager.leave()
+	_unlock_setup_controls()
+
+func _lock_setup_controls() -> void:
+	host_button.disabled = true
+	join_button.disabled = true
+	color_dropdown.disabled = true
+
+func _unlock_setup_controls() -> void:
+	host_button.disabled = false
+	join_button.disabled = false
+	color_dropdown.disabled = false
