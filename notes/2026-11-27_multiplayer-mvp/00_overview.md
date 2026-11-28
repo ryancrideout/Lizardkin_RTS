@@ -31,7 +31,7 @@ Landed on the branch (code written; mostly untested):
 
 | Step | Branch (suggested) | Goal | Notes file |
 |---|---|---|---|
-| 1 | `multiplayer_improvements` (this one) | The old Host / Join / Start / color screen works again on top of `NetworkManager`, so the branch's netcode can be tested on `MultiplayerTestMap`. Hacky on purpose. | `step1_reconnect_test_map.md` |
+| 1 | `multiplayer_improvements` (this one). **Done for now (2026-11-27):** a 2-player match runs. | The old Host / Join / Start / color screen works again on top of `NetworkManager`, so the branch's netcode can be tested on `MultiplayerTestMap`. Hacky on purpose. | `step1_reconnect_test_map.md` |
 | 2 | `multiplayer_menu` | A real multiplayer menu: **Create Game** (pick map + mode, then wait in a lobby) and **Find Game** (list open games, join one). Only `MultiplayerTestMap` for now. | `step2_multiplayer_menu.md` |
 | 3 | `expedition_bridge_modes` | Expedition Bridge playable as Head-to-Head, Co-Op and Archon, to prove each mode really works. Adds per-slot spawns and mode-aware match rules. | `step3_expedition_bridge_modes.md` |
 | 4 | `expedition_bridge_mvp` | The MVP. Expedition Bridge as a Mercenaries-style score attack: neutral units spawn, you kill them for points, reinforcements arrive. SP, Co-Op, Archon, Head-to-Head (with neutrals, up to 4 players). Plus **Expedition Bridge Deathmatch** (PvP only, no neutrals). | `step4_mercenaries_mvp.md` |

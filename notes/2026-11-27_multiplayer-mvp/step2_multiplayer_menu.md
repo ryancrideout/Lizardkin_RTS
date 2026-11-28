@@ -89,6 +89,99 @@ LAN discovery sketch (a new `LanDiscovery` node owned by `NetworkManager`, port 
 - Delete Step 1's hacky `MultiplayerSetup` screen (or turn it into the Multiplayer Menu).
 - Optional: UPnP in `NetworkManager.host()` (`multiplayer_sync.md` Part 3.2, step 2). It runs on its own and logs whether it worked.
 
+## 2.7 Desync monitor tweak (from the first Step 1 run, 2026-11-27)
+
+Not lobby work, but do it early in this branch so every test from here on has cleaner output.
+
+**What the first 2-player run on `MultiplayerTestMap` showed** (ticks 6-14, ~15 ms latency, all during gameplay):
+- **No health mismatches.** Host-decided damage and death are in sync.
+- **State mismatches, mostly the client one step behind** (`host=ATTACKING me=ENGAGING`, `host=ENGAGING me=MOVING`), mostly gone by the next tick. Expected for option A (`multiplayer_sync.md` 3.1): the snapshot is ~15 ms old when compared, and the client's positions trail slightly, so it reaches attack range a bit later.
+- **Position gaps of 32-53 px during combat.** Acceptable (tolerance 32, snap at 64). Re-check on the 100 ms / 2% loss test.
+- **`Lizardkin37: exists on host only`.** Almost certainly the death-animation race: each peer frees a dying unit when its death animation finishes, which can land on different frames. The old monitor included dying units, so it caught one in that gap.
+- **Tick 14, the one real finding:** Lizardkin8 still `ATTACK_MOVE` on the host but `NONE` on the client, and Lizardkin23 the reverse. "Arrived" is decided locally (`StopTimer` / `MovementCommandTimer`, from local position), so commands can finish at different times on each peer. The log ended right after, so it's unknown whether it cleared. **Watch for this.** If the same units keep showing it, the next shift-queued command would start at different times on each peer. That's the option B signal in `multiplayer_sync.md` 3.1.
+
+**The tweak:**
+- Skip dying units. Removes the death race. A unit dead on one side and alive on the other still shows as "exists on X only".
+- Only report state/command mismatches that last two ticks in a row. One-tick differences are just timing.
+- Print state and command names instead of numbers.
+
+Full replacement for `src/globals/DesyncMonitor.gd`:
+
+```gdscript
+extends Node
+
+# Host sends a snapshot every INTERVAL. Clients compare and print what differs.
+# Debug builds only. Answers "network hiccup or real bug?"
+# Health and existence mismatches always print. State/command mismatches only print
+# when the same unit still differs on the next tick (one-tick differences are timing).
+
+const INTERVAL := 2.0
+const POSITION_TOLERANCE := 32.0
+
+var _time := 0.0
+var _tick := 0
+var _differed_last_tick: Dictionary = {}  # unit name -> true
+
+func _physics_process(delta: float) -> void:
+	if not multiplayer.is_server() or multiplayer.get_peers().is_empty():
+		return
+	_time += delta
+	if _time < INTERVAL:
+		return
+	_time = 0.0
+	_tick += 1
+	compare.rpc(_tick, Time.get_ticks_msec(), _snapshot())
+
+func _snapshot() -> Dictionary:
+	var snapshot := {}
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		# Dying units free at the end of their death animation, which can land on
+		# different frames per peer. Leaving them out avoids false "exists on" reports.
+		if is_instance_valid(unit) and not unit.is_dying():
+			snapshot[String(unit.name)] = [
+				unit.health_component.value,
+				unit.state_machine.state,
+				unit.position,
+				unit.state_machine.active_command_type,
+			]
+	return snapshot
+
+@rpc("authority", "reliable")
+func compare(tick: int, host_msec: int, host_snapshot: Dictionary) -> void:
+	var mine := _snapshot()
+	var problems: Array[String] = []
+	var differed_now: Dictionary = {}
+	for unit_name in host_snapshot:
+		if not mine.has(unit_name):
+			problems.append("%s: exists on host only" % unit_name)
+			continue
+		var h = host_snapshot[unit_name]
+		var m = mine[unit_name]
+		if h[0] != m[0]:
+			problems.append("%s: health host=%s me=%s" % [unit_name, h[0], m[0]])
+		if h[2].distance_to(m[2]) > POSITION_TOLERANCE:
+			problems.append("%s: position off by %.0f px" % [unit_name, h[2].distance_to(m[2])])
+		if h[1] != m[1] or h[3] != m[3]:
+			differed_now[unit_name] = true
+			if _differed_last_tick.has(unit_name):
+				problems.append("%s: STILL differs: state host=%s me=%s, command host=%s me=%s" % [
+					unit_name,
+					UnitStateMachine.State.keys()[h[1]], UnitStateMachine.State.keys()[m[1]],
+					UnitStateMachine.Commands.keys()[h[3]], UnitStateMachine.Commands.keys()[m[3]],
+				])
+	for unit_name in mine:
+		if not host_snapshot.has(unit_name):
+			problems.append("%s: exists on client only" % unit_name)
+	_differed_last_tick = differed_now
+	if not problems.is_empty():
+		print("[Desync] tick %d (host sent at %d ms, received at %d ms local): %d issue(s)" \
+				% [tick, host_msec, Time.get_ticks_msec(), problems.size()])
+		for problem in problems:
+			print("  ", problem)
+```
+
+After this, any output is worth a look. Things to report: any health or "exists on" line, and a "STILL differs" with mismatched commands that keeps coming back for the same units.
+
 ## Open questions (with a recommendation)
 
 | Question | Recommendation |
@@ -105,4 +198,5 @@ LAN discovery sketch (a new `LanDiscovery` node owned by `NetworkManager`, port 
 - [ ] Join by IP works.
 - [ ] Full lobby, game in progress and version mismatch are refused with a message.
 - [ ] Leave / host leaves / exit to menu always lands on a sensible screen with the peer closed. Host → leave → host again works.
+- [ ] Desync monitor tweak (2.7) in. Several 2-player fights show no health / "exists on" lines, and no repeating "STILL differs" for the same units.
 - [ ] Step 1's test checklist still passes. GUT green.
