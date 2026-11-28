@@ -23,40 +23,40 @@ func peer_disconnected(id):
 func connected_to_server():
 	print("Connected to server, my lord!")
 	# Could put the name here. And then do the colors.
-	send_player_information.rpc_id(1, "Name_Name", multiplayer.get_unique_id(), color_dropdown.get_selected_color_id())
+	# send_player_information.rpc_id(1, "Name_Name", multiplayer.get_unique_id(), color_dropdown.get_selected_color_id())
 	
 # Called only from clients
 func connection_failed():
 	print("FAILED to connect!")
 	
-@rpc("any_peer", "reliable")
-func send_player_information(player_name: String, id: int, color: String):
-	if !GameManager.Players.has(id):
-		# This needs to be changed, but this has HUGE potential.
-		GameManager.Players[id] = {
-			"name": player_name,
-			"id": id,
-			"player_id": 0,
-			"color": color,
-			"team": GameManager.Players.size(),
-		}
-		
-	if multiplayer.is_server():
-		for player_id in GameManager.Players:
-			send_player_information.rpc(GameManager.Players[player_id].name, player_id, GameManager.Players[player_id].color)
-	
-# "authority" means that only the authority can call it?
-@rpc("any_peer", "call_local", "reliable")
-func start_game():
-	# Set the game type
-	GameManager.set_game_type(GameManager.MULTI_PLAYER)
-	GameManager.is_loaded_game = false
-	GameManager.current_map_scene_path = "res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn"
+#@rpc("any_peer", "reliable")
+#func send_player_information(player_name: String, id: int, color: String):
+	#if !GameManager.Players.has(id):
+		## This needs to be changed, but this has HUGE potential.
+		#GameManager.Players[id] = {
+			#"name": player_name,
+			#"id": id,
+			#"player_id": 0,
+			#"color": color,
+			#"team": GameManager.Players.size(),
+		#}
+		#
+	#if multiplayer.is_server():
+		#for player_id in GameManager.Players:
+			#send_player_information.rpc(GameManager.Players[player_id].name, player_id, GameManager.Players[player_id].color)
 
-	var scene = load("res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn").instantiate()
-	get_tree().root.add_child(scene)
-	get_tree().set_current_scene(scene)
-	self.hide()
+## "authority" means that only the authority can call it?
+#@rpc("any_peer", "call_local", "reliable")
+#func start_game():
+	## Set the game type
+	#GameManager.set_game_type(GameManager.MULTI_PLAYER)
+	#GameManager.is_loaded_game = false
+	#GameManager.current_map_scene_path = "res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn"
+#
+	#var scene = load("res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn").instantiate()
+	#get_tree().root.add_child(scene)
+	#get_tree().set_current_scene(scene)
+	#self.hide()
 
 func _on_back_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
@@ -64,7 +64,8 @@ func _on_back_pressed() -> void:
 func _on_start_game_pressed() -> void:
 	# rpc calls it for everyone, rpc_id calls it for one person.
 	# rpc_id(1) is the host, for example
-	start_game.rpc()
+	# start_game.rpc()
+	pass
 
 func _on_host_game_pressed() -> void:
 	peer = ENetMultiplayerPeer.new()
@@ -77,7 +78,7 @@ func _on_host_game_pressed() -> void:
 	
 	multiplayer.set_multiplayer_peer(peer)
 	print("Waiting For Players!")
-	send_player_information("HostMasterDarius", multiplayer.get_unique_id(), color_dropdown.get_selected_color_id())
+	# send_player_information("HostMasterDarius", multiplayer.get_unique_id(), color_dropdown.get_selected_color_id())
 
 func _on_join_game_pressed() -> void:
 	peer = ENetMultiplayerPeer.new()

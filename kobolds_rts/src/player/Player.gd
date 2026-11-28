@@ -22,7 +22,7 @@ var starting_camera_position = null
 @onready var command_card_ui = $CanvasLayer/CommandCardUI
 
 func _ready():
-	$MultiplayerSynchronizer.set_multiplayer_authority(network_id)
+	set_multiplayer_authority(network_id)
 	var local := is_local()
 	score_hud.set_should_be_visible(local)
 	command_card_ui.set_should_be_visible(local)
@@ -40,7 +40,7 @@ func _ready():
 
 # True on the peer that controls this Player.
 func is_local() -> bool:
-	return $MultiplayerSynchronizer.get_multiplayer_authority() == multiplayer.get_unique_id()
+	return is_multiplayer_authority()
 
 func load_data(save_data: Dictionary):
 	player_id = save_data.player_id

@@ -4,7 +4,9 @@ class_name BaseMap
 
 @export var PlayerScene : PackedScene
 
-var player_map = {}
+var player_map = {}      # player_id -> the Player node that owns that slot's units
+var players: Array = []  # every Player node, one per peer (Archon partners share a player_id)
+var _ready_peers: Dictionary = {}
 
 func _ready():
 	# Pause the game while we load everything.
@@ -31,44 +33,68 @@ func _ready():
 	# After everything else has been loaded, resume all timers.
 	if GameManager.is_loaded_game:
 		GameManager.resume_all_combo_timers()
-	# Resume the game
+		
+	if NetworkManager.is_online():
+		# Stay paused until every peer has the map loaded.
+		_report_ready.rpc_id(1)
+	else:
+		get_tree().paused = false
+	
+	NetworkManager.peer_left.connect(_on_peer_left)
+	# Tooling for monitoring desyncs.
+	if NetworkManager.is_online() and OS.is_debug_build():
+		var monitor = preload("res://src/globals/DesyncMonitor.gd").new()
+		monitor.name = "DesyncMonitor"
+		add_child(monitor)
+
+# Every peer -> host (including the host itself, via rpc_id(1)).
+@rpc("any_peer", "call_local", "reliable")
+func _report_ready() -> void:
+	if not multiplayer.is_server():
+		return
+	_ready_peers[multiplayer.get_remote_sender_id()] = true
+	if _ready_peers.size() >= GameManager.Players.size():
+		_begin_match.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _begin_match() -> void:
 	get_tree().paused = false
 
 func _instantiate_players():
 	GameManager.reset_teams()
-	var index = 0
 	# If we have no PackedScene, load the scene manually.
 	if PlayerScene == null:
 		PlayerScene = preload("res://src/player/Player.tscn")
-		
-	# Map each player's chosen/assigned team value (skirmish: TeamOptionButton
-	# selection; multiplayer: join-order team) to a compact 0..n-1 team index,
+
+	# Map each player's chosen/assigned team value to a compact 0..n-1 team index,
 	# since GameManager.Teams is keyed sequentially by instantiate_teams().
+	# Sorted keys, so every peer walks the players in the same order.
+	var keys = GameManager.Players.keys()
+	keys.sort()
 	var team_index_by_team_value = {}
-	for player_id in GameManager.Players:
-		var team_value = GameManager.Players[player_id].team
+	for key in keys:
+		var team_value = GameManager.Players[key].team
 		if not team_index_by_team_value.has(team_value):
 			team_index_by_team_value[team_value] = team_index_by_team_value.size()
 	GameManager.instantiate_teams(team_index_by_team_value.size())
-		
-	for player_id in GameManager.Players:
+
+	for key in keys:
+		var info = GameManager.Players[key]
 		var current_player = PlayerScene.instantiate()
-		var team_index = team_index_by_team_value[GameManager.Players[player_id].team]
-		current_player.player_id = index
+		var team_index = team_index_by_team_value[info.team]
+		current_player.name = "Player_%d" % info.id
+		current_player.player_id = info.player_id  # host-assigned in MP, 0 in SP
 		current_player.team = team_index
-		current_player.player_color = GameManager.Players[player_id].color
-		GameManager.Players[player_id].team = team_index
-		GameManager.Players[player_id].player_id = index
+		current_player.player_color = info.color
+		current_player.network_id = info.id
+		info.team = team_index
 		GameManager.Teams[team_index].players.append(current_player)
-		current_player.network_id = GameManager.Players[player_id].id
 		add_child(current_player)
-		player_map[index] = current_player
-		#for spawn in get_tree().get_nodes_in_group("PlayerSpawnPoint"):
-			#if spawn.name == str(index):
-				## I think we're going to have to modify the camera controls.
-				## Current spawn implementation breaks camera, we might want to revisit this.
-				#current_player.global_position = spawn.global_position
-		index += 1
+		players.append(current_player)
+		# Archon: the first controller of a slot owns its units. The partner shares
+		# the same player_id, team and color, so either one would do.
+		if not player_map.has(info.player_id):
+			player_map[info.player_id] = current_player
 
 # This should only be called when we load a game.
 func instantiate_units():
@@ -104,14 +130,13 @@ func _instantiate_data_from_load():
 				player.score_hud.load_data(score_data)
 
 func _initialize_player_cameras():
-	for player_id in player_map:
-		player_map[player_id].camera.set_camera_parameters()
-		player_map[player_id].command_card_ui.minimap_panel.recalculate_draw_rect()
-		player_map[player_id].command_card_ui.minimap_panel.set_camera(player_map[player_id].camera)
-		var team = player_map[player_id].team
-		var saved_explored_cells = GameManager.Teams[team].get("explored_cells", {})
-		player_map[player_id].fog_of_war.initialize(team, saved_explored_cells)
-		player_map[player_id].command_card_ui.minimap_panel.set_fog_of_war(player_map[player_id].fog_of_war)
+	for player in players:
+		player.camera.set_camera_parameters()
+		player.command_card_ui.minimap_panel.recalculate_draw_rect()
+		player.command_card_ui.minimap_panel.set_camera(player.camera)
+		var saved_explored_cells = GameManager.Teams[player.team].get("explored_cells", {})
+		player.fog_of_war.initialize(player.team, saved_explored_cells)
+		player.command_card_ui.minimap_panel.set_fog_of_war(player.fog_of_war)
 
 func set_unit_owner(unit: Unit):
 	if player_map.has(unit.player_id):
@@ -151,3 +176,35 @@ func _set_map_dimensions(child: Node2D):
 
 func _enable_y_sort():
 	self.y_sort_enabled = true
+
+func _on_peer_left(network_id: int) -> void:
+	# Host decides, every peer applies, same as deaths.
+	if multiplayer.is_server():
+		_apply_peer_left.rpc(network_id)
+
+@rpc("authority", "call_local", "reliable")
+func _apply_peer_left(network_id: int) -> void:
+	var leaving_player_id := -1
+	for player in players:
+		if player.network_id == network_id:
+			leaving_player_id = player.player_id
+	if leaving_player_id == -1:
+		return
+	# Archon: if a partner is still here, they keep playing the slot as normal.
+	if _has_connected_controller(leaving_player_id, network_id):
+		return
+	var stop := Command.new(Command.Type.STOP, Vector2.ZERO, Time.get_ticks_msec()).to_dict()
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		if is_instance_valid(unit) and unit.player_id == leaving_player_id and not unit.is_dying():
+			unit.state_machine.process_command(stop, false)
+	# TODO: show "<name> left the game" on each local Player's CanvasLayer (a Label + Timer is plenty).
+
+# True if another Player node for this slot belongs to a peer that's still connected.
+func _has_connected_controller(player_id: int, except_network_id: int) -> bool:
+	var connected := multiplayer.get_peers()
+	connected.append(multiplayer.get_unique_id())
+	for player in players:
+		if player.player_id == player_id and player.network_id != except_network_id \
+				and connected.has(player.network_id):
+			return true
+	return false

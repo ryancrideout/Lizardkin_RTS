@@ -79,6 +79,19 @@ const TARGET_FLASH_DURATION := 1.0
 
 var _target_flash_tween: Tween = null
 
+# Host copies position here every tick; the MultiplayerSynchronizer sends it to clients.
+# Clients keep simulating locally (so movement stays responsive) and ease toward it.
+var net_position := Vector2.ZERO:
+	set(value):
+		net_position = value
+		_has_net_position = true
+var _has_net_position := false
+
+# Further than this from the host's position, snap instead of easing (spawn, teleport, big hiccup).
+const NET_SNAP_DISTANCE := 64.0
+# Fraction of the gap closed per physics tick.
+const NET_CORRECTION := 0.2
+
 func _ready() -> void:
 	$MultiplayerSynchronizer.set_multiplayer_authority(1)
 	# Failsafe to ensure that unit doesn't automatically go to [0, 0]
@@ -89,6 +102,16 @@ func _ready() -> void:
 	
 	# Connect the Animation Controller to the State Machine.
 	state_machine.state_changed.connect(animation_controller._on_state_changed)
+
+func _physics_process(_delta: float) -> void:
+	if is_multiplayer_authority():
+		net_position = position
+	elif _has_net_position and not is_dying():
+		var gap := position.distance_to(net_position)
+		if gap > NET_SNAP_DISTANCE:
+			position = net_position
+		elif gap > 0.5:
+			position = position.lerp(net_position, NET_CORRECTION)
 
 func _initialize_stats():
 	movement_speed = stats.movement_speed
