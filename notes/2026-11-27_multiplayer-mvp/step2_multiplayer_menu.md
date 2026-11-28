@@ -11,6 +11,8 @@
 
 ## 2.1 Screen flow
 
+**Code notes:** `step2_screen_flow_code.md` (scene trees, scripts, the `NetworkManager` changes the screens need, build order, tests).
+
 ```
 Title ─► Multiplayer Menu ─┬─► Create Game ─► Lobby (host) ─► match
                            └─► Find Game ───► Lobby (client) ─► match
