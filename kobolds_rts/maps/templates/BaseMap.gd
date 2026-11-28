@@ -50,7 +50,6 @@ func _ready():
 	match_controller.name = "MatchController"
 	add_child(match_controller)
 
-
 func _instantiate_players():
 	GameManager.reset_teams()
 	# If we have no PackedScene, load the scene manually.
@@ -103,6 +102,7 @@ func _instantiate_data_from_load():
 		if child.is_in_group("Player"):
 			GameManager.Teams[child.team].players.append(child)
 			player_map[child.player_id] = child
+			players.append(child)
 	
 	var ScoreManagerScene = preload("res://src/score_manager/ScoreManager.tscn")
 	
