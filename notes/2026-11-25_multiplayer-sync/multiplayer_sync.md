@@ -1,6 +1,6 @@
 # Multiplayer Sync Pass: Co-Op, Archon, Head-to-Head (2026-11-25)
 
-**Status:** Plan, not started.
+**Status:** Parts 1.1-1.7 and 2.1 written on `multiplayer_improvements` (2026-11-27), mostly untested. The remaining work is split into four steps in `notes/2026-11-27_multiplayer-mvp/` (start with `00_overview.md`). This doc stays the netcode reference.
 **Roadmap:** Phase 7, "Robust Multiplayer tuning to allow for Hide & Seek". Do this after the Player refactor (`notes/2026-11-25_player-refactor/player_refactor.md`) and before the Hide & Seek MVP.
 **Out of scope:** the Go lobby/matchmaking server. It comes later, and this plan is set up so it can plug in (Part 3.2).
 **Supersedes** the still-open items in `notes/notes_multiplayer.md` (`start_game` authority, disconnect handling, placeholder lobby, unit sync). Once this is done, move that file to `notes/completed/`.
