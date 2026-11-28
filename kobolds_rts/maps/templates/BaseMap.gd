@@ -46,6 +46,10 @@ func _ready():
 		var monitor = preload("res://src/globals/DesyncMonitor.gd").new()
 		monitor.name = "DesyncMonitor"
 		add_child(monitor)
+		
+	var match_controller = preload("res://src/globals/MatchController.gd").new()
+	match_controller.name = "MatchController"
+	add_child(match_controller)
 
 # Every peer -> host (including the host itself, via rpc_id(1)).
 @rpc("any_peer", "call_local", "reliable")
