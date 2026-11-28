@@ -1,5 +1,6 @@
 extends Control
 
+@onready var options_button = $MarginContainer/VBoxContainer/Options
 @onready var restart_button = $MarginContainer/VBoxContainer/Restart
 @onready var save_game_button = $MarginContainer/VBoxContainer/SaveGame
 @onready var load_game_button = $MarginContainer/VBoxContainer/LoadGame
@@ -10,6 +11,7 @@ func _ready():
 	# Hide buttons that shouldn't be in the pause menu for Multiplayer.
 	if GameManager.get_game_type() == GameManager.MULTI_PLAYER:
 		# TODO: Move the y position of the box so it looks less weird.
+		options_button.visible = false
 		restart_button.visible = false
 		save_game_button.visible = false
 		load_game_button.visible = false
@@ -53,8 +55,7 @@ func _on_restart_pressed() -> void:
 func _on_exit_to_main_menu_pressed() -> void:
 	_resume()
 	_hide_menu()
-	# TODO: Set it up to disconnect from Multiplayer, if needed?
-	# get_tree().change_scene_to_file("res://ui/TitleScreen.tscn")
+	var was_multiplayer = GameManager.get_game_type() == GameManager.MULTI_PLAYER
 	var present_scene = get_tree().current_scene
 	var TitleScreenScene = preload("res://ui/TitleScreen.tscn")
 	var title_screen = TitleScreenScene.instantiate()
@@ -65,6 +66,10 @@ func _on_exit_to_main_menu_pressed() -> void:
 	GameManager.is_loaded_game = false
 	# Free the ScoreManagers (and their combo timers) along with the old game.
 	GameManager.reset_teams()
+	# Close the ENet peer so the next Host/Join starts clean. Clients see
+	# peer_left; if we're the host, they get server_disconnected and go to the title screen.
+	if was_multiplayer:
+		NetworkManager.leave()
 	
 	# Get rid of the previous scene.
 	present_scene.queue_free()
@@ -78,6 +83,8 @@ func _on_load_game_pressed() -> void:
 
 func _on_exit_game_pressed() -> void:
 	OptionsManager.save_options()
+	if GameManager.get_game_type() == GameManager.MULTI_PLAYER:
+		NetworkManager.leave()
 	get_tree().quit()
 
 func _resume():

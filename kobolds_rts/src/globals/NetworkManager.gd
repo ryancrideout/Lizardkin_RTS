@@ -4,6 +4,9 @@ extends Node
 # touch `multiplayer` directly. The lobby lives in GameManager.Players, keyed by
 # network (peer) id, and only the host ever writes it.
 
+var _pending_name := ""
+var _pending_color := ""
+
 signal lobby_changed
 signal join_failed
 signal server_lost
@@ -13,13 +16,11 @@ const DEFAULT_PORT := 8910
 const MAX_CLIENTS := 3  # host + 3 = 4 players
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(func(): join_failed.emit())
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
-
-var _pending_name := ""
-var _pending_color := ""
 
 func host(player_name: String, color: String, port := DEFAULT_PORT) -> Error:
 	var peer := ENetMultiplayerPeer.new()
@@ -102,8 +103,11 @@ func sync_lobby(players: Dictionary) -> void:
 
 # --- Match start -------------------------------------------------------------
 
+var _loaded_peers: Dictionary = {}
+
 func start_match(map_scene_path: String) -> void:
 	if multiplayer.is_server():
+		_loaded_peers.clear()
 		load_match.rpc(map_scene_path)
 
 @rpc("authority", "call_local", "reliable")
@@ -112,6 +116,23 @@ func load_match(map_scene_path: String) -> void:
 	GameManager.is_loaded_game = false
 	GameManager.current_map_scene_path = map_scene_path
 	get_tree().change_scene_to_file(map_scene_path)
+
+# BaseMap._ready() calls this on every peer once the map is set up.
+func report_map_loaded() -> void:
+	_map_loaded.rpc_id(1)
+
+# Every peer -> host (the host reaches itself through call_local).
+@rpc("any_peer", "call_local", "reliable")
+func _map_loaded() -> void:
+	if not multiplayer.is_server():
+		return
+	_loaded_peers[multiplayer.get_remote_sender_id()] = true
+	if _loaded_peers.size() >= GameManager.Players.size():
+		begin_match.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func begin_match() -> void:
+	get_tree().paused = false
 
 # --- Disconnects -------------------------------------------------------------
 

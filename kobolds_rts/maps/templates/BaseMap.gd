@@ -6,7 +6,6 @@ class_name BaseMap
 
 var player_map = {}      # player_id -> the Player node that owns that slot's units
 var players: Array = []  # every Player node, one per peer (Archon partners share a player_id)
-var _ready_peers: Dictionary = {}
 
 func _ready():
 	# Pause the game while we load everything.
@@ -36,7 +35,7 @@ func _ready():
 		
 	if NetworkManager.is_online():
 		# Stay paused until every peer has the map loaded.
-		_report_ready.rpc_id(1)
+		NetworkManager.report_map_loaded()
 	else:
 		get_tree().paused = false
 	
@@ -51,18 +50,6 @@ func _ready():
 	match_controller.name = "MatchController"
 	add_child(match_controller)
 
-# Every peer -> host (including the host itself, via rpc_id(1)).
-@rpc("any_peer", "call_local", "reliable")
-func _report_ready() -> void:
-	if not multiplayer.is_server():
-		return
-	_ready_peers[multiplayer.get_remote_sender_id()] = true
-	if _ready_peers.size() >= GameManager.Players.size():
-		_begin_match.rpc()
-
-@rpc("authority", "call_local", "reliable")
-func _begin_match() -> void:
-	get_tree().paused = false
 
 func _instantiate_players():
 	GameManager.reset_teams()
