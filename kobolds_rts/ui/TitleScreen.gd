@@ -7,7 +7,7 @@ func _on_single_player_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/SinglePlayerMenu.tscn")
 
 func _on_multi_player_pressed() -> void:
-	get_tree().change_scene_to_file("res://ui/MultiplayerSetup.tscn")
+	get_tree().change_scene_to_file(Screens.MULTIPLAYER_MENU)
 
 func _on_options_pressed() -> void:
 	var present_scene = get_tree().current_scene

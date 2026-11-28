@@ -6,6 +6,8 @@ const options_save_location = "user://Options.json"
 var scroll_rate = 1.0
 var window_size: Vector2i = Vector2i(1920, 1080)
 var display_mode: int = Window.MODE_FULLSCREEN
+var player_name: String = "Player"
+var player_color: String = ""  # PlayerColorOption id. "" = whatever the dropdown picks first.
 
 # Preset resolutions recommendation
 const RESOLUTION_PRESETS = [
@@ -19,7 +21,9 @@ func save_options():
 	var options_to_save: Dictionary = {
 		"scroll_rate": scroll_rate,
 		"window_size": window_size,
-		"display_mode": display_mode
+		"display_mode": display_mode,
+		"player_name": player_name,
+		"player_color": player_color,
 	}
 	# If we make any changes to the options, then we save them.
 	var file =  FileAccess.open(options_save_location, FileAccess.WRITE)
@@ -37,6 +41,8 @@ func load_options():
 		scroll_rate = data.get("scroll_rate", 1.0)
 		window_size = data.get("window_size", Vector2i(1920, 1080))
 		display_mode = data.get("display_mode", Window.MODE_EXCLUSIVE_FULLSCREEN)
+		player_name = data.get("player_name", "Player")
+		player_color = data.get("player_color", "")
 		
 	apply_display_settings()
 
