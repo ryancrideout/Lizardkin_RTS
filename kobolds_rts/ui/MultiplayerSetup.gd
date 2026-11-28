@@ -52,7 +52,7 @@ func connection_failed():
 	#GameManager.set_game_type(GameManager.MULTI_PLAYER)
 	#GameManager.is_loaded_game = false
 	#GameManager.current_map_scene_path = "res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn"
-#
+##
 	#var scene = load("res://maps/MultiplayerTestMap/MultiplayerTestMap.tscn").instantiate()
 	#get_tree().root.add_child(scene)
 	#get_tree().set_current_scene(scene)
