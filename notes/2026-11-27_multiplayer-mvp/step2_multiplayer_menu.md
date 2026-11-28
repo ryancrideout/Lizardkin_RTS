@@ -5,6 +5,7 @@
 **Maps:** `MultiplayerTestMap` only. This step tests menu layout and lobby plumbing, not gameplay.
 **Not in scope:** new maps, new match rules, the Go server, internet game discovery.
 **Status:** plan. Code detail gets written out when you start this step.
+**Tests:** `step2_multiplayer_tests.md`. Add them first; most pass on the Step 1 code and will guard the lobby changes. It also has a real lobby bug and its fix (T2.1: a player who joins after someone leaves can get a slot that's already taken).
 
 ---
 
@@ -148,7 +149,16 @@ func _snapshot() -> Dictionary:
 
 @rpc("authority", "reliable")
 func compare(tick: int, host_msec: int, host_snapshot: Dictionary) -> void:
-	var mine := _snapshot()
+	var problems := _diff(host_snapshot, _snapshot())
+	if not problems.is_empty():
+		print("[Desync] tick %d (host sent at %d ms, received at %d ms local): %d issue(s)" \
+				% [tick, host_msec, Time.get_ticks_msec(), problems.size()])
+		for problem in problems:
+			print("  ", problem)
+
+# Split out of compare() so tests can call it directly (see step2_multiplayer_tests.md T7).
+# Only side effect: remembers which units differed, for the two-ticks-in-a-row rule.
+func _diff(host_snapshot: Dictionary, mine: Dictionary) -> Array[String]:
 	var problems: Array[String] = []
 	var differed_now: Dictionary = {}
 	for unit_name in host_snapshot:
@@ -173,11 +183,7 @@ func compare(tick: int, host_msec: int, host_snapshot: Dictionary) -> void:
 		if not host_snapshot.has(unit_name):
 			problems.append("%s: exists on client only" % unit_name)
 	_differed_last_tick = differed_now
-	if not problems.is_empty():
-		print("[Desync] tick %d (host sent at %d ms, received at %d ms local): %d issue(s)" \
-				% [tick, host_msec, Time.get_ticks_msec(), problems.size()])
-		for problem in problems:
-			print("  ", problem)
+	return problems
 ```
 
 After this, any output is worth a look. Things to report: any health or "exists on" line, and a "STILL differs" with mismatched commands that keeps coming back for the same units.
