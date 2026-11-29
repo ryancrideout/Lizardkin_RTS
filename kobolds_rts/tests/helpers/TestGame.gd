@@ -23,16 +23,24 @@ func after_each():
 
 # Starts a new single-player game the same way MapSetup._on_start_button_pressed() does.
 func _start_test_game() -> Node:
+	return await _start_test_game_with_players({
+		0: {
+			"name": "Test Player",
+			"id": 1,
+			"player_id": 0,
+			"color": PlayerColorRegistry.options[0].id,
+			"team": 0,
+		},
+	})
+
+# Starts a game from a hand-built lobby, the shape NetworkManager leaves in GameManager.Players
+# (keyed by network id). The game type stays SINGLE_PLAYER and the peer stays offline
+# (unique id 1), so nothing networked starts and only the entry with "id": 1 is local.
+func _start_test_game_with_players(players: Dictionary) -> Node:
 	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
 	GameManager.is_loaded_game = false
 	GameManager.current_map_scene_path = MAP_PATH
-	GameManager.Players[0] = {
-		"name": "Test Player",
-		"id": 1,
-		"player_id": 0,
-		"color": PlayerColorRegistry.options[0].id,
-		"team": 0,
-	}
+	GameManager.Players = players
 
 	var game = load(MAP_PATH).instantiate()
 	get_tree().root.add_child(game)       # BaseMap._ready() runs here: players, teams, owners
@@ -42,10 +50,24 @@ func _start_test_game() -> Node:
 	await wait_physics_frames(2)
 	return game
 
+# One lobby entry, keyed by network id in GameManager.Players.
+func _lobby_entry(network_id: int, player_id: int, team: int) -> Dictionary:
+	return {
+		"name": "Peer %d" % network_id,
+		"id": network_id,
+		"player_id": player_id,
+		"color": PlayerColorRegistry.options[0].id,
+		"team": team,
+	}
+
 # Player 0's Player node in the current game. Works for a fresh game and a loaded one,
 # since both key player_map by player_id.
 func _player() -> Node:
 	return _game.player_map[0]
+
+# The Player node for a peer. BaseMap names them "Player_<network id>".
+func _player_node(network_id: int) -> Node:
+	return _game.get_node("Player_%d" % network_id)
 
 # Selects units the way a box-drag does. The real game always selects before it commands,
 # and _order() sends whatever is selected.

@@ -103,13 +103,13 @@ func register_player(player_name: String, color: String) -> void:
 func _add_player(network_id: int, player_name: String, color: String) -> void:
 	if GameManager.Players.has(network_id):
 		return
-	var defaults := _mode_defaults()
+	var slot := _lowest_free_slot()
 	GameManager.Players[network_id] = {
 		"name": player_name,
 		"id": network_id,
-		"player_id": defaults.player_id,  # which units this peer controls (Archon partners share one)
+		"player_id": slot,  # which units this peer controls (Archon partners share one)
 		"color": color,
-		"team": defaults.team,
+		"team": slot,       # Head-to-Head default: everyone on their own team
 	}
 	_broadcast_lobby()
 
