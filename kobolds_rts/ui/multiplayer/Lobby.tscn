@@ -1,0 +1,116 @@
+[gd_scene format=3 uid="uid://ds67v4j3ikkxb"]
+
+[ext_resource type="Script" uid="uid://cmrn3nkgiiwuj" path="res://ui/multiplayer/Lobby.gd" id="1_kqe8j"]
+
+[node name="Lobby" type="Control" unique_id=1711072588]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_kqe8j")
+
+[node name="GameNameLabel" type="Label" parent="." unique_id=1132702843]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -20.0
+offset_right = 20.0
+offset_bottom = 23.0
+grow_horizontal = 2
+
+[node name="MapPreview" type="TextureRect" parent="." unique_id=1491142801]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="InfoGrid" type="GridContainer" parent="." unique_id=1190636311]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 50.0
+offset_right = 230.0
+offset_bottom = 90.0
+columns = 2
+
+[node name="MapHeader" type="Label" parent="InfoGrid" unique_id=923153844]
+layout_mode = 2
+text = "Map"
+
+[node name="MapLabel" type="Label" parent="InfoGrid" unique_id=183282963]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ModeHeader" type="Label" parent="InfoGrid" unique_id=1334364252]
+layout_mode = 2
+text = "Mode"
+
+[node name="ModeBox" type="HBoxContainer" parent="InfoGrid" unique_id=396410793]
+layout_mode = 2
+
+[node name="ModeLabel" type="Label" parent="InfoGrid/ModeBox" unique_id=1317851229]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ModeDropdown" type="OptionButton" parent="InfoGrid/ModeBox" unique_id=197509562]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PlayersPanel" type="PanelContainer" parent="." unique_id=852505968]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 220.0
+offset_right = 540.0
+offset_bottom = 380.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PlayersPanel" unique_id=709194919]
+layout_mode = 2
+
+[node name="PlayersHeader" type="Label" parent="PlayersPanel/VBoxContainer" unique_id=1266622245]
+layout_mode = 2
+text = "Players"
+
+[node name="PlayerRows" type="VBoxContainer" parent="PlayersPanel/VBoxContainer" unique_id=1789308644]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LeaveMarginContainer" type="MarginContainer" parent="." unique_id=1713315187]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -60.0
+offset_right = 60.0
+offset_bottom = -20.0
+grow_vertical = 0
+
+[node name="LeaveButton" type="Button" parent="LeaveMarginContainer" unique_id=249667368]
+layout_mode = 2
+text = "Leave"
+
+[node name="StartMarginContainer" type="MarginContainer" parent="." unique_id=1590124547]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -60.0
+offset_top = -60.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="StartButton" type="Button" parent="StartMarginContainer" unique_id=625274643]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start Game"
+
+[connection signal="item_selected" from="InfoGrid/ModeBox/ModeDropdown" to="." method="_on_mode_dropdown_item_selected"]
+[connection signal="pressed" from="LeaveMarginContainer/LeaveButton" to="." method="_on_leave_button_pressed"]
+[connection signal="pressed" from="StartMarginContainer/StartButton" to="." method="_on_start_button_pressed"]

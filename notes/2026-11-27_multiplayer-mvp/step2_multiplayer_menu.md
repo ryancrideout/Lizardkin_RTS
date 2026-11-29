@@ -11,6 +11,8 @@
 
 ## 2.1 Screen flow
 
+**Code notes:** `step2_screen_flow_code.md` (scene trees, scripts, the `NetworkManager` changes the screens need, build order, tests). Then `step2_lobby_rules_code.md` for everything else in 2.3-2.6 (lobby phase, refusing joins, version check, duplicate colors, LAN discovery, optional UPnP). Its section 0 maps every Step 2 item to where it's done.
+
 ```
 Title ─► Multiplayer Menu ─┬─► Create Game ─► Lobby (host) ─► match
                            └─► Find Game ───► Lobby (client) ─► match

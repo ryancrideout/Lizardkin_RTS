@@ -1,0 +1,107 @@
+[gd_scene format=3 uid="uid://b11icr5cj3ffj"]
+
+[ext_resource type="Script" uid="uid://c1dxbcrdjb0t2" path="res://ui/multiplayer/FindGame.gd" id="1_3cn14"]
+
+[node name="FindGame" type="Control" unique_id=1102199435]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_3cn14")
+
+[node name="TitleLabel" type="Label" parent="." unique_id=1825092977]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -41.5
+offset_right = 41.5
+offset_bottom = 23.0
+grow_horizontal = 2
+text = "Find Game"
+
+[node name="ListHeader" type="Label" parent="." unique_id=876449441]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 50.0
+offset_right = 215.0
+offset_bottom = 73.0
+text = "Games on YOUR network"
+
+[node name="GameList" type="ItemList" parent="." unique_id=706084988]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 75.0
+offset_right = 920.0
+offset_bottom = 275.0
+
+[node name="ListButtons" type="HBoxContainer" parent="." unique_id=2107651193]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 285.0
+offset_right = 60.0
+offset_bottom = 325.0
+
+[node name="RefreshButton" type="Button" parent="ListButtons" unique_id=539865684]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Refresh"
+
+[node name="JoinButton" type="Button" parent="ListButtons" unique_id=2042161142]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Join"
+
+[node name="JoinByIpRow" type="HBoxContainer" parent="." unique_id=813913790]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 330.0
+offset_right = 60.0
+offset_bottom = 370.0
+
+[node name="Label" type="Label" parent="JoinByIpRow" unique_id=465909595]
+layout_mode = 2
+text = "Join by IP"
+
+[node name="IpEdit" type="LineEdit" parent="JoinByIpRow" unique_id=443825102]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+text = "127.0.0.1"
+
+[node name="JoinIpButton" type="Button" parent="JoinByIpRow" unique_id=757849682]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Join"
+
+[node name="StatusLabel" type="Label" parent="." unique_id=190262899]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+
+[node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=694529930]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -60.0
+offset_right = 60.0
+offset_bottom = -20.0
+grow_vertical = 0
+
+[node name="BackButton" type="Button" parent="BackMarginContainer" unique_id=659800440]
+layout_mode = 2
+text = "Back"
+
+[connection signal="item_activated" from="GameList" to="." method="_on_game_list_item_activated"]
+[connection signal="item_selected" from="GameList" to="." method="_on_game_list_item_selected"]
+[connection signal="pressed" from="ListButtons/RefreshButton" to="." method="_on_refresh_button_pressed"]
+[connection signal="pressed" from="ListButtons/JoinButton" to="." method="_on_join_button_pressed"]
+[connection signal="text_submitted" from="JoinByIpRow/IpEdit" to="." method="_on_ip_edit_text_submitted"]
+[connection signal="pressed" from="JoinByIpRow/JoinIpButton" to="." method="_on_join_ip_button_pressed"]
+[connection signal="pressed" from="BackMarginContainer/BackButton" to="." method="_on_back_button_pressed"]

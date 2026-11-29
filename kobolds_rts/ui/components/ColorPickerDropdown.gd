@@ -19,3 +19,9 @@ func _make_swatch_texture(color: Color, box_size: int = 14) -> ImageTexture:
 	var image = Image.create(box_size, box_size, false, Image.FORMAT_RGB8)
 	image.fill(color)
 	return ImageTexture.create_from_image(image)
+
+# Selects the swatch for a color id. An unknown id ("" or a removed color) keeps the current pick.
+func select_color_id(id: String) -> void:
+	var index := _color_ids.find(id)
+	if index != -1:
+		select(index)

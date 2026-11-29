@@ -24,5 +24,33 @@ func test_combo_payout_is_added_to_saved_score():
 	assert_eq(score_manager.score, 5 * 200 + 370)
 	assert_eq(score_manager.combo, 0)
 
+# 1.5: a client whose score drifted snaps to the host's total instead of adding the bonus.
+func test_combo_payout_replaces_a_drifted_score():
+	var score_manager = add_child_autofree(load("res://src/score_manager/ScoreManager.tscn").instantiate())
+	score_manager.set_team(0)
+	GameManager.Teams = {0: {"players": [], "score_manager": score_manager}}
+	score_manager.score = 1500   # this peer thinks 1500; the host says 1370
+	score_manager.combo = 5
+
+	GameManager.sync_combo_payout(0, 370, 1370)
+
+	assert_eq(score_manager.score, 1370)
+	assert_eq(score_manager.combo, 0)
+	assert_true(score_manager.combo_timer.is_stopped())
+
+func test_hud_display_drops_when_the_host_total_is_lower():
+	var hud = add_child_autofree(load("res://ui/ScoreHUD.tscn").instantiate())
+	hud.actual_score = 1500
+	hud.display_score = 1500
+	hud.set_actual_score(1370)
+	assert_eq(hud.actual_score, 1370)
+	assert_eq(hud.display_score, 1370, "display mustn't stay above the real total")
+
+func test_hud_display_still_counts_up_to_a_higher_total():
+	var hud = add_child_autofree(load("res://ui/ScoreHUD.tscn").instantiate())
+	hud.display_score = 100
+	hud.set_actual_score(500)
+	assert_eq(hud.display_score, 100, "counts up in _process(), doesn't jump")
+
 func after_each():
 	GameManager.Teams = {}
