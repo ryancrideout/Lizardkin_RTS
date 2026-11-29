@@ -1,0 +1,42 @@
+# Clean-up and Extras (2026-11-29)
+
+**Goes with:** the whole multiplayer MVP (Steps 1-4). A running list of small fixes, tidy-ups and "nice to have" work that isn't part of any step's "Done when" list.
+**How to use it:** add to it whenever something comes up. Check items off or move them into a step's notes when you do them. Nothing here blocks a step unless it's marked **Blocking**.
+
+---
+
+## From the first Step 2 two-instance test (2026-11-29)
+
+Found while checking `revamp_multiplayer_menu` @ `42ccc45` against `step2_screen_flow_code.md`.
+
+### Blocking: fix before the next test
+
+- [ ] **`_broadcast_lobby()` sends one argument.** `sync_lobby.rpc(GameManager.Players)` → `sync_lobby.rpc(GameManager.Players, match_settings)`. Clients drop the RPC, so the joiner has an empty lobby: it stays on "Connecting...", and in the match it has no fog, no team colors, no commands, and it gets the `Game/Player_1/CommandIssuer` and `sync_score_bounty` errors.
+- [ ] **`_add_player()` ignores the mode.** Use `_mode_defaults()` for `player_id` and `team` (full function in `step2_screen_flow_code.md` section 3). The Co-Op and Archon tests in `test_lobby.gd` should fail until this is in.
+- [ ] **`connection_failed` still goes to the Step 1 lambda.** `multiplayer.connection_failed.connect(_on_connection_failed)`. The lambda emits `join_failed` with no reason, which errors in `FindGame._on_join_failed(reason)` and leaves the failed peer open.
+- [ ] **Delete `MultiplayerSetup`** (`ui/MultiplayerSetup.gd`, `.gd.uid`, `.tscn`) from the FileSystem dock, after the fixes above pass a two-instance test.
+
+### Clean-up
+
+- [ ] **`start_match()` takes no argument.** Read `match_settings.map_path` inside it, as in the notes. `Lobby._on_start_button_pressed()` then calls `NetworkManager.start_match()`. Do it after `MultiplayerSetup` is gone, since that screen still passes a path.
+- [ ] **`NetworkManager` header comment.** It says the lobby is `GameManager.Players`. It's `GameManager.Players` plus `match_settings`, and only the host writes either.
+- [ ] **A client shouldn't load a match it never joined.** `load_match` arrived on a client whose lobby was empty, and it loaded the map anyway. Two layers:
+  - 2.3's lobby phase and refusing peers covers the normal case (the host never starts a match with someone it didn't accept).
+  - Belt and braces: in `load_match`, if this peer isn't in `GameManager.Players`, call `leave()`, set a message ("Couldn't join the match.") and go to the Multiplayer Menu instead of loading the map. It turns "broken match with odd errors" into "clear message", which would have saved time in this test.
+
+### Extras (only if it starts to bother you)
+
+- [ ] **"Exit to main menu" in `PauseMenu` goes to the Title screen** during a multiplayer match. Going to `Screens.MULTIPLAYER_MENU` is likely nicer, since you probably want to play again.
+- [ ] **A bad IP takes tens of seconds to fail.** ENet keeps retrying. After `create_client()` in `NetworkManager.join()`, `peer.get_peer(1).set_timeout(...)` shortens it. Back already cancels.
+- [ ] **The host's slot dropdown closes when someone joins** (Archon), because the lobby rebuilds every row on `lobby_changed`. Fix by updating rows in place if it gets annoying.
+- [ ] **Joining feedback.** "Connecting to <ip>..." is the only sign anything is happening. Once fix 1 is in, the screen change to the Lobby is the confirmation. If connecting feels slow, add a small spinner or dots to the status label.
+
+---
+
+## Not here on purpose
+
+These are planned work in a step's notes, not clean-up. Listed so they don't get added twice.
+
+- Lobby phase, refusing joins (full / in progress / version), duplicate colors: `step2_multiplayer_menu.md` 2.3, the `TODO 2.3` comments in `NetworkManager.gd`.
+- LAN discovery: `step2_multiplayer_menu.md` 2.4.
+- Web build "download for multiplayer", UPnP: `step2_multiplayer_menu.md` 2.6.
