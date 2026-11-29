@@ -1,8 +1,8 @@
 extends Node
 
 # Owns the ENet peer, the lobby, and match start. Menus call into this; they never
-# touch `multiplayer` directly. The lobby lives in GameManager.Players, keyed by
-# network (peer) id, and only the host ever writes it.
+# touch `multiplayer` directly. The lobby lives in GameManager.Players + match_settings, 
+# keyed by network (peer) id, and only the host ever writes it.
 
 signal lobby_changed
 signal join_failed(reason: String)
@@ -31,7 +31,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
-	multiplayer.connection_failed.connect(func(): join_failed.emit())
+	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 
 func host(player_name: String, color: String, settings: Dictionary, port := DEFAULT_PORT) -> Error:
@@ -103,13 +103,13 @@ func register_player(player_name: String, color: String) -> void:
 func _add_player(network_id: int, player_name: String, color: String) -> void:
 	if GameManager.Players.has(network_id):
 		return
-	var slot := _lowest_free_slot()
+	var defaults := _mode_defaults()
 	GameManager.Players[network_id] = {
 		"name": player_name,
 		"id": network_id,
-		"player_id": slot,  # which units this peer controls (Archon partners share one)
+		"player_id": defaults.player_id,  # which units this peer controls (Archon partners share one)
 		"color": color,
-		"team": slot,       # Head-to-Head default: everyone on their own team
+		"team": defaults.team,
 	}
 	_broadcast_lobby()
 
@@ -162,7 +162,7 @@ func set_mode(mode: int) -> void:
 	_broadcast_lobby()
 
 func _broadcast_lobby() -> void:
-	sync_lobby.rpc(GameManager.Players)
+	sync_lobby.rpc(GameManager.Players, match_settings)
 	lobby_changed.emit()
 
 # Host -> clients. Clients replace their copy wholesale; they never work out
@@ -176,14 +176,19 @@ func sync_lobby(players: Dictionary, settings: Dictionary) -> void:
 
 # --- Match start -------------------------------------------------------------
 
-func start_match(map_scene_path: String) -> void:
+func start_match() -> void:
 	if multiplayer.is_server():
 		_loaded_peers.clear()
 		# TODO 2.3: lobby phase = LOADING.
-		load_match.rpc(map_scene_path)
+		load_match.rpc(match_settings.map_path)
 
 @rpc("authority", "call_local", "reliable")
 func load_match(map_scene_path: String) -> void:
+	if not is_in_lobby():
+		leave()
+		_message = "Couldn't join the match. Try joining again."
+		get_tree().change_scene_to_file(Screens.MULTIPLAYER_MENU)
+		return
 	GameManager.set_game_type(GameManager.MULTI_PLAYER)
 	GameManager.is_loaded_game = false
 	GameManager.current_map_scene_path = map_scene_path

@@ -130,7 +130,7 @@ func _refresh_start_button() -> void:
 func _on_start_button_pressed() -> void:
 	start_button.disabled = true  # load_match changes scene at the end of the frame
 	# map_scene_path
-	NetworkManager.start_match(NetworkManager.match_settings.map_path)
+	NetworkManager.start_match()
 
 func _on_leave_button_pressed() -> void:
 	# Host leaving: clients get server_disconnected -> Multiplayer Menu with "The host closed the game."
