@@ -51,7 +51,7 @@ text = "Mode"
 [node name="ModeBox" type="HBoxContainer" parent="InfoGrid" unique_id=396410793]
 layout_mode = 2
 
-[node name="ModelLabel" type="Label" parent="InfoGrid/ModeBox" unique_id=1317851229]
+[node name="ModeLabel" type="Label" parent="InfoGrid/ModeBox" unique_id=1317851229]
 unique_name_in_owner = true
 layout_mode = 2
 

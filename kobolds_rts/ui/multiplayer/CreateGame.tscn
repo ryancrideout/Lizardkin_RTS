@@ -23,6 +23,7 @@ grow_horizontal = 2
 text = "Create Game"
 
 [node name="MapList" type="ItemList" parent="." unique_id=350663984]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 20.0
 offset_top = 50.0
@@ -30,6 +31,7 @@ offset_right = 330.0
 offset_bottom = 250.0
 
 [node name="MapPreview" type="TextureRect" parent="." unique_id=415991061]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 340.0
 offset_top = 50.0
