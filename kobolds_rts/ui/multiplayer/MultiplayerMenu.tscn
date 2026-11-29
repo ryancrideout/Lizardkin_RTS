@@ -1,0 +1,93 @@
+[gd_scene format=3 uid="uid://cfk5a05h2r2k"]
+
+[ext_resource type="Script" uid="uid://dvurlua6uqs2" path="res://ui/multiplayer/MultiplayerMenu.gd" id="1_xu21d"]
+[ext_resource type="Script" uid="uid://dfhbdal1rp222" path="res://ui/components/ColorPickerDropdown.gd" id="2_1codc"]
+
+[node name="MultiplayerMenu" type="Control" unique_id=109276575]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_xu21d")
+
+[node name="TitleLabel" type="Label" parent="." unique_id=1925459990]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -44.5
+offset_right = 44.5
+offset_bottom = 23.0
+grow_horizontal = 2
+text = "Multiplayer"
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1003401472]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=1543896663]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=246748897]
+layout_mode = 2
+text = "Name"
+
+[node name="NameEdit" type="LineEdit" parent="CenterContainer/VBoxContainer" unique_id=820607302]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+placeholder_text = "YOUR NAME GOES HERE CHUMP"
+
+[node name="ColorLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1036076021]
+layout_mode = 2
+text = "Color"
+
+[node name="ColorPickerDropdown" type="OptionButton" parent="CenterContainer/VBoxContainer" unique_id=401612033]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2_1codc")
+
+[node name="HSeparator" type="HSeparator" parent="CenterContainer/VBoxContainer" unique_id=577613250]
+layout_mode = 2
+
+[node name="CreateButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1346454043]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Create Game"
+
+[node name="FindButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1962770322]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Find Game"
+
+[node name="MessageLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=385028358]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=633278832]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -40.0
+offset_right = 40.0
+grow_vertical = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=826500318]
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="MarginContainer/VBoxContainer" unique_id=783188981]
+layout_mode = 2
+text = "Back"
+
+[connection signal="text_changed" from="CenterContainer/VBoxContainer/NameEdit" to="." method="_on_name_edit_text_changed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/CreateButton" to="." method="_on_create_button_pressed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/FindButton" to="." method="_on_find_button_pressed"]
+[connection signal="pressed" from="MarginContainer/VBoxContainer/BackButton" to="." method="_on_back_button_pressed"]
