@@ -1,0 +1,139 @@
+[gd_scene format=3 uid="uid://cig4djarjefsc"]
+
+[ext_resource type="Script" uid="uid://dfhbdal1rp222" path="res://ui/components/ColorPickerDropdown.gd" id="2_5mant"]
+
+[sub_resource type="GDScript" id="GDScript_j4fls"]
+script/source = "extends Control
+
+@export var ip_address = \"127.0.0.1\"
+
+const TEST_MAP_INFO: MapInfo = preload(\"res://resources/map_info/MultiplayerTestMap.tres\")
+
+@onready var host_button = $MainMarginContainer/MainVBoxContainer/Host_Game
+@onready var join_button = $MainMarginContainer/MainVBoxContainer/Join_Game
+@onready var start_button = $MainMarginContainer/MainVBoxContainer/Start_Game
+@onready var color_dropdown = $MainMarginContainer/MainVBoxContainer/ColorPickerDropdown
+
+func _ready() -> void:
+	# Method connections (not lambdas), so Godot drops them when this screen is freed
+	# by NetworkManager.load_match()'s change_scene_to_file().
+	NetworkManager.lobby_changed.connect(_on_lobby_changed)
+	NetworkManager.join_failed.connect(_on_join_failed)
+	# Only the host sees Start, and only once they're hosting.
+	start_button.visible = false
+
+func _on_host_game_pressed() -> void:
+	var error := NetworkManager.host(\"Host\", color_dropdown.get_selected_color_id())
+	if error != OK:
+		print(\"Cannot host: %s\" % error_string(error))
+		return
+	_lock_setup_controls()
+	start_button.visible = true
+	_on_lobby_changed()
+	print(\"Hosting on port %d. Waiting for players...\" % NetworkManager.DEFAULT_PORT)
+
+func _on_join_game_pressed() -> void:
+	var error := NetworkManager.join(ip_address, \"Client\", color_dropdown.get_selected_color_id())
+	if error != OK:
+		print(\"Cannot join: %s\" % error_string(error))
+		return
+	_lock_setup_controls()
+	print(\"Joining %s...\" % ip_address)
+
+func _on_start_game_pressed() -> void:
+	NetworkManager.start_match(TEST_MAP_INFO.scene_path)
+
+func _on_back_pressed() -> void:
+	# Without this, the ENet peer stays open and the next \"Host\" fails (port in use).
+	NetworkManager.leave()
+	get_tree().change_scene_to_file(\"res://ui/TitleScreen.tscn\")
+
+func _on_lobby_changed() -> void:
+	var count := GameManager.Players.size()
+	print(\"Lobby (%d players): %s\" % [count, GameManager.Players])
+	start_button.text = \"Start Game (%d/%d)\" % [count, TEST_MAP_INFO.max_players]
+	# MultiplayerTestMap only has units for player_id 0 and 1.
+	start_button.disabled = count < TEST_MAP_INFO.min_players or count > TEST_MAP_INFO.max_players
+
+func _on_join_failed() -> void:
+	print(\"FAILED to connect to %s\" % ip_address)
+	NetworkManager.leave()
+	_unlock_setup_controls()
+
+func _lock_setup_controls() -> void:
+	host_button.disabled = true
+	join_button.disabled = true
+	color_dropdown.disabled = true
+
+func _unlock_setup_controls() -> void:
+	host_button.disabled = false
+	join_button.disabled = false
+	color_dropdown.disabled = false
+"
+
+[node name="Control" type="Control" unique_id=1340099067]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = SubResource("GDScript_j4fls")
+
+[node name="MainMarginContainer" type="MarginContainer" parent="." unique_id=1697420050]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -53.5
+offset_top = -68.0
+offset_right = 53.5
+offset_bottom = 68.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainVBoxContainer" type="VBoxContainer" parent="MainMarginContainer" unique_id=776346578]
+layout_mode = 2
+
+[node name="Host_Game" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=499792139]
+layout_mode = 2
+text = "Host Game"
+
+[node name="Join_Game" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=646796368]
+layout_mode = 2
+text = "Join Game"
+
+[node name="Start_Game" type="Button" parent="MainMarginContainer/MainVBoxContainer" unique_id=1370160098]
+layout_mode = 2
+text = "Start Game
+"
+
+[node name="ColorPickerDropdown" type="OptionButton" parent="MainMarginContainer/MainVBoxContainer" unique_id=553959892]
+layout_mode = 2
+script = ExtResource("2_5mant")
+metadata/_custom_type_script = "uid://dfhbdal1rp222"
+
+[node name="BackMarginContainer" type="MarginContainer" parent="." unique_id=721975105]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -51.0
+offset_right = 101.0
+offset_bottom = -20.0
+grow_vertical = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="BackMarginContainer" unique_id=1856738645]
+layout_mode = 2
+
+[node name="Back_Button" type="Button" parent="BackMarginContainer/VBoxContainer" unique_id=74134203]
+layout_mode = 2
+text = "Back"
+
+[connection signal="pressed" from="MainMarginContainer/MainVBoxContainer/Host_Game" to="." method="_on_host_game_pressed"]
+[connection signal="pressed" from="MainMarginContainer/MainVBoxContainer/Join_Game" to="." method="_on_join_game_pressed"]
+[connection signal="pressed" from="MainMarginContainer/MainVBoxContainer/Start_Game" to="." method="_on_start_game_pressed"]
+[connection signal="pressed" from="BackMarginContainer/VBoxContainer/Back_Button" to="." method="_on_back_pressed"]

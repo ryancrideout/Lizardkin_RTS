@@ -16,29 +16,51 @@ func _ready() -> void:
 	# Method connections (not lambdas), so Godot drops them when this screen is freed.
 	NetworkManager.lobby_changed.connect(_on_lobby_changed)
 	NetworkManager.join_failed.connect(_on_join_failed)
+	NetworkManager.lan_discovery.games_changed.connect(_show_games)
 	status_label.text = ""
-	_show_games([])  # 2.4: replace with the discovery list
+	if NetworkManager.lan_discovery.start_listening() != OK:
+		status_label.text = "Can't look for games on your network (port %d is busy). Join by IP still works." \
+				% LanDiscovery.PORT
+	_show_games(NetworkManager.lan_discovery.get_games())
+
+func _exit_tree() -> void:
+	NetworkManager.lan_discovery.stop_listening()
 
 # --- Game list ---------------------------------------------------------------
 
 func _show_games(games: Array) -> void:
+	# The list is rebuilt whenever a game appears, leaves or changes. Keep the selection.
+	var selected_key := _game_key(_selected_game())
 	_games = games
 	game_list.clear()
 	if _games.is_empty():
 		game_list.add_item("No games found on your network. Try Join by IP.")
 		game_list.set_item_disabled(0, true)
 	else:
-		for game in _games:
-			game_list.add_item("%s   |   %s   |   %s   |   %d/%d   |   host: %s" % [
+		for index in _games.size():
+			var game: Dictionary = _games[index]
+			var text := "%s   |   %s   |   %s   |   %d/%d   |   host: %s" % [
 				game.game_name,
 				game.map,
-				# JSON numbers arrive as floats, and 0.0 isn't the key 0. Cast before the lookup.
-				MapInfo.MODE_NAMES.get(int(game.mode), "?"),
+				MapInfo.MODE_NAMES.get(game.mode, "?"),
 				game.players,
 				game.max_players,
 				game.host,
-			])
+			]
+			# Still joinable, so the player gets the host's exact reason. This just warns early.
+			if game.version != NetworkManager.game_version:
+				text += "   (different version)"
+			elif game.players >= game.max_players:
+				text += "   (full)"
+			game_list.add_item(text)
+			if _game_key(game) == selected_key:
+				game_list.select(index)
 	_update_buttons()
+
+func _game_key(game: Dictionary) -> String:
+	if game.is_empty():
+		return ""
+	return "%s:%d" % [game.address, game.port]
 
 func _selected_game() -> Dictionary:
 	var selected := game_list.get_selected_items()
@@ -53,7 +75,8 @@ func _on_game_list_item_activated(_index: int) -> void:
 	_on_join_button_pressed()
 
 func _on_refresh_button_pressed() -> void:
-	_show_games([])  # 2.4: re-read the discovery list
+	# The list already updates by itself. This is for players who expect a button.
+	_show_games(NetworkManager.lan_discovery.get_games())
 
 # --- Joining -----------------------------------------------------------------
 
