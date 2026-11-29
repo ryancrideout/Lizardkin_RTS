@@ -86,7 +86,10 @@ func _poll_listener() -> void:
 func parse_beacon(packet: PackedByteArray, address: String) -> Dictionary:
 	if packet.size() > MAX_PACKET_SIZE:
 		return {}
-	var data = JSON.parse_string(packet.get_string_from_utf8())
+	var json := JSON.new()
+	if json.parse(packet.get_string_from_utf8()) != OK:
+		return {}
+	var data = json.data
 	if not data is Dictionary:
 		return {}
 	for key in ["game_name", "host", "map", "mode", "players", "max_players", "port", "version"]:
