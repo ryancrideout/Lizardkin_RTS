@@ -16,7 +16,12 @@
 | Expedition Bridge | Head-to-Head | 2-4 | Neutrals still spawn. Players compete for points (and can fight each other). |
 | **Expedition Bridge Deathmatch** | Head-to-Head only | 2-4 | Same map, **no neutrals**. Player vs. player only. |
 
-Deathmatch as its own map-list entry: a second `MapInfo` (`ExpeditionBridgeDeathmatch.tres`) with the **same `scene_path`** and a flag like `@export var neutral_spawns := true` (set `false` here), `supported_modes = [HEAD_TO_HEAD]`. No second scene to keep in sync.
+**Deathmatch already exists by now (Step 3, 3.2).** `ExpeditionBridgeDeathmatch.tscn` is the base scene and `ExpeditionBridge.tscn` inherits from it and adds the neutrals. The spawn director goes on `ExpeditionBridge.tscn` only, so Deathmatch needs no "neutrals off" flag. (The original idea was a second `MapInfo` sharing one `scene_path`. That doesn't work, because the lobby, save/load and restart all identify a map by its scene path.)
+
+**Also carried over from Step 3:**
+- Lay the map out for real: up to 4 starting areas (`StartSlot0`-`StartSlot3`), `max_players = 4`. Do the layout in the base (Deathmatch) scene so both maps get it.
+- The 3-4 player test rows: H2H at 3 and 4, Co-Op at 4, Archon as two pairs.
+- Single player on Expedition Bridge. `MapSetup.gd` hides `for_multiplayer` maps, so change its filter to "maps that support 1 player" (`min_players <= 1`) and set `min_players = 1` on Expedition Bridge (not Deathmatch).
 
 The score/combo system is already the Mercenaries part. Co-Op and Archon share a team score (`GameManager.Teams[team].score_manager`); H2H gives each team its own, which is what "compete for points" needs.
 

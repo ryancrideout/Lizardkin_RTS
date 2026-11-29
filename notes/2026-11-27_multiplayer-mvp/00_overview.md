@@ -33,8 +33,8 @@ Landed on the branch (code written; mostly untested):
 |---|---|---|---|
 | 1 | `multiplayer_improvements` (this one). **Done for now (2026-11-27):** a 2-player match runs. | The old Host / Join / Start / color screen works again on top of `NetworkManager`, so the branch's netcode can be tested on `MultiplayerTestMap`. Hacky on purpose. | `step1_reconnect_test_map.md` |
 | 2 | `multiplayer_menu` | A real multiplayer menu: **Create Game** (pick map + mode, then wait in a lobby) and **Find Game** (list open games, join one). Only `MultiplayerTestMap` for now. | `step2_multiplayer_menu.md` |
-| 3 | `expedition_bridge_modes` | Expedition Bridge playable as Head-to-Head, Co-Op and Archon, to prove each mode really works. Adds per-slot spawns and mode-aware match rules. | `step3_expedition_bridge_modes.md` |
-| 4 | `expedition_bridge_mvp` | The MVP. Expedition Bridge as a Mercenaries-style score attack: neutral units spawn, you kill them for points, reinforcements arrive. SP, Co-Op, Archon, Head-to-Head (with neutrals, up to 4 players). Plus **Expedition Bridge Deathmatch** (PvP only, no neutrals). | `step4_mercenaries_mvp.md` |
+| 3 | `expedition_bridge_modes` | Expedition Bridge playable as Head-to-Head, Co-Op and Archon on a 2-player test layout, plus **Expedition Bridge Deathmatch** (Head-to-Head only, no neutrals, an inherited scene). Proves each mode works. Adds empty-slot removal, per-slot camera starts, mode-aware match rules and a minimal end screen. | `step3_expedition_bridge_modes.md` |
+| 4 | `expedition_bridge_mvp` | The MVP. Expedition Bridge laid out for real (up to 4 players) as a Mercenaries-style score attack: neutral units spawn, you kill them for points, reinforcements arrive. SP, Co-Op, Archon, Head-to-Head (with neutrals). Deathmatch gets the same layout. | `step4_mercenaries_mvp.md` |
 
 Each step branches from `main` after the previous one merges.
 
@@ -42,7 +42,7 @@ Each step branches from `main` after the previous one merges.
 
 - **Step 1:** no new screens, no new scene nodes unless one is unavoidable. Hardcoded IP and names are fine. If it isn't needed to run two instances on `MultiplayerTestMap`, it waits for Step 2.
 - **Step 2:** UI and lobby plumbing only. No new maps, no new game rules. Modes only change lobby defaults (team / slot), which the netcode already supports.
-- **Step 3:** making the three modes work on one real map. No neutral spawns, no reinforcements, no scoring changes.
+- **Step 3:** making the three modes (and Deathmatch) work on a 2-player test layout of one real map. No neutral spawns, no reinforcements, no scoring changes, no "make it fun" layout work.
 - **Step 4:** the MVP game loop. Expect this doc to grow a lot once you start it.
 
 ### Things that change from the 2026-11-25 plan
@@ -54,4 +54,4 @@ Each step branches from `main` after the previous one merges.
 ### When to close out the old docs
 
 - `notes/notes_multiplayer.md` → `notes/completed/` once Step 1 merges (everything it tracked is covered by `multiplayer_sync.md`).
-- `multiplayer_sync.md` → `notes/completed/` once Step 3 merges and its Part 4 test matrix passes on Expedition Bridge.
+- `multiplayer_sync.md` → `notes/completed/` once its Part 4 test matrix passes on Expedition Bridge. Step 3 covers the 2-player rows; the 3-4 player rows wait for Step 4's layout (changed 2026-11-29).

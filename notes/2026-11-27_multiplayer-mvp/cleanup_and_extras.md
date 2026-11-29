@@ -11,18 +11,23 @@ Found while checking `revamp_multiplayer_menu` @ `42ccc45` against `step2_screen
 
 ### Blocking: fix before the next test
 
-- [ ] **`_broadcast_lobby()` sends one argument.** `sync_lobby.rpc(GameManager.Players)` → `sync_lobby.rpc(GameManager.Players, match_settings)`. Clients drop the RPC, so the joiner has an empty lobby: it stays on "Connecting...", and in the match it has no fog, no team colors, no commands, and it gets the `Game/Player_1/CommandIssuer` and `sync_score_bounty` errors.
-- [ ] **`_add_player()` ignores the mode.** Use `_mode_defaults()` for `player_id` and `team` (full function in `step2_screen_flow_code.md` section 3). The Co-Op and Archon tests in `test_lobby.gd` should fail until this is in.
-- [ ] **`connection_failed` still goes to the Step 1 lambda.** `multiplayer.connection_failed.connect(_on_connection_failed)`. The lambda emits `join_failed` with no reason, which errors in `FindGame._on_join_failed(reason)` and leaves the failed peer open.
-- [ ] **Delete `MultiplayerSetup`** (`ui/MultiplayerSetup.gd`, `.gd.uid`, `.tscn`) from the FileSystem dock, after the fixes above pass a two-instance test.
+- [x] **`_broadcast_lobby()` sends one argument.** `sync_lobby.rpc(GameManager.Players)` → `sync_lobby.rpc(GameManager.Players, match_settings)`. Clients drop the RPC, so the joiner has an empty lobby: it stays on "Connecting...", and in the match it has no fog, no team colors, no commands, and it gets the `Game/Player_1/CommandIssuer` and `sync_score_bounty` errors.
+- [x] **`_add_player()` ignores the mode.** Use `_mode_defaults()` for `player_id` and `team` (full function in `step2_screen_flow_code.md` section 3). The Co-Op and Archon tests in `test_lobby.gd` should fail until this is in.
+- [x] **`connection_failed` still goes to the Step 1 lambda.** `multiplayer.connection_failed.connect(_on_connection_failed)`. The lambda emits `join_failed` with no reason, which errors in `FindGame._on_join_failed(reason)` and leaves the failed peer open.
+- [x] **Delete `MultiplayerSetup`** (`ui/MultiplayerSetup.gd`, `.gd.uid`, `.tscn`) from the FileSystem dock, after the fixes above pass a two-instance test.
 
 ### Clean-up
 
-- [ ] **`start_match()` takes no argument.** Read `match_settings.map_path` inside it, as in the notes. `Lobby._on_start_button_pressed()` then calls `NetworkManager.start_match()`. Do it after `MultiplayerSetup` is gone, since that screen still passes a path.
-- [ ] **`NetworkManager` header comment.** It says the lobby is `GameManager.Players`. It's `GameManager.Players` plus `match_settings`, and only the host writes either.
-- [ ] **A client shouldn't load a match it never joined.** `load_match` arrived on a client whose lobby was empty, and it loaded the map anyway. Two layers:
+- [x] **`start_match()` takes no argument.** Read `match_settings.map_path` inside it, as in the notes. `Lobby._on_start_button_pressed()` then calls `NetworkManager.start_match()`. Do it after `MultiplayerSetup` is gone, since that screen still passes a path.
+- [x] **`NetworkManager` header comment.** It says the lobby is `GameManager.Players`. It's `GameManager.Players` plus `match_settings`, and only the host writes either.
+- [x] **A client shouldn't load a match it never joined.** `load_match` arrived on a client whose lobby was empty, and it loaded the map anyway. Two layers:
   - 2.3's lobby phase and refusing peers covers the normal case (the host never starts a match with someone it didn't accept).
   - Belt and braces: in `load_match`, if this peer isn't in `GameManager.Players`, call `leave()`, set a message ("Couldn't join the match.") and go to the Multiplayer Menu instead of loading the map. It turns "broken match with odd errors" into "clear message", which would have saved time in this test.
+  - **Still open:** when that client bails, the host stays paused on the map forever. `_on_peer_disconnected` doesn't re-check the loaded count (the `TODO 2.3` there). Fixed by 2.3's lobby phase.
+
+### Before release
+
+- [ ] **Keep `MultiplayerTestMap`, hide it from players.** It's the 24 v 24 Step 1 map. Keep it: it's the quickest netcode check (48 units is a good load for the desync monitor and position smoothing), its ownerless enemy army lets Co-Op/Archon run without neutrals, and `test_lobby.gd` uses its `MapInfo`. Hide it in release builds, e.g. a `dev_only` flag on `MapInfo` that `get_multiplayer_maps()` skips when `not OS.is_debug_build()`. `StressTestMap` and `SingleplayerTestMap` need the same treatment in Skirmish.
 
 ### Extras (only if it starts to bother you)
 
