@@ -25,6 +25,13 @@ Found while checking `revamp_multiplayer_menu` @ `42ccc45` against `step2_screen
   - Belt and braces: in `load_match`, if this peer isn't in `GameManager.Players`, call `leave()`, set a message ("Couldn't join the match.") and go to the Multiplayer Menu instead of loading the map. It turns "broken match with odd errors" into "clear message", which would have saved time in this test.
   - **Still open:** when that client bails, the host stays paused on the map forever. `_on_peer_disconnected` doesn't re-check the loaded count (the `TODO 2.3` there). Fixed by 2.3's lobby phase.
 
+### Watch list (no action yet)
+
+- [ ] **Command completion differs between peers** (`step2_multiplayer_menu.md` 2.7, "Tick 14"). Seen again 2026-11-29: `Lizardkin47: STILL differs: state host=IDLE me=MOVING, command host=NONE me=ATTACK_MOVE`, once in a test session, then quiet. Cause: "arrived" or "stuck, give up" is decided on each peer from its own timers (`_on_StopTimer_timeout`, `_on_MovementCommandTimer_timeout` in `UnitStateMachine.gd`). The client's position is pulled toward the host's, so it may not reach its own target when the host's unit stopped short. Harmless when nothing is queued: the position correction puts the unit in the same place. It matters when a **shift-queued command** follows, because the next command then starts at different times on each peer.
+  - **Act when:** the same units keep showing it in real matches, or a queued command visibly goes different ways on two screens.
+  - **Then, smallest fix first:** have the host decide command completion only. The host broadcasts "unit X finished its command" (an `authority, call_local, reliable` RPC, the same pattern as deaths), and clients stop completing commands on their own. That's much smaller than `multiplayer_sync.md` 3.1's option B (clients become puppets), so try it before B.
+- [ ] **Position gaps of 32-53 px during combat** (38 px on 2026-11-29). Within the snap distance (64), and corrected by smoothing. Recheck on the 100 ms / 2% packet-loss test in Step 3.
+
 ### Before release
 
 - [ ] **Keep `MultiplayerTestMap`, hide it from players.** It's the 24 v 24 Step 1 map. Keep it: it's the quickest netcode check (48 units is a good load for the desync monitor and position smoothing), its ownerless enemy army lets Co-Op/Archon run without neutrals, and `test_lobby.gd` uses its `MapInfo`. Hide it in release builds, e.g. a `dev_only` flag on `MapInfo` that `get_multiplayer_maps()` skips when `not OS.is_debug_build()`. `StressTestMap` and `SingleplayerTestMap` need the same treatment in Skirmish.

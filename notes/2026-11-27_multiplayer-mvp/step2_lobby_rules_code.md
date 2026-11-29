@@ -197,7 +197,9 @@ func _send_auth(network_id: int, message: Dictionary) -> void:
 	_scene_multiplayer().send_auth(network_id, JSON.stringify(message).to_utf8_buffer())
 
 func _on_auth_data(network_id: int, data: PackedByteArray) -> void:
-	var message = JSON.parse_string(data.get_string_from_utf8())
+	# A JSON instance, not JSON.parse_string(), so junk from a stranger doesn't print engine errors.
+	var json := JSON.new()
+	var message = json.data if json.parse(data.get_string_from_utf8()) == OK else null
 	if not message is Dictionary:
 		_scene_multiplayer().disconnect_peer(network_id)
 		return
@@ -574,7 +576,12 @@ func _poll_listener() -> void:
 func parse_beacon(packet: PackedByteArray, address: String) -> Dictionary:
 	if packet.size() > MAX_PACKET_SIZE:
 		return {}
-	var data = JSON.parse_string(packet.get_string_from_utf8())
+	# A JSON instance, not JSON.parse_string(): the static version prints an engine error for
+	# every bad packet, and anything on the LAN can send junk to this port once a second.
+	var json := JSON.new()
+	if json.parse(packet.get_string_from_utf8()) != OK:
+		return {}
+	var data = json.data
 	if not data is Dictionary:
 		return {}
 	for key in ["game_name", "host", "map", "mode", "players", "max_players", "port", "version"]:
