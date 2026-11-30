@@ -25,6 +25,10 @@ Found while checking `revamp_multiplayer_menu` @ `42ccc45` against `step2_screen
   - Belt and braces: in `load_match`, if this peer isn't in `GameManager.Players`, call `leave()`, set a message ("Couldn't join the match.") and go to the Multiplayer Menu instead of loading the map. It turns "broken match with odd errors" into "clear message", which would have saved time in this test.
   - **Still open:** when that client bails, the host stays paused on the map forever. `_on_peer_disconnected` doesn't re-check the loaded count (the `TODO 2.3` there). Fixed by 2.3's lobby phase.
 
+### Small fixes
+
+- [ ] **Unit positions are sent every frame, not 20 times a second** (found 2026-11-29). `multiplayer_sync.md` 1.7 planned 20 Hz, but no unit's `MultiplayerSynchronizer` sets *Replication Interval*, and the default `0` means every network frame (~60 Hz). That's about 3x the planned bandwidth: roughly 6-8 Mbps of host upload at 400 units and 3 clients, vs. ~2-3 Mbps at 20 Hz. Fix: set *Replication Interval* to `0.05` in the inspector on the synchronizer in `Unit.tscn`, `Lizardkin.tscn`, `LizardkinScout.tscn` and `Deathknight.tscn` (each has its own replication config). Leave *Delta Interval* alone. Check the desync monitor's position gaps afterwards; smoothing should hide the lower rate.
+
 ### Watch list (no action yet)
 
 - [ ] **Command completion differs between peers** (`step2_multiplayer_menu.md` 2.7, "Tick 14"). Seen again 2026-11-29: `Lizardkin47: STILL differs: state host=IDLE me=MOVING, command host=NONE me=ATTACK_MOVE`, once in a test session, then quiet. Cause: "arrived" or "stuck, give up" is decided on each peer from its own timers (`_on_StopTimer_timeout`, `_on_MovementCommandTimer_timeout` in `UnitStateMachine.gd`). The client's position is pulled toward the host's, so it may not reach its own target when the host's unit stopped short. Harmless when nothing is queued: the position correction puts the unit in the same place. It matters when a **shift-queued command** follows, because the next command then starts at different times on each peer.
