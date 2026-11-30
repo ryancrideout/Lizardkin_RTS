@@ -33,8 +33,8 @@ Landed on the branch (code written; mostly untested):
 |---|---|---|---|
 | 1 | `multiplayer_improvements` (this one). **Done for now (2026-11-27):** a 2-player match runs. | The old Host / Join / Start / color screen works again on top of `NetworkManager`, so the branch's netcode can be tested on `MultiplayerTestMap`. Hacky on purpose. | `step1_reconnect_test_map.md` |
 | 2 | `multiplayer_menu` | A real multiplayer menu: **Create Game** (pick map + mode, then wait in a lobby) and **Find Game** (list open games, join one). Only `MultiplayerTestMap` for now. | `step2_multiplayer_menu.md` |
-| 3 | `expedition_bridge_modes` | Expedition Bridge playable as Head-to-Head, Co-Op and Archon on a 2-player test layout, plus **Expedition Bridge Deathmatch** (Head-to-Head only, no neutrals, an inherited scene). Proves each mode works. Adds empty-slot removal, per-slot camera starts, mode-aware match rules and a minimal end screen. | `step3_expedition_bridge_modes.md` |
-| 4 | `expedition_bridge_mvp` | The MVP. Expedition Bridge laid out for real (up to 4 players) as a Mercenaries-style score attack: neutral units spawn, you kill them for points, reinforcements arrive. SP, Co-Op, Archon, Head-to-Head (with neutrals). Deathmatch gets the same layout. | `step4_mercenaries_mvp.md` |
+| 3 | `expedition_bridge_changes` | On a 2-player test layout: **Expedition Bridge** (the base map, Head-to-Head only, no neutrals) and **Expedition Bridge Bounty** (an inherited scene that adds neutrals; Head-to-Head, Co-Op, Archon). Proves each mode works. Adds empty-slot removal, per-slot camera starts, mode-aware match rules, a **match countdown timer**, and a minimal end screen. | `step3_expedition_bridge_modes.md` |
+| 4 | `expedition_bridge_mvp` | The MVP. The map laid out for real (up to 4 players). **Expedition Bridge Bounty** becomes a Mercenaries-style score attack: neutral units spawn, light AI, you kill them for points before time runs out, reinforcements arrive. SP, Co-Op, Archon, Head-to-Head. The base Expedition Bridge gets the same layout for PvP. | `step4_mercenaries_mvp.md` |
 
 Each step branches from `main` after the previous one merges.
 
@@ -42,7 +42,8 @@ Each step branches from `main` after the previous one merges.
 
 - **Step 1:** no new screens, no new scene nodes unless one is unavoidable. Hardcoded IP and names are fine. If it isn't needed to run two instances on `MultiplayerTestMap`, it waits for Step 2.
 - **Step 2:** UI and lobby plumbing only. No new maps, no new game rules. Modes only change lobby defaults (team / slot), which the netcode already supports.
-- **Step 3:** making the three modes (and Deathmatch) work on a 2-player test layout of one real map. No neutral spawns, no reinforcements, no scoring changes, no "make it fun" layout work.
+- **Step 3:** making every mode work on a 2-player test layout of Expedition Bridge and Expedition Bridge Bounty, and making every match end properly (rules per mode, countdown timer, end screen). No neutral spawns, no AI, no reinforcements, no scoring changes, no "make it fun" layout work.
+- **Naming rule (2026-11-29):** the base map is the plain one. A variant like *Bounty* inherits it and only adds. Same in code: things every map needs go in `BaseMap` / `MatchController`.
 - **Step 4:** the MVP game loop. Expect this doc to grow a lot once you start it.
 
 ### Things that change from the 2026-11-25 plan
