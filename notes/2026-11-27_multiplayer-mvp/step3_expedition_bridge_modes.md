@@ -30,10 +30,12 @@
 
 Deliberately simple. Step 4 lays the map out properly.
 
+> **Changed 2026-12-09:** the corner armies come from **Start Location** nodes now, not hand-placed units, and the force is **6 Lizardkin + 2 Scouts**. Start locations also replace the `StartSlot` camera markers below and all of 3.3. Full notes: `step3_start_locations.md`. The rest of this section is kept for history; where it conflicts, the start locations file wins.
+
 | Where | Units | `player_id` | On which map |
 |---|---|---|---|
-| Top-left corner | 4 Lizardkin + 4 Scouts | 0 | both |
-| Bottom-right corner | 4 Lizardkin + 4 Scouts | 1 | both |
+| Top-left corner (`StartLocation0`) | 6 Lizardkin + 2 Scouts | 0 | both |
+| Bottom-right corner (`StartLocation1`) | 6 Lizardkin + 2 Scouts | 1 | both |
 | Center | 2 Lizardkin | `NEUTRAL_PLAYER_ID` | Bounty only |
 
 - **`max_players = 2`** on both maps. Two corners means two slots.
@@ -71,6 +73,8 @@ The base map is Head-to-Head only because it has nothing for Co-Op or Archon to 
 **Single player:** `MapSetup.gd:23` hides `for_multiplayer` maps, so Expedition Bridge leaves Skirmish for this step. That's expected. Single player comes back in Step 4 (on Bounty).
 
 ## 3.3 Removing units for empty slots
+
+> **Superseded 2026-12-09 by `step3_start_locations.md`.** A start location whose slot has no player spawns nothing, so there's nothing to remove: no `remove_units_for_empty_slots` export, no `free()`. The table at the end of this section still describes the result.
 
 Archon puts both players on slot 0, so slot 1's corner army would be left ownerless, and ownerless units are enemies. **Decision: remove it.** Archon on Bounty is then 2 players vs. the 2 neutrals.
 
