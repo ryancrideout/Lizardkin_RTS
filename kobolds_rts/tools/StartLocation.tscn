@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c5trnilanvtbj"]
+
+[ext_resource type="Script" uid="uid://bvjoigw32lxyg" path="res://tools/StartLocation.gd" id="1_ke03f"]
+
+[node name="StartLocation" type="Node2D" unique_id=1615509216]
+script = ExtResource("1_ke03f")

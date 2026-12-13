@@ -36,13 +36,13 @@ func _start_test_game() -> Node:
 # Starts a game from a hand-built lobby, the shape NetworkManager leaves in GameManager.Players
 # (keyed by network id). The game type stays SINGLE_PLAYER and the peer stays offline
 # (unique id 1), so nothing networked starts and only the entry with "id": 1 is local.
-func _start_test_game_with_players(players: Dictionary) -> Node:
+func _start_test_game_with_players(players: Dictionary, map_path := MAP_PATH) -> Node:
 	GameManager.set_game_type(GameManager.SINGLE_PLAYER)
 	GameManager.is_loaded_game = false
-	GameManager.current_map_scene_path = MAP_PATH
+	GameManager.current_map_scene_path = map_path
 	GameManager.Players = players
 
-	var game = load(MAP_PATH).instantiate()
+	var game = load(map_path).instantiate()
 	get_tree().root.add_child(game)       # BaseMap._ready() runs here: players, teams, owners
 	get_tree().set_current_scene(game)
 	# The state machine sets its starting state with call_deferred(), and vision/fog

@@ -15,6 +15,7 @@ func _ready():
 		_instantiate_data_from_load()
 	else:
 		_instantiate_players()
+		_spawn_start_locations()
 
 	# Start going though all of the child nodes that exist on the map.
 	for child in get_children():
@@ -49,6 +50,18 @@ func _ready():
 	var match_controller = preload("res://src/globals/MatchController.gd").new()
 	match_controller.name = "MatchController"
 	add_child(match_controller)
+
+func _spawn_start_locations():
+	for child in get_children():           # scene order: same on every peer
+		if child is not StartLocation: 
+			continue
+		if not player_map.has(child.slot): 
+			continue     # empty slot: spawn nothing (StarCraft melee behavior)
+		for unit in child.build_units():
+			add_child(unit)
+		for player in players:
+			if player.player_id == child.slot:
+				player.starting_camera_position = child.position   # Archon: both partners get it
 
 func _instantiate_players():
 	GameManager.reset_teams()
