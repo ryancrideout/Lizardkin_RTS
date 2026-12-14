@@ -50,6 +50,10 @@ The score/combo system is already the Mercenaries part. Co-Op and Archon share a
 
 **5. Match rules.** Step 3 has per-mode rules plus "time up". Step 4 decides the Bounty versions: probably time up as the normal end, highest score wins (H2H), and a score or rank grade as the result (SP, Co-Op). This is where `MatchController`'s rules probably get split per mode.
 
+**High score screen** (dev, 2026-12-13): arcade-style top-10 tables for Bounty. Plan in `high_scores.md`. Build it once the rules in item 5 settle.
+
+**Save the match timer.** `MatchController.time_left` isn't saved in Step 3. Add it when single player on Bounty is built.
+
 **6. HUD.** Step 3's countdown is already there. Add every team's score in H2H (today the HUD shows your own team only).
 
 **7. Neutral bounty.** Neutrals give score through the existing bounty path. Check that kills credited to a team work when the victim has no owner. In H2H, decide whether killing another player's units gives points too.

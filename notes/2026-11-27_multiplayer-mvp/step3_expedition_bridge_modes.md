@@ -3,7 +3,7 @@
 **Branch:** `expedition_bridge_changes`, from `main` after Step 2 merged (PR #90).
 **Goal:** both maps can be picked in the Step 2 menu, and every mode plays to a proper end on a real map: **Expedition Bridge** (Head-to-Head) and **Expedition Bridge Bounty** (Head-to-Head, Co-Op, Archon). The point is to prove the modes and how a match ends, not to make the map fun.
 **Not in scope:** making the map fun, 3-4 player layouts, neutral spawning over time, light AI, reinforcements, new scoring rules, single player on these maps (all Step 4).
-**Status:** plan. Code notes get written when you start this step.
+**Status (2026-12-13):** 3.1 and 3.3 done (via start locations), 3.2 in progress (MapInfo + Bounty scene left). Code notes for 3.4-3.6: `step3_match_end_code.md` (it changes 3.4 to pick rules by team count, not mode name; see its Part 2). High score screen idea: `high_scores.md` (Step 4).
 
 **Naming (dev, 2026-11-29):** the **base map is the plain one**. *Expedition Bridge* is just the map, starting units in each corner, and the base match rules, which is what used to be called "Deathmatch". *Expedition Bridge Bounty* is the base map **plus** what the Mercenaries-style mode needs: neutrals now, and in Step 4 the spawn director, light AI and reinforcements. Code follows the same split: what every map gets lives in `BaseMap` / `MatchController`; Bounty only adds.
 
