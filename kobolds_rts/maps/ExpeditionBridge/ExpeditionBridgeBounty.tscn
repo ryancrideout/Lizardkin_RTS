@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://b2hwkn8qxww37"]
+
+[ext_resource type="PackedScene" uid="uid://d0wv410ncqio4" path="res://maps/ExpeditionBridge/ExpeditionBridge.tscn" id="1_pf34y"]
+[ext_resource type="Script" uid="uid://w3lt1rkyuo55" path="res://maps/ExpeditionBridge/ExpeditionBridgeBounty.gd" id="2_dbqlj"]
+
+[node name="Game" unique_id=1091874248 instance=ExtResource("1_pf34y")]
+script = ExtResource("2_dbqlj")
+PlayerScene = null
