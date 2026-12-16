@@ -49,7 +49,10 @@ func _ready():
 		
 	var match_controller = preload("res://src/globals/MatchController.gd").new()
 	match_controller.name = "MatchController"
+	match_controller.setup(_time_limit_sec())
 	add_child(match_controller)
+	for player in players:
+		player.connect_match_controller(match_controller)
 
 func _spawn_start_locations():
 	var seen_slots := {}
@@ -221,3 +224,7 @@ func _has_connected_controller(player_id: int, except_network_id: int) -> bool:
 				and connected.has(player.network_id):
 			return true
 	return false
+
+func _time_limit_sec() -> int:
+	var map_info := MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
+	return map_info.time_limit_sec if map_info != null else 0

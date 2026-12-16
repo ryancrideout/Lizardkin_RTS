@@ -19,3 +19,4 @@ const MODE_NAMES := {
 @export var thumbnail: Texture2D = null
 @export var for_multiplayer: bool = false
 @export var supported_modes: Array[Mode] = [Mode.HEAD_TO_HEAD]
+@export var time_limit_sec: int = 0
