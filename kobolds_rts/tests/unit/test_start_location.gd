@@ -71,3 +71,14 @@ func test_no_two_units_share_a_spot():
 	for unit in units:
 		spots[unit.position] = true
 	assert_eq(spots.size(), units.size())
+
+func test_partial_last_row_grid_is_centered():
+	var location := _start_location(0, {LIZARDKIN: 6}, 4)
+	location.position = Vector2(500, 300)
+	var units := _build(location)
+	var min_pos: Vector2 = units[0].position
+	var max_pos: Vector2 = units[0].position
+	for unit in units:
+		min_pos = min_pos.min(unit.position)
+		max_pos = max_pos.max(unit.position)
+	assert_almost_eq((min_pos + max_pos) / 2.0, location.position, Vector2(0.01, 0.01))

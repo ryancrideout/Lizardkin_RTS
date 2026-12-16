@@ -52,16 +52,25 @@ func _ready():
 	add_child(match_controller)
 
 func _spawn_start_locations():
+	var seen_slots := {}
 	for child in get_children():           # scene order: same on every peer
-		if child is not StartLocation: 
+		if child is not StartLocation:
 			continue
-		if not player_map.has(child.slot): 
+		if seen_slots.has(child.slot):
+			push_warning("Two start locations use slot %d: %s" % [child.slot, child.name])
+		seen_slots[child.slot] = true
+		if not player_map.has(child.slot):
 			continue     # empty slot: spawn nothing (StarCraft melee behavior)
 		for unit in child.build_units():
 			add_child(unit)
 		for player in players:
 			if player.player_id == child.slot:
 				player.starting_camera_position = child.position   # Archon: both partners get it
+	# A player with no start location gets no army and a midpoint camera. Easy to miss.
+	if not seen_slots.is_empty():
+		for player_id in player_map:
+			if not seen_slots.has(player_id):
+				push_warning("No start location for slot %d" % player_id)
 
 func _instantiate_players():
 	GameManager.reset_teams()

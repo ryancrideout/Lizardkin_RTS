@@ -23,65 +23,56 @@ class_name StartLocation
 		spacing = value
 		queue_redraw()
 
-func build_units() -> Array:
-	if starting_force == null: return []
+# Offsets from this node for `total` units, centered on it. build_units() and _draw() both
+# use this, so the editor dots are exactly where the units will spawn.
+func grid_offsets(total: int) -> Array[Vector2]:
+	var offsets: Array[Vector2] = []
+	if total <= 0:
+		return offsets
+	var cols: int = mini(columns, total)
+	var rows: int = ceili(float(total) / cols)
+	var origin := -Vector2(cols - 1, rows - 1) * spacing / 2.0
+	for i in total:
+		@warning_ignore("integer_division")
+		offsets.append(origin + Vector2(i % cols, i / cols) * spacing)
+	return offsets
+
+func _total_units() -> int:
+	if starting_force == null:
+		return 0
 	var total := 0
-	for unit_type in starting_force.units:
-		total += starting_force.units[unit_type]
-	if total == 0: 
-		return []
-
-	var cols = min(columns, total)
-	var rows = ceil(total / cols)
-	# Center the grid on the start location, so the circle you see in the editor
-	# is the middle of the army, and the camera (which centers on its position) frames it.
-	var origin := position - Vector2(cols - 1, rows - 1) * spacing / 2
-
-	var result = []
-	var i = 0
-	# for scene in starting_force.units (in order):
 	for scene in starting_force.units:
+		total += starting_force.units[scene]
+	return total
+
+# Units not yet in the tree. BaseMap adds them (step3_start_locations.md, Part 2).
+func build_units() -> Array:
+	var offsets := grid_offsets(_total_units())
+	var result := []
+	if offsets.is_empty():
+		return result
+	var i := 0
+	for scene in starting_force.units:   # insertion order: the same on every peer
 		for n in starting_force.units[scene]:
 			var unit = scene.instantiate()
-			unit.name = "Slot%d_%s_%d" % [slot, unit.name, n]   # unit.name is the scene root's name, e.g. "Lizardkin"
+			unit.name = "Slot%d_%s_%d" % [slot, unit.name, n + 1]
 			unit.player_id = slot
-			unit.position = origin + Vector2(i % cols, i / cols) * spacing   # integer division, as in UnitSpawner
+			# Before add_child: Unit._ready() copies position into movement_target.
+			unit.position = position + offsets[i]
 			result.append(unit)
 			i += 1
-			
 	return result
 
 func _draw() -> void:
-	# Only draw the helper visuals inside the Godot editor
 	if not Engine.is_editor_hint():
 		return
-
-	# 1. Draw the StarCraft-style start location circle at the node's center
 	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 32, Color.WHITE, 2.0)
-
-	# 2. Draw the slot number near the center
 	var font := ThemeDB.fallback_font
 	var font_size := 16
 	var label := str(slot)
-	# Offset slightly so the text sits cleanly in the middle of the circle
 	var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
-	draw_string(font, Vector2(-text_size.x / 2.0, text_size.y / 4.0), label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, Color.WHITE)
-
-	# 3. Draw a small dot for every unit grid position
-	var total := 0
-	for unit_type in starting_force.units:
-		total += starting_force.units[unit_type]
-	if total == 0:
-		return
-
-	var cols: int = min(columns, total)
-	var rows: int = ceili(float(total) / cols)
-	
-	# Use Vector2.ZERO instead of `position` because _draw() uses local coordinates
-	var grid_origin := Vector2.ZERO - Vector2(cols - 1, rows - 1) * spacing / 2.0
-
-	for i in range(total):
-		@warning_ignore("integer_division")
-		var cell := Vector2(i % cols, i / cols)
-		var dot_pos := grid_origin + cell * spacing
-		draw_circle(dot_pos, 4.0, Color.YELLOW)
+	draw_string(font, Vector2(-text_size.x / 2.0, text_size.y / 4.0), label,
+		HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, Color.WHITE)
+	# _draw() is in local space, so the offsets are used as they are.
+	for offset in grid_offsets(_total_units()):
+		draw_circle(offset, 4.0, Color.YELLOW)
