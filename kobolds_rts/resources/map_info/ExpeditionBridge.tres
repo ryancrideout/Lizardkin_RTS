@@ -7,6 +7,8 @@
 script = ExtResource("1_y3tlp")
 display_name = "Expedition Bridge"
 scene_path = "res://maps/ExpeditionBridge/ExpeditionBridge.tscn"
+category = 0
+min_players = 2
 max_players = 2
 thumbnail = ExtResource("2_uh5ta")
 for_multiplayer = true
