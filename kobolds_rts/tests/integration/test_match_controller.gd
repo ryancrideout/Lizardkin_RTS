@@ -1,22 +1,183 @@
 extends "res://tests/helpers/TestGame.gd"
 
-# MatchController._winning_team(): the default "last team with living, owned units" rule.
+# MatchController: PvP rules (2+ teams), PvE rules (1 team), the countdown, final scores.
 
-func _controller():
-	return _game.get_node("MatchController")
+const EndReason = MatchController.EndReason
 
-func test_two_teams_alive_keeps_playing():
+func _controller() -> MatchController:
+	var controller: MatchController = _game.get_node("MatchController")
+	controller.set_physics_process(false)   # the tests drive it
+	return controller
+
+func _start_pvp() -> void:
 	_game = await _start_test_game_with_players({1: _lobby_entry(1, 0, 0), 2: _lobby_entry(2, 1, 1)})
-	assert_eq(_controller()._winning_team(), -1)
 
-func test_last_team_standing_wins():
-	_game = await _start_test_game_with_players({1: _lobby_entry(1, 0, 0), 2: _lobby_entry(2, 1, 1)})
+func _start_pve() -> void:
+	_game = await _start_test_game_with_players({1: _lobby_entry(1, 0, 0), 2: _lobby_entry(2, 0, 0)})
+
+func _start_free_play() -> void:
+	_game = await _start_test_game_with_players({1: _lobby_entry(1, 0, 0)})
+
+func _free_units_of(player_id: int) -> void:
 	for unit in get_tree().get_nodes_in_group("Unit"):
-		if unit.player_id == 1:
+		if unit.player_id == player_id:
 			unit.queue_free()
 	await wait_process_frames(2)
-	assert_eq(_controller()._winning_team(), _player_node(1).team)
 
-func test_ownerless_units_are_not_a_team():
-	_game = await _start_test_game()   # player 1's units have no owner
-	assert_eq(_controller()._winning_team(), 0)
+func _set_score(team: int, score: int, combo := 0) -> void:
+	GameManager.Teams[team].score_manager.score = score
+	GameManager.Teams[team].score_manager.combo = combo
+
+func _end_params(controller) -> Array:
+	return get_signal_parameters(controller, "match_ended")
+
+# --- PvP ---------------------------------------------------------------------
+
+func test_pvp_two_teams_alive_keeps_playing():
+	await _start_pvp()
+	var controller := _controller()
+	watch_signals(controller)
+	controller._check_rules()
+	assert_signal_not_emitted(controller, "match_ended")
+
+func test_pvp_last_team_standing_wins():
+	await _start_pvp()
+	var controller := _controller()
+	watch_signals(controller)
+	await _free_units_of(1)
+	controller._check_rules()
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.LAST_TEAM_STANDING)
+	assert_eq(params[1], _player_node(1).team)
+
+# --- PvE (Co-Op, Archon) -----------------------------------------------------
+
+func test_pve_keeps_playing_while_both_sides_are_alive():
+	await _start_pve()
+	var controller := _controller()
+	watch_signals(controller)
+	controller._check_rules()
+	assert_signal_not_emitted(controller, "match_ended")
+
+func test_pve_neutrals_cleared_wins():
+	await _start_pve()
+	var controller := _controller()
+	watch_signals(controller)
+	await _free_units_of(1)    # the ownerless army
+	controller._check_rules()
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.NEUTRALS_CLEARED)
+	assert_eq(params[1], _player_node(1).team)
+
+func test_pve_players_eliminated_loses():
+	await _start_pve()
+	var controller := _controller()
+	watch_signals(controller)
+	await _free_units_of(0)
+	controller._check_rules()
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.PLAYERS_ELIMINATED)
+	assert_eq(params[1], MatchController.NO_WINNER)
+
+# --- Free play (single player) ----------------------------------------------
+
+func test_free_play_does_not_end_on_its_first_check():
+	# The old rule ended every single player match after one second.
+	await _start_free_play()
+	var controller := _controller()
+	watch_signals(controller)
+	controller._check_rules()
+	assert_signal_not_emitted(controller, "match_ended")
+
+func test_free_play_clearing_the_enemy_does_not_end_it():
+	await _start_free_play()
+	var controller := _controller()
+	watch_signals(controller)
+	await _free_units_of(1)
+	controller._check_rules()
+	assert_signal_not_emitted(controller, "match_ended")
+
+func test_free_play_losing_every_unit_does_not_end_it():
+	await _start_free_play()
+	var controller := _controller()
+	watch_signals(controller)
+	await _free_units_of(0)
+	controller._check_rules()
+	assert_signal_not_emitted(controller, "match_ended")
+
+func test_free_play_ends_at_time_up():
+	await _start_free_play()
+	var controller := _controller()
+	watch_signals(controller)
+	controller.setup(5)
+	controller._physics_process(5.0)
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.TIME_UP)
+	assert_eq(params[1], MatchController.NO_WINNER)
+
+# --- Time up -----------------------------------------------------------------
+
+func test_pvp_time_up_highest_score_wins():
+	await _start_pvp()
+	var controller := _controller()
+	watch_signals(controller)
+	_set_score(0, 100)
+	_set_score(1, 500)
+	controller._end_on_time_up()
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.TIME_UP)
+	assert_eq(params[1], _player_node(2).team)
+
+func test_pvp_time_up_equal_scores_is_a_draw():
+	await _start_pvp()
+	var controller := _controller()
+	watch_signals(controller)
+	_set_score(0, 300)
+	_set_score(1, 300)
+	controller._end_on_time_up()
+	assert_eq(_end_params(controller)[1], MatchController.NO_WINNER)
+
+func test_pve_time_up_has_no_winner():
+	await _start_pve()
+	var controller := _controller()
+	watch_signals(controller)
+	controller._end_on_time_up()
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.TIME_UP)
+	assert_eq(params[1], MatchController.NO_WINNER)
+
+func test_final_score_includes_a_running_combo():
+	await _start_pve()
+	var controller := _controller()
+	watch_signals(controller)
+	_set_score(0, 100, 3)      # a 3-combo pays 20 + 50
+	controller._end_on_time_up()
+	assert_eq(_end_params(controller)[2][0], 170)
+	assert_eq(GameManager.Teams[0].score_manager.score, 170)   # applied on this peer too
+
+func test_countdown_ends_the_match_at_zero():
+	await _start_pvp()
+	var controller := _controller()
+	watch_signals(controller)
+	controller.setup(5)
+	controller._physics_process(4.0)
+	assert_signal_not_emitted(controller, "match_ended")
+	controller._physics_process(1.0)
+	assert_eq(_end_params(controller)[0], EndReason.TIME_UP)
+
+func test_no_time_limit_never_times_out():
+	await _start_pvp()
+	var controller := _controller()
+	watch_signals(controller)
+	controller.setup(0)
+	controller._physics_process(9999.0)
+	assert_signal_not_emitted(controller, "match_ended")
+
+func test_match_only_ends_once():
+	await _start_pvp()
+	var controller := _controller()
+	watch_signals(controller)
+	controller._end_on_time_up()
+	controller._end_on_time_up()
+	controller._check_rules()
+	assert_signal_emit_count(controller, "match_ended", 1)

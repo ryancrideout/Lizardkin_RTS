@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" uid="uid://byqng00rscups" path="res://ui/CommandCardUI.tscn" id="6_v7rlw"]
 [ext_resource type="Script" uid="uid://cw584xtgexsse" path="res://src/player/PlayerInput.gd" id="7_bj1ma"]
 [ext_resource type="PackedScene" uid="uid://dfu23c64cyq2j" path="res://ui/MatchTimerLabel.tscn" id="11_es4xk"]
+[ext_resource type="PackedScene" uid="uid://qr77sq8vew4a" path="res://ui/EndScreen.tscn" id="12_g183x"]
 
 [node name="Player" type="Node2D" unique_id=1061764967 groups=["Player"]]
 z_as_relative = false
@@ -55,3 +56,5 @@ z_as_relative = false
 [node name="CommandCardUI" parent="CanvasLayer" unique_id=675917095 instance=ExtResource("6_v7rlw")]
 
 [node name="MatchTimerLabel" parent="CanvasLayer" unique_id=398623803 instance=ExtResource("11_es4xk")]
+
+[node name="EndScreen" parent="CanvasLayer" unique_id=1772935108 instance=ExtResource("12_g183x")]

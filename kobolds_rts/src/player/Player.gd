@@ -20,6 +20,8 @@ var starting_camera_position = null
 @onready var pause_menu = $CanvasLayer/PauseMenu
 @onready var score_hud = $CanvasLayer/ScoreHUD
 @onready var command_card_ui = $CanvasLayer/CommandCardUI
+@onready var match_timer_label = $CanvasLayer/MatchTimerLabel
+@onready var end_screen = $CanvasLayer/EndScreen
 
 func _ready():
 	set_multiplayer_authority(network_id)
@@ -53,3 +55,21 @@ func _exit_tree() -> void:
 	# Leaving a match (exit to menu, restart, load) mid-hover would otherwise
 	# carry a red Hover or Target cursor onto the menu screen.
 	Cursor.show_menu()
+
+# BaseMap calls this for every Player. Only the local one shows a timer and an end screen.
+# Remote Players have their own CanvasLayer on this peer too, hidden the same way as
+# their score HUD.
+func connect_match_controller(match_controller: MatchController) -> void:
+	if not is_local():
+		return
+	match_timer_label.set_match_controller(match_controller)
+	match_controller.match_ended.connect(_on_match_ended)
+
+func _on_match_ended(reason: int, winning_team: int, final_scores: Dictionary) -> void:
+	# Stop input but don't pause the tree: the other peers keep getting updates
+	# until they leave. The camera still moves, so you can look at the map.
+	player_input.set_process(false)
+	player_input.set_process_unhandled_input(false)
+	pause_menu.visible = false
+	end_screen.show_result(reason, winning_team, team,
+		GameManager.Teams.size() >= 2, final_scores.get(team, 0))
