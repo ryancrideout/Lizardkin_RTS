@@ -226,5 +226,6 @@ func _has_connected_controller(player_id: int, except_network_id: int) -> bool:
 	return false
 
 func _time_limit_sec() -> int:
-	var map_info := MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
+	var map_info
+	map_info = MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
 	return map_info.time_limit_sec if map_info != null else 0
