@@ -35,6 +35,11 @@ Found while checking `revamp_multiplayer_menu` @ `42ccc45` against `step2_screen
   - **Act when:** the same units keep showing it in real matches, or a queued command visibly goes different ways on two screens.
   - **Then, smallest fix first:** have the host decide command completion only. The host broadcasts "unit X finished its command" (an `authority, call_local, reliable` RPC, the same pattern as deaths), and clients stop completing commands on their own. That's much smaller than `multiplayer_sync.md` 3.1's option B (clients become puppets), so try it before B.
 - [ ] **Position gaps of 32-53 px during combat** (38 px on 2026-11-29). Within the snap distance (64), and corrected by smoothing. Recheck on the 100 ms / 2% packet-loss test in Step 3.
+- [ ] **Units can't get past a wall of friendly units** (found 2026-12-17). Order a unit through a tight line of idle allies and it pushes against them, makes no progress, then gives up.
+  - **Cause:** the navmesh only knows terrain, so the path goes straight through the line. The 40 px rays can steer around one or two units, not a full line, and then `MovementCommandTimer` ends the move.
+  - **Act when:** it gets in the way in real matches (Expedition Bridge's narrow bridges are the likely spot).
+  - **Then:** idle allies step aside for a moving ally, as in StarCraft 2, and units on Hold stay put. Not routing around units: that means constantly updating the navmesh, and it still fails when the wall fills a bridge.
+  - **Watch out for:** each peer simulates movement locally, so who steps aside, and which way, has to come out the same on every peer or be decided by the host.
 
 ### Before release
 
