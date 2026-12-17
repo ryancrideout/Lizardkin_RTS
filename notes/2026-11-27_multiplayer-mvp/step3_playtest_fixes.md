@@ -266,5 +266,5 @@ With everything in this file applied, all 179 tests pass, four full runs in a ro
 - [ ] Part 6: `.round()` in `TileMapLayer.gd`
 - [ ] Full suite: 179 of 179. Units still cross the bridges and follow shorelines normally in game.
 - [ ] Two instances: the host can move the camera from the minimap, right-click it to order a move, and use every command card button. The peer still can too.
-- [ ] Two instances, Bounty Co-Op: allied units ignore each other, both attack the neutrals, and the neutrals attack both.
+- [ ] Two instances, Bounty Co-Op: allied units ignore each other. (Neutral checks are in Step 4 now.)
 - [ ] Two instances, Head-to-Head: opponents still fight.

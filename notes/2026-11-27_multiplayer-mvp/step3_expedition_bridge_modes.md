@@ -5,6 +5,8 @@
 **Not in scope:** making the map fun, 3-4 player layouts, neutral spawning over time, light AI, reinforcements, new scoring rules, single player on these maps (all Step 4).
 **Status (2026-12-13):** 3.1 and 3.3 done (via start locations), 3.2 in progress (MapInfo + Bounty scene left). Code notes for 3.4-3.6: `step3_match_end_code.md` (it changes 3.4 to pick rules by team count, not mode name; see its Part 2). High score screen idea: `high_scores.md` (Step 4).
 
+> **Changed 2026-12-17:** Bounty's neutrals are built in Step 4, not here. Where sections 3.1-3.4 mention neutrals on Bounty, that's Step 4 work now. The 3.7 checklist is updated.
+
 **Naming (dev, 2026-11-29):** the **base map is the plain one**. *Expedition Bridge* is just the map, starting units in each corner, and the base match rules, which is what used to be called "Deathmatch". *Expedition Bridge Bounty* is the base map **plus** what the Mercenaries-style mode needs: neutrals now, and in Step 4 the spawn director, light AI and reinforcements. Code follows the same split: what every map gets lives in `BaseMap` / `MatchController`; Bounty only adds.
 
 **What changed from the earlier 2026-11-29 version:**
@@ -171,8 +173,9 @@ Final art and a stats screen are Phase 8 polish.
 
 - [ ] Both maps show up in Create Game with the right modes (Expedition Bridge: Head-to-Head only).
 - [ ] Expedition Bridge, H2H: no neutrals on either peer. Last team standing wins.
-- [ ] Bounty, H2H: neutrals are hostile to both corners and don't count toward winning.
-- [ ] Bounty, Co-Op: both players on team 0, killing the neutrals wins, losing every unit is Defeat for both.
+- [ ] Bounty, H2H: last team standing wins.
+- [ ] Bounty, Co-Op: both players on team 0, and allied units don't attack each other. The match runs until time up (no neutrals yet).
+- [ ] `MultiplayerTestMap`, Archon: killing slot 1's ownerless army shows Victory on both peers; losing every unit shows Defeat on both.
 - [ ] Bounty, Archon: slot 1's corner is gone on both peers, both partners command the same army, conflicting orders end the same on both peers.
 - [ ] Each player's camera starts on their own corner.
 - [ ] Desync monitor quiet at the start of every mode (same units removed on every peer).
@@ -183,7 +186,7 @@ Final art and a stats screen are Phase 8 polish.
 - [ ] 100 ms / 2% loss row. Also recheck the position-gap item on the watch list in `cleanup_and_extras.md`.
 - [ ] `MultiplayerTestMap` still works (it keeps its ownerless enemy army: `remove_units_for_empty_slots` is off; no time limit). GUT green.
 
-**Moved to Step 4:** H2H at 3-4 players, Co-Op at 4, Archon as two pairs, single player on Bounty.
+**Moved to Step 4:** Bounty's neutrals and every check that needs them (2026-12-17, `step4_mercenaries_mvp.md` 4.1a), H2H at 3-4 players, Co-Op at 4, Archon as two pairs, single player on Bounty.
 
 `multiplayer_sync.md` moves to `notes/completed/` when Step 4's 3-4 player rows pass, not at the end of this step.
 
