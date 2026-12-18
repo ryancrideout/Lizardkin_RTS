@@ -300,6 +300,7 @@ target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=1407188411]
+replication_interval = 0.05
 replication_config = SubResource("SceneReplicationConfig_jn1o3")
 
 [connection signal="animation_finished" from="AnimationPlayer" to="UnitStateMachine" method="_on_AnimationPlayer_animation_finished"]

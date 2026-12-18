@@ -74,6 +74,8 @@ offset_left = 340.0
 offset_top = 50.0
 offset_right = 440.0
 offset_bottom = 150.0
+expand_mode = 1
+stretch_mode = 5
 
 [node name="PlayerPanelContainer" type="PanelContainer" parent="." unique_id=1258432684]
 layout_mode = 0

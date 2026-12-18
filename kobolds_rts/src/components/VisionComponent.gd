@@ -46,6 +46,4 @@ func _scan() -> void:
 			continue
 		if unit.is_enemy_of(body):
 			possible_targets.append(body)
-		if body.unit_owner != unit.unit_owner:
-			possible_targets.append(body)
 		units_in_vision_range.append(body)
