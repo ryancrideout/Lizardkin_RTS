@@ -168,8 +168,6 @@ func add_valid_commander(player_id_int: int) -> void:
 func select():
 	selected = true
 	$Selected.visible = true
-	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 2
 	
 func deselect():
 	selected = false
@@ -177,8 +175,6 @@ func deselect():
 	# to null.
 	# active_commander = null
 	$Selected.visible = false
-	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 0
 
 # Not to be confused with "move_along_path", "move_to_target" is for moving
 # toward targets to attack.

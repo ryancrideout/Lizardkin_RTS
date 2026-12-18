@@ -30,6 +30,7 @@ shape = SubResource("RectangleShape2D_a8vbw")
 [node name="Selected" type="Sprite2D" parent="." unique_id=396234434]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1443185913]
+z_index = 2
 material = SubResource("ShaderMaterial_44e0o")
 use_parent_material = true
 
