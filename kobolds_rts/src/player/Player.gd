@@ -26,6 +26,7 @@ var starting_camera_position = null
 func _ready():
 	set_multiplayer_authority(network_id)
 	var local := is_local()
+	$CanvasLayer.visible = local
 	score_hud.set_should_be_visible(local)
 	command_card_ui.set_should_be_visible(local)
 	fog_of_war.set_should_be_visible(local)

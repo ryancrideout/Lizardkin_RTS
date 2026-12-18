@@ -19,7 +19,7 @@ func _start_location(slot: int, force: Dictionary, columns := 4) -> StartLocatio
 	location.columns = columns
 	location.spacing = Vector2(24, 24)
 	var starting_force := StartingForce.new()
-	starting_force.units = force
+	starting_force.units.assign(force)
 	location.starting_force = starting_force
 	return location
 

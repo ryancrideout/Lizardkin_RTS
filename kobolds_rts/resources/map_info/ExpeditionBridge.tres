@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="MapInfo" format=3 uid="uid://xmv204gfhnqw"]
 
 [ext_resource type="Script" uid="uid://bfsxed7i4b4ic" path="res://resources/MapInfo.gd" id="1_y3tlp"]
-[ext_resource type="Texture2D" uid="uid://dky35bakhs4qt" path="res://assets/tilemaps/temperate_tilemap.png" id="2_uh5ta"]
+[ext_resource type="Texture2D" uid="uid://ch5h4p6g534qw" path="res://assets/map_thumbnails/ExpeditionBridge.png" id="2_uh5ta"]
 
 [resource]
 script = ExtResource("1_y3tlp")

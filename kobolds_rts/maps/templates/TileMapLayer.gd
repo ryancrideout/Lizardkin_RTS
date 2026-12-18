@@ -78,5 +78,7 @@ func _add_tile_polygons(source: NavigationMeshSourceGeometryData2D, cell: Vector
 	for i in nav_poly.get_polygon_count():
 		var outline := PackedVector2Array()
 		for index in nav_poly.get_polygon(i):
-			outline.append(center + vertices[index])
+			# Whole pixels, so neighboring tiles line up. Sub-pixel mismatches bake into
+			# slivers that Godot can't connect (the "edge error(s)" warning).
+			outline.append((center + vertices[index]).round())
 		source.add_traversable_outline(outline)
