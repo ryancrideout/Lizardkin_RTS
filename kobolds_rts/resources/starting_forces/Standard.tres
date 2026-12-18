@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StartingForce" format=3 uid="uid://bdiecplcv2kww"]
+
+[ext_resource type="Script" uid="uid://d04f8w2r1povi" path="res://resources/StartingForce.gd" id="1_b44gu"]
+[ext_resource type="PackedScene" uid="uid://b1yghpxjbhqyn" path="res://src/units/lizardkin/Lizardkin.tscn" id="2_alhnq"]
+[ext_resource type="PackedScene" uid="uid://bdsxhg125gs5b" path="res://src/units/lizardkin_scout/LizardkinScout.tscn" id="3_gbymu"]
+
+[resource]
+script = ExtResource("1_b44gu")
+units = Dictionary[PackedScene, int]({
+ExtResource("2_alhnq"): 6,
+ExtResource("3_gbymu"): 2
+})
+metadata/_custom_type_script = "uid://d04f8w2r1povi"

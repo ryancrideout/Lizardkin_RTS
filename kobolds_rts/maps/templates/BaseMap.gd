@@ -15,6 +15,7 @@ func _ready():
 		_instantiate_data_from_load()
 	else:
 		_instantiate_players()
+		_spawn_start_locations()
 
 	# Start going though all of the child nodes that exist on the map.
 	for child in get_children():
@@ -48,7 +49,31 @@ func _ready():
 		
 	var match_controller = preload("res://src/globals/MatchController.gd").new()
 	match_controller.name = "MatchController"
+	match_controller.setup(_time_limit_sec())
 	add_child(match_controller)
+	for player in players:
+		player.connect_match_controller(match_controller)
+
+func _spawn_start_locations():
+	var seen_slots := {}
+	for child in get_children():           # scene order: same on every peer
+		if child is not StartLocation:
+			continue
+		if seen_slots.has(child.slot):
+			push_warning("Two start locations use slot %d: %s" % [child.slot, child.name])
+		seen_slots[child.slot] = true
+		if not player_map.has(child.slot):
+			continue     # empty slot: spawn nothing (StarCraft melee behavior)
+		for unit in child.build_units():
+			add_child(unit)
+		for player in players:
+			if player.player_id == child.slot:
+				player.starting_camera_position = child.position   # Archon: both partners get it
+	# A player with no start location gets no army and a midpoint camera. Easy to miss.
+	if not seen_slots.is_empty():
+		for player_id in player_map:
+			if not seen_slots.has(player_id):
+				push_warning("No start location for slot %d" % player_id)
 
 func _instantiate_players():
 	GameManager.reset_teams()
@@ -199,3 +224,8 @@ func _has_connected_controller(player_id: int, except_network_id: int) -> bool:
 				and connected.has(player.network_id):
 			return true
 	return false
+
+func _time_limit_sec() -> int:
+	var map_info
+	map_info = MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
+	return map_info.time_limit_sec if map_info != null else 0

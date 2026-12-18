@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://c5trnilanvtbj"]
+
+[ext_resource type="Script" uid="uid://bvjoigw32lxyg" path="res://tools/StartLocation.gd" id="1_ke03f"]
+[ext_resource type="Resource" uid="uid://bdiecplcv2kww" path="res://resources/starting_forces/Standard.tres" id="2_m84dn"]
+
+[node name="StartLocation" type="Node2D" unique_id=1615509216]
+script = ExtResource("1_ke03f")
+starting_force = ExtResource("2_m84dn")

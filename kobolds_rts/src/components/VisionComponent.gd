@@ -44,8 +44,6 @@ func _scan() -> void:
 		var body = result.collider
 		if body == null or not body.is_in_group("Unit"):
 			continue
-		# NOTE: This is checking for the Player node's identity, not
-		# team identity. This will have to change for Co-Op mode.
-		if body.unit_owner != unit.unit_owner:
+		if unit.is_enemy_of(body):
 			possible_targets.append(body)
 		units_in_vision_range.append(body)

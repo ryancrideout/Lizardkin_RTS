@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://dfu23c64cyq2j"]
+
+[ext_resource type="Script" uid="uid://b6ryhd8h1p8d4" path="res://ui/MatchTimerLabel.gd" id="1_vqq8e"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_vqq8e"]
+font_size = 12
+
+[node name="MatchTimerLabel" type="Label" unique_id=398623803]
+label_settings = SubResource("LabelSettings_vqq8e")
+horizontal_alignment = 1
+script = ExtResource("1_vqq8e")

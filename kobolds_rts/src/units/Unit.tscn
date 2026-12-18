@@ -30,6 +30,7 @@ shape = SubResource("RectangleShape2D_a8vbw")
 [node name="Selected" type="Sprite2D" parent="." unique_id=396234434]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1443185913]
+z_index = 2
 material = SubResource("ShaderMaterial_44e0o")
 use_parent_material = true
 
@@ -98,6 +99,7 @@ target_position = Vector2(40, 0)
 collision_mask = 2
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=809184486]
+replication_interval = 0.05
 replication_config = SubResource("SceneReplicationConfig_sf030")
 
 [connection signal="animation_finished" from="AnimationPlayer" to="UnitStateMachine" method="_on_AnimationPlayer_animation_finished"]

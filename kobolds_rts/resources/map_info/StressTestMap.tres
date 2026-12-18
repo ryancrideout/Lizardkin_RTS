@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="MapInfo" format=3 uid="uid://bjqhkorjplyon"]
 
 [ext_resource type="Script" uid="uid://bfsxed7i4b4ic" path="res://resources/MapInfo.gd" id="1_0m42j"]
-[ext_resource type="Texture2D" uid="uid://bjtg5akvb2j5u" path="res://assets/Lizardkin_Icon.png" id="2_36ac6"]
+[ext_resource type="Texture2D" uid="uid://yb08127crl8x" path="res://assets/map_thumbnails/StressTestMap.png" id="2_36ac6"]
 
 [resource]
 script = ExtResource("1_0m42j")

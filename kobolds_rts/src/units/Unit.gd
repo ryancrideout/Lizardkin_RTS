@@ -168,8 +168,6 @@ func add_valid_commander(player_id_int: int) -> void:
 func select():
 	selected = true
 	$Selected.visible = true
-	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 2
 	
 func deselect():
 	selected = false
@@ -177,8 +175,6 @@ func deselect():
 	# to null.
 	# active_commander = null
 	$Selected.visible = false
-	# I am unsure if I'll commit to this.
-	$Sprite2D.z_index = 0
 
 # Not to be confused with "move_along_path", "move_to_target" is for moving
 # toward targets to attack.
@@ -218,7 +214,7 @@ func _less_crowded_side(to_target: Vector2) -> float:
 	var radius_squared := SIDESTEP_SCAN_RADIUS * SIDESTEP_SCAN_RADIUS
 	var balance := 0
 	for unit in vision.units_in_vision_range:
-		if not is_instance_valid(unit) or unit.unit_owner != unit_owner:
+		if not is_instance_valid(unit) or is_enemy_of(unit):
 			continue
 		var offset: Vector2 = unit.position - position
 		if offset.length_squared() > radius_squared:
@@ -365,3 +361,9 @@ func chase_target(target_position: Vector2) -> void:
 		return
 	velocity = position.direction_to(navigation_agent.get_next_path_position()) * movement_speed
 	_move_with_avoidance()
+
+# Different team = enemy. Ownerless units are enemies of every player, but not of each other.
+func is_enemy_of(other: Unit) -> bool:
+	if unit_owner == null or other.unit_owner == null:
+		return unit_owner != other.unit_owner
+	return unit_owner.team != other.unit_owner.team
