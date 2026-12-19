@@ -50,14 +50,21 @@ func build_click_command(command_type: Command.Type, world_position: Vector2, ta
 static func click_target_type(command_type: Command.Type, target_unit: Unit, my_team: int) -> Command.Type:
 	if target_unit == null:
 		return Command.Type.NONE
+	# A rescuable unit is nobody's to attack or follow. Any click on it is a plain move
+	# (walk over and free it), whatever is armed. The cursor stays green.
+	if target_unit.rescuable:
+		return Command.Type.NONE
 	# Only a default click (nothing armed) or Attack-Move can lock onto a unit;
 	# Move and Patrol act on the ground under it.
 	if command_type != Command.Type.ATTACK_MOVE and command_type != Command.Type.NONE:
 		return Command.Type.NONE
+	var is_other_player: bool = target_unit.unit_owner != null and target_unit.unit_owner.team != my_team
+	# PvP off: other players' units can't be targeted at all, so the click acts on the ground.
+	if is_other_player and not GameManager.pvp_enabled:
+		return Command.Type.NONE
 	# "Enemy" is a team question (unit_owner.team), not valid_commanders, which is
-	# about command authority. Ownerless units (e.g. a test map's units for a
-	# player slot nobody filled) count as enemies, matching VisionComponent.
-	var is_enemy: bool = target_unit.unit_owner == null or target_unit.unit_owner.team != my_team
+	# about command authority. Ownerless units count as enemies, matching VisionComponent.
+	var is_enemy: bool = target_unit.unit_owner == null or is_other_player
 	if command_type == Command.Type.ATTACK_MOVE or is_enemy:
 		return Command.Type.ATTACK
 	return Command.Type.FOLLOW

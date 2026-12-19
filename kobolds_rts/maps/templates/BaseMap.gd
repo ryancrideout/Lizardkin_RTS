@@ -6,6 +6,11 @@ class_name BaseMap
 
 var player_map = {}      # player_id -> the Player node that owns that slot's units
 var players: Array = []  # every Player node, one per peer (Archon partners share a player_id)
+var _spawn_locations: Dictionary = {}   # id -> SpawnLocation
+var _next_spawn_id := 0                 # host only; names are decided there
+
+# Every peer, after a spawned group is in the tree. MatchController listens to count kills.
+signal units_spawned(units: Array)
 
 func _ready():
 	# Pause the game while we load everything.
@@ -20,12 +25,12 @@ func _ready():
 	# Start going though all of the child nodes that exist on the map.
 	for child in get_children():
 		if is_instance_of(child, Unit):
-			set_unit_owner(child)
-			_set_unit_selection(child)
+			_register_unit(child)
 			
 		if child.is_in_group("TileMap"):
 			_set_map_dimensions(child)
-			
+	
+	_collect_spawn_locations()	
 	_set_movement_groups()
 
 	# After we've looked at all of the children nodes, we can initalize the player cameras.
@@ -115,8 +120,7 @@ func _instantiate_players():
 func instantiate_units():
 	for child in get_children():
 		if is_instance_of(child, Unit):
-			set_unit_owner(child)
-			_set_unit_selection(child)
+			_register_unit(child)
 	# _ready() already called this, but on a load the units didn't exist yet.
 	_set_movement_groups()
 
@@ -229,3 +233,113 @@ func _time_limit_sec() -> int:
 	var map_info
 	map_info = MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
 	return map_info.time_limit_sec if map_info != null else 0
+
+# Everything a unit needs from the map once it's in the tree.
+func _register_unit(unit: Unit) -> void:
+	set_unit_owner(unit)
+	_set_unit_selection(unit)
+	if unit.rescuable:
+		unit.make_rescuable_look()  
+
+func _collect_spawn_locations() -> void:
+	# Children are ready before their parent, so every SpawnLocation is in the group by now.
+	for location in get_tree().get_nodes_in_group("SpawnLocation"):
+		if _spawn_locations.has(location.id):
+			push_warning("Two spawn locations use id %d: %s" % [location.id, location.name])
+		_spawn_locations[location.id] = location
+
+func get_spawn_location(id: int) -> SpawnLocation:
+	return _spawn_locations.get(id)
+
+# Host only. Decides the names, then every peer builds the same units (spawn_units).
+# units: { PackedScene: count }, walked in insertion order, which is the same everywhere.
+# positions: one per unit, in that same order.
+# order: a Command dictionary every unit starts with, or {} to stand still.
+# Returns the new units' names, so the caller can give them orders later.
+func spawn_group(units: Dictionary, positions: Array[Vector2], player_id: int, order: Dictionary = {}, rescuable := false) -> Array[String]:
+	var scene_paths: Array[String] = []
+	for scene in units:
+		for n in units[scene]:
+			scene_paths.append(scene.resource_path)
+	if scene_paths.size() != positions.size():
+		push_error("spawn_group: %d units but %d positions" % [scene_paths.size(), positions.size()])
+		return []
+	var names: Array[String] = []
+	for i in scene_paths.size():
+		_next_spawn_id += 1
+		names.append("Spawn_%d" % _next_spawn_id)
+	spawn_units.rpc(scene_paths, names, positions, player_id, order, rescuable)
+	return names
+
+@rpc("authority", "call_local", "reliable")
+func spawn_units(scene_paths: Array, names: Array, positions: Array, player_id: int, order: Dictionary, rescuable: bool) -> void:
+	var units: Array = []
+	for i in scene_paths.size():
+		# The wave resources hold these scenes, so load() is a cache hit on every peer.
+		var unit: Unit = load(scene_paths[i]).instantiate()
+		unit.name = names[i]
+		unit.player_id = player_id
+		unit.rescuable = rescuable
+		# Before add_child: Unit._ready() copies position into movement_target.
+		unit.position = positions[i]
+		add_child(unit)
+		_register_unit(unit)
+		# Fog shows it on its next update if this peer's team can see it. Until then,
+		# hide anything that isn't ours, so it can't flash up inside the fog.
+		if unit.unit_owner == null or unit.unit_owner.team != _local_team():
+			unit.visible = false
+		units.append(unit)
+	if not order.is_empty():
+		# The state machine sets IDLE with call_deferred() in its _ready(). Deferred calls
+		# run in the order they were queued, so the order goes in after that, not under it.
+		_give_order(units, order, true)
+	units_spawned.emit(units)
+
+# Host -> every peer. Orders for units no Player commands (neutrals). CommandIssuer can't
+# do this: it needs a Player, and apply_command() checks valid_commanders.
+@rpc("authority", "call_local", "reliable")
+func order_units(unit_names: Array, command: Dictionary) -> void:
+	var units: Array = []
+	for unit_name in unit_names:
+		var unit = get_node_or_null(NodePath(unit_name))
+		if is_instance_valid(unit) and not unit.is_dying():
+			units.append(unit)
+	if not units.is_empty():
+		_give_order(units, command, false)
+
+# Same spreading as a player's order: one movement group, and an offset per unit from
+# Utility.flock_movement(). It only depends on the unit list, so every peer gets the same.
+func _give_order(units: Array, command: Dictionary, deferred: bool) -> void:
+	var movement_group := {}
+	for unit in units:
+		movement_group[unit.get_instance_id()] = true
+	var offsets = Utility.flock_movement(units, [])
+	for i in units.size():
+		var unit = units[i]
+		unit.movement_group = movement_group
+		var command_copy: Dictionary = command.duplicate()
+		if command_copy.position != Vector2.ZERO:
+			command_copy.position += offsets[i]
+		if deferred:
+			unit.state_machine.process_command.call_deferred(command_copy, false)
+		else:
+			unit.state_machine.process_command(command_copy, false)
+
+func _local_team() -> int:
+	for player in players:
+		if player.is_local():
+			return player.team
+	return -1
+
+# Host -> every peer. BountyDirector decides who got there first.
+@rpc("authority", "call_local", "reliable")
+func rescue_unit(unit_name: String, new_player_id: int) -> void:
+	var unit = get_node_or_null(NodePath(unit_name))
+	# Already rescued (two players in the same tick) or killed on the way: nothing to do.
+	if not is_instance_valid(unit) or not unit.rescuable or unit.is_dying():
+		return
+	unit.rescuable = false
+	unit.player_id = new_player_id
+	set_unit_owner(unit)          # owner, player color, health bar border, command rights
+	unit.visible = true           # fog only toggles other teams' units
+	unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)

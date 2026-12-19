@@ -17,6 +17,9 @@ var Teams = {
 # Menu related variables
 const SINGLE_PLAYER = "single_player"
 const MULTI_PLAYER = "multi_player"
+# player_id for units that belong to no slot (Bounty's neutrals). Never a real slot,
+# so BaseMap.set_unit_owner() never hands them to a player.
+const NEUTRAL_PLAYER_ID := -1
 # Default to Single Player unless otherwise specified.
 var game_type = SINGLE_PLAYER
 var is_loaded_game = false

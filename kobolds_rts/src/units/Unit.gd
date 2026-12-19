@@ -79,6 +79,13 @@ const TARGET_FLASH_DURATION := 1.0
 
 var _target_flash_tween: Tween = null
 
+# Nobody's enemy until a player unit walks up to it; then BountyDirector hands it over
+# (BaseMap.rescue_unit). Set before add_child.
+var rescuable := false
+
+const RESCUABLE_COLOR := Color(1.0, 0.0, 1.0)
+const RESCUABLE_MATERIAL := preload("res://materials/rescuable.tres")
+
 # Host copies position here every tick; the MultiplayerSynchronizer sends it to clients.
 # Clients keep simulating locally (so movement stays responsive) and ease toward it.
 var net_position := Vector2.ZERO:
@@ -362,8 +369,21 @@ func chase_target(target_position: Vector2) -> void:
 	velocity = position.direction_to(navigation_agent.get_next_path_position()) * movement_speed
 	_move_with_avoidance()
 
-# Different team = enemy. Ownerless units are enemies of every player, but not of each other.
+# Different team = enemy, with three exceptions:
+# - a rescuable unit is nobody's enemy, and nobody is its enemy;
+# - ownerless units are enemies of every player, but not of each other;
+# - with PvP off (Bounty Head-to-Head lobby option), players aren't enemies of each other.
 func is_enemy_of(other: Unit) -> bool:
+	if rescuable or other.rescuable:
+		return false
 	if unit_owner == null or other.unit_owner == null:
 		return unit_owner != other.unit_owner
-	return unit_owner.team != other.unit_owner.team
+	if unit_owner.team == other.unit_owner.team:
+		return false
+	return GameManager.pvp_enabled
+
+# BaseMap._register_unit() calls this after add_child (the health bar's _ready() sets the
+# grey border first). set_unit_owner() replaces both when the unit is rescued.
+func make_rescuable_look() -> void:
+	material = RESCUABLE_MATERIAL
+	health_component.set_border_color(RESCUABLE_COLOR)

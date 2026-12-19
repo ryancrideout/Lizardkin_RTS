@@ -59,7 +59,7 @@ func _draw() -> void:
 		var minimap_pos = draw_rectangle.position + (unit.global_position / map_size) * draw_rectangle.size
 		var blip_color: Color
 		if unit.unit_owner == null:
-			blip_color = Color.DIM_GRAY
+			blip_color = Unit.RESCUABLE_COLOR if unit.rescuable else Color.DIM_GRAY
 			is_own_team = false
 		else:
 			is_own_team = fog_of_war_ref != null and unit.unit_owner.team == fog_of_war_ref.local_team

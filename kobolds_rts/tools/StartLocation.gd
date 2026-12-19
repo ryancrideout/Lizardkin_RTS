@@ -25,17 +25,22 @@ class_name StartLocation
 
 # Offsets from this node for `total` units, centered on it. build_units() and _draw() both
 # use this, so the editor dots are exactly where the units will spawn.
-func grid_offsets(total: int) -> Array[Vector2]:
+static func grid(total: int, max_columns: int, grid_spacing: Vector2) -> Array[Vector2]:
 	var offsets: Array[Vector2] = []
 	if total <= 0:
 		return offsets
-	var cols: int = mini(columns, total)
+	var cols: int = mini(max_columns, total)
 	var rows: int = ceili(float(total) / cols)
-	var origin := -Vector2(cols - 1, rows - 1) * spacing / 2.0
+	var origin := -Vector2(cols - 1, rows - 1) * grid_spacing / 2.0
 	for i in total:
 		@warning_ignore("integer_division")
-		offsets.append(origin + Vector2(i % cols, i / cols) * spacing)
+		offsets.append(origin + Vector2(i % cols, i / cols) * grid_spacing)
 	return offsets
+
+# Offsets from this node for `total` units, centered on it. build_units() and _draw() both
+# use this, so the editor dots are exactly where the units will spawn.
+func grid_offsets(total: int) -> Array[Vector2]:
+	return grid(total, columns, spacing)
 
 func _total_units() -> int:
 	if starting_force == null:

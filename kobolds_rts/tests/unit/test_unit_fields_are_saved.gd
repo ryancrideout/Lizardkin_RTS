@@ -32,6 +32,7 @@ const NOT_SAVED := {
 	"health_component": "node ref", "collision_shape": "node ref", "navigation_agent": "node ref",
 	"rays": "node ref", "ray_front": "node ref", "multiplayer_synchronizer": "node ref",
 	"vision": "node ref", "targeting": "node ref",
+	"rescuable": "only spawned on score-attack maps, which can't be saved (step4_code_rules.md Part 6)",
 }
 
 func test_every_unit_var_is_saved_or_explicitly_skipped():

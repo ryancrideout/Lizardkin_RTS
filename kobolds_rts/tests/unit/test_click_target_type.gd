@@ -48,3 +48,19 @@ func test_move_and_patrol_ignore_units():
 	for armed in [Command.Type.MOVE, Command.Type.PATROL]:
 		assert_eq(_type(armed, enemy_unit), Command.Type.NONE, "%s over an enemy" % armed)
 		assert_eq(_type(armed, own_unit), Command.Type.NONE, "%s over your own unit" % armed)
+
+func test_rescuable_is_never_a_target():
+	ownerless_unit.rescuable = true
+	assert_eq(CommandIssuer.click_target_type(Command.Type.NONE, ownerless_unit, MY_TEAM), Command.Type.NONE)
+	assert_eq(CommandIssuer.click_target_type(Command.Type.ATTACK_MOVE, ownerless_unit, MY_TEAM), Command.Type.NONE)
+
+func test_pvp_off_other_player_is_ground():
+	GameManager.pvp_enabled = false
+	assert_eq(CommandIssuer.click_target_type(Command.Type.NONE, enemy_unit, MY_TEAM), Command.Type.NONE)
+	assert_eq(CommandIssuer.click_target_type(Command.Type.ATTACK_MOVE, enemy_unit, MY_TEAM), Command.Type.NONE)
+	GameManager.pvp_enabled = true
+
+func test_pvp_off_neutrals_are_still_enemies():
+	GameManager.pvp_enabled = false
+	assert_eq(CommandIssuer.click_target_type(Command.Type.NONE, ownerless_unit, MY_TEAM), Command.Type.ATTACK)
+	GameManager.pvp_enabled = true
