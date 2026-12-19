@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://ecmah7j04cm2"]
+
+[ext_resource type="Script" uid="uid://bwhlrijqtfr66" path="res://ui/LeaderboardScreen.gd" id="1_2qbss"]
+
+[node name="LeaderboardScreen" type="Control" unique_id=1810219373]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_2qbss")
+
+[node name="TitleLabel" type="Label" parent="." unique_id=331655332]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -57.5
+offset_right = 57.5
+offset_bottom = 23.0
+grow_horizontal = 2
+text = "LEADERBOARD"
+horizontal_alignment = 1
+
+[node name="BoardDropdown" type="OptionButton" parent="." unique_id=566165588]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 504.0
+offset_top = 24.0
+offset_right = 536.0
+offset_bottom = 44.0
+
+[node name="GridContainer" type="GridContainer" parent="." unique_id=1438525933]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 480.0
+offset_top = 48.0
+offset_right = 520.0
+offset_bottom = 88.0
+theme_override_constants/h_separation = 24
+columns = 5
+
+[node name="BackButton" type="Button" parent="." unique_id=1092394230]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -40.0
+offset_right = 55.0
+offset_bottom = -9.0
+grow_vertical = 0
+text = "Back"
+
+[connection signal="item_selected" from="BoardDropdown" to="." method="_on_board_dropdown_item_selected"]
+[connection signal="pressed" from="BackButton" to="." method="_on_back_button_pressed"]
