@@ -2,9 +2,36 @@
 
 **Branch:** `expedition_bridge_mvp` (suggested), from `main` after Step 3 merges.
 **Goal:** the itch.io MVP. **Expedition Bridge Bounty**, a Mercenaries-style score attack, in single player and multiplayer. **Expedition Bridge** (the plain base map) gets the same real layout for pure PvP.
-**Status:** outline, with the spawning, neutral AI and match end design added 2026-12-17 (4.1a). Remaining questions in 4.1a "Still open" and 4.3.
+**Status:** designed. Dev answered the 4.3 questions on 2026-12-18 (4.0). Code notes for every section:
+- `step4_code_spawning.md`: spawn locations, the wave list, the director, neutral orders, reinforcements, rescuable units.
+- `step4_code_rules.md`: match end, the lobby's PvP and win condition options, solo Bounty, HUD, no saving on Bounty.
+- `step4_code_leaderboard.md`: rank grades and the Leaderboard screen.
 
 **Naming (dev, 2026-11-29):** *Expedition Bridge* is the base map: terrain, starting units, base match rules (including the countdown timer). *Expedition Bridge Bounty* inherits it and adds the score-attack layer: neutral spawns, light AI, reinforcements. Anything every map should have goes in the base (`BaseMap`, `MatchController`); anything only the score attack needs goes on Bounty.
+
+---
+
+## 4.0 Decisions, 2026-12-18 (dev)
+
+Where these conflict with anything below, **this section wins**.
+
+**Spawning**
+- **Spawn locations are nodes, not rectangles.** Whatever's most practical; StarCraft used rectangles because its triggers asked "is a unit inside this area", and nothing here does. A `SpawnLocation` is a numbered point with a grid, like `StartLocation`.
+- **Locations only say where.** Separate triggers decide when they're used and what spawns, so one location serves many purposes. The same points are also the destinations for patrols and attack-moves.
+- **Triggers are a hand-tuned list.** Each line: a unit group (e.g. 6 Lizardkin), a time (e.g. 20 s in), a random order from a list (Patrol, Idle, Attack-Move, Seek the player), and a random location from a list (e.g. 2, 4, 5 or 7). This replaces 4.1a's "alive floor" rule.
+- **Difficulty:** neutral Deathknights spawn after X kills. Lizardkin spawn on fixed time intervals, more of them toward the end (players will have more units by then).
+- **Reinforcements:** a fixed schedule, at a spawn location near each player's start. No cap on player units. **Bounty only**; the base map has none.
+
+**Match**
+- **7-minute timer** on every map and mode. No time extensions. Revisit later.
+- **Draws are fine** (and very unlikely).
+- **Head-to-Head is 1v1 for this release.** 4 players, FFA and 2v2 are the next release.
+- **Lobby checkbox "Player vs Player Enabled"** (Head-to-Head on Bounty), checked by default, with a hover tooltip. Checked: players can attack each other and score for those kills. Unchecked: players can't target each other's units and compete on score only.
+- **Lobby win condition** (Head-to-Head), set by the host. **Annihilation** (default): last team standing wins, highest score breaks ties. **Score**: highest score wins; the match still ends when a player loses every unit, and that player can still win on score. Co-Op and Archon keep their existing rules. (Assumed: applies to Head-to-Head on both maps. See `step4_code_rules.md` Part 0.)
+- **Rank grades on the end screen**, and a **Leaderboard** screen from the main menu showing score and grade.
+
+**Release**
+- A web build of single player if it's not far out of the way (useful for the job search). Downloads either way. See 4.5.
 
 ---
 
@@ -15,8 +42,10 @@
 | Expedition Bridge Bounty | Single player | 1 | You have your units. Neutral enemies spawn on the map; kill them for points before the timer runs out. Reinforcements spawn so you don't run out of units. |
 | Expedition Bridge Bounty | Co-Op | 2-4 | Same, all players on one team, shared score. |
 | Expedition Bridge Bounty | Archon | 2+ | Same, partners share one army. |
-| Expedition Bridge Bounty | Head-to-Head | 2-4 | Neutrals still spawn. Players compete for points (and can fight each other). Highest score at time up wins. |
-| **Expedition Bridge** | Head-to-Head only | 2-4 | The base map, **no neutrals**. Player vs. player only. |
+| Expedition Bridge Bounty | Head-to-Head | 2 (1v1) | Neutrals still spawn. Players compete for points. PvP and the win condition are lobby options (4.0). |
+| **Expedition Bridge** | Head-to-Head only | 2 (1v1) | The base map, **no neutrals**, no reinforcements. Player vs. player only. Win condition is a lobby option. |
+
+Player counts are for this release. Co-Op and Archon are recommended at 2 as well, so the map ships at `max_players = 2`; 4 players come with FFA and 2v2 next release.
 
 **Every match has a countdown timer** (dev, 2026-11-29). It's built in Step 3 (3.5) as base behavior: it pushes players to take risks for points, and it stops a match from stalling forever. Step 4 tunes it (see 4.3).
 
@@ -26,15 +55,15 @@
 
 **Carried over from Step 3:**
 - The neutral units and their checks (4.1a), and a shared `NEUTRAL_PLAYER_ID` constant (planned in Step 3, not added). It must never match a real slot.
-- Lay the map out for real: up to 4 starting areas (`StartSlot0`-`StartSlot3`), `max_players = 4`. Do the layout in the base scene so both maps get it.
-- The 3-4 player test rows: H2H at 3 and 4, Co-Op at 4, Archon as two pairs.
+- Lay the map out for real, in the base scene so both maps get it. **2 starting areas for this release** (4.0); 4 next release.
+- ~~The 3-4 player test rows~~ Next release, with FFA and 2v2.
 - Single player on Bounty. `MapSetup.gd` hides `for_multiplayer` maps, so change its filter to "maps that support 1 player" (`min_players <= 1`) and set `min_players = 1` on Bounty (not the base map).
 
 The score/combo system is already the Mercenaries part. Co-Op and Archon share a team score (`GameManager.Teams[team].score_manager`); H2H gives each team its own, which is what "compete for points" needs.
 
 ## 4.1a Spawning, neutral AI and match end (design, 2026-12-17)
 
-Where this conflicts with 4.2 or 4.3, this section wins.
+Where this conflicts with 4.2 or 4.3, this section wins. **4.0 (2026-12-18) wins over this section.** Superseded lines are marked.
 
 ### Decided (dev)
 
@@ -42,13 +71,13 @@ Where this conflicts with 4.2 or 4.3, this section wins.
 - **A Bounty match ends when 500 neutrals in total have been slain**, when the timer runs out, or when the players lose every unit.
 - **500 is an "SSS rank" number.** You're not supposed to reach it, so the timer is the normal end. The scale should still feel big: groups of around 20 late in the match.
 - **Losing every unit is a loss, even with reinforcements on the way, in solo too.** (For Bounty, this replaces the 2026-12-13 "solo is free play" rule. May be revisited.) That's the core risk/reward: splitting your army covers more ground and scores faster, but each part is weaker. Overextend and you die.
-- **No lulls.** Neutrals spawn often enough that there's always something to fight. Triggers can be kills, elapsed time, or both.
+- **No lulls.** Neutrals spawn often enough that there's always something to fight. Triggers can be kills, elapsed time, or both. (2026-12-18: done by tuning the wave list, not by an alive floor.)
 - **Neutrals vary.** Some hunt the players, some patrol, and so on. Hunters may cheat and know where the player units are.
 - **Rescuable units get their own color**, and switch to the player's color when rescued.
 - **Two rescuable Lizardkin near each player's start** on Bounty, to teach the idea before anyone meets the rescuable Deathknight.
 - **Enemy Deathknights spawn too:** very dangerous, with a huge bounty. Stats may need softening.
 - **Randomness is welcome** (spawn spots, rescue spots), so each run feels different. Competitive balance is for much later.
-- **Head-to-Head on Bounty: last team standing wins**, whatever the score. Fine for now; revisit after playtesting.
+- ~~**Head-to-Head on Bounty: last team standing wins**, whatever the score.~~ Superseded 2026-12-18: the lobby's win condition decides (4.0).
 - **Reinforcements don't come from `StartLocation`.** That stays "what you begin with".
 - **Co-Op: a wiped-out player comes back with the next reinforcements** if their partner is still alive.
 - **Combo timer:** playtest first, and shorten it if a combo is too easy to keep going.
@@ -58,13 +87,13 @@ Where this conflicts with 4.2 or 4.3, this section wins.
 
 | Piece | Where | Job |
 |---|---|---|
-| `SpawnLocation` | Map node, `@tool` like `StartLocation` | A rectangle drawn in the editor, like StarCraft's locations. Only says *where*: size, and who it's for (neutrals or a player slot). |
+| `SpawnLocation` | Map node, `@tool` like `StartLocation` | ~~A rectangle~~ A numbered point with a grid (2026-12-18). Only says *where*; the waves say who it's for. |
 | Spawn function | `BaseMap` | Creates units on every peer with matching names (4.2 item 1). |
 | Neutral director | `ExpeditionBridgeBounty.tscn`, host only | What spawns, when, where, and its orders. |
 | Reinforcement director | Same scene, host only | Same spawn function, its own schedule. |
-| Patrol points | `Marker2D`s on the map | Destinations for patrols and raids. |
+| ~~Patrol points~~ | ~~`Marker2D`s on the map~~ | 2026-12-18: the spawn locations double as destinations. |
 
-Patrol points are placed by hand. Random points on a map of bridges and water can land somewhere silly, and you want to choose which bridges get guarded. The director picks *which* point at random.
+Patrol points (now spawn locations) are placed by hand. Random points on a map of bridges and water can land somewhere silly, and you want to choose which bridges get guarded. The director picks *which* point at random.
 
 ### Neutral orders
 
@@ -86,7 +115,9 @@ Spawn neutrals in small groups. Each group gets one role when it spawns:
 
 ### Keeping the action going
 
-Use a **floor** as the main rule: when fewer than N neutrals are alive, spawn the next group. It adapts to how fast the players kill, so there can't be a lull. Kills and elapsed time then raise N, change the roles and bring in tougher units.
+**Superseded 2026-12-18:** spawns are a fixed, hand-tuned schedule (4.0), not a floor. Kept for the reasoning; "don't spawn on top of a player" and "keep spawning until the 500th kill" still apply and are in the director.
+
+~~Use a **floor** as the main rule:~~ when fewer than N neutrals are alive, spawn the next group. It adapts to how fast the players kill, so there can't be a lull. Kills and elapsed time then raise N, change the roles and bring in tougher units.
 
 - **Set a cap too**, so slow players aren't buried and performance stays predictable.
 - **Don't spawn on top of a player.** Skip spawn locations with player units within a set distance.
@@ -233,11 +264,16 @@ Give enemy Deathknights their own `UnitData`, like the other neutrals. Then soft
 
 ### Still open
 
-- **Save/load in single player:** kill count, spawn name counter, director timers and each group's role all need saving.
+- ~~**Save/load in single player**~~ Resolved: no saving on Bounty (`step4_code_rules.md` Part 6). Load rebuilds the map without the director, and saving a score-attack run lets you replay it from the middle.
 
 ### Neutral checks (moved from Step 3's 3.7)
 
 - [ ] Bounty, H2H: neutrals are hostile to both corners and don't count toward last team standing.
+- [ ] Bounty, H2H, PvP unchecked: neither side's units attack the other's, right-click on an enemy player's unit walks there, neutrals still attack both. Same on both peers.
+- [ ] Bounty, H2H, PvP checked: killing the other player's units pays their bounty.
+- [ ] H2H, Score win condition: the player who's wiped out but ahead on score gets Victory on both screens.
+- [ ] Waves: a `KILLS` wave fires at the right kill on the host, and clients see it.
+- [ ] Reinforcements spawn at each filled slot's location, belong to that slot, and none spawn on the base map.
 - [ ] Bounty, Co-Op: allied units ignore each other, both players' units attack neutrals, and neutrals attack both.
 - [ ] Bounty, Co-Op: losing every unit is Defeat for both, even with reinforcements due.
 - [ ] Bounty, Archon: both partners' shared army fights neutrals, same result on both peers.
@@ -281,37 +317,65 @@ Give enemy Deathknights their own `UnitData`, like the other neutrals. Then soft
 
 ## 4.3 Questions to answer before starting
 
+**Answered 2026-12-18.** See 4.0. The list stays for the record, with each answer.
+
 **Match structure**
 - ~~How does a match end?~~ **Decided:** a countdown timer, in every mode (Step 3, 3.5). Bounty also ends at 500 neutral kills (4.1a). Still open:
-  - How long? Different per mode or player count?
-  - Fixed per map (`MapInfo.time_limit_sec`), or a lobby setting?
-  - Time extensions for kills or pickups (like Mercenaries' time bonuses)?
-  - Sudden death on an H2H tie, or is a draw fine?
-- Rank grades (S/A/B) on the end screen? They're already a long-term goal for the campaign.
+  - How long? **7 minutes, every map and mode.**
+  - Fixed per map, or a lobby setting? **Per map (`time_limit_sec = 420`).** Revisit later.
+  - Time extensions? **No.**
+  - Sudden death on an H2H tie, or is a draw fine? **A draw is fine.**
+- Rank grades on the end screen? **Yes, plus a Leaderboard screen** (`step4_code_leaderboard.md`).
 
 **Neutrals**
-- Which units are neutrals (Deathknights?), how many, how often, where from?
+- Which units are neutrals, how many, how often, where from? **A hand-tuned wave list** (`step4_code_spawning.md` Part 7 has a starting one).
 - ~~Do they hunt players, wander, or guard spots?~~ **Decided:** a mix of roles (4.1a). (Ties into the old Hide & Seek ideas: enemy bands, score crystals.)
-- Does difficulty scale with player count, or ramp as the timer runs down?
+- Does difficulty scale with player count, or ramp as the timer runs down? **Ramps:** Lizardkin by time (more near the end), Deathknights by kills.
 
 **Reinforcements**
 - Trigger: not score or combo (decided). Recommended: a fixed schedule (4.1a).
-- Where do they arrive? Recommended: a `SpawnLocation` near your start.
-- Is there a cap?
+- Where do they arrive? **A `SpawnLocation` near your start.**
+- Is there a cap? **No.**
 
 **Head-to-Head on Bounty**
-- Up to 4 players, free-for-all. Teams (2v2) too?
-- Points for killing other players' units, or only neutrals?
+- Up to 4 players, free-for-all. Teams (2v2) too? **1v1 now; 4-player FFA and 2v2 next release.**
+- Points for killing other players' units, or only neutrals? **Lobby checkbox "Player vs Player Enabled"**, on by default.
 - Kill credit when two players hit the same neutral: last hit (simplest; it's what the bounty path does now, verify).
 
 **Expedition Bridge (base map, PvP)**
-- Win condition: last team standing, with the timer's highest score as the tiebreak (what Step 3 does), or something else?
-- Reinforcements on or off? If on, they'd be base behavior, not Bounty's.
+- Win condition? **Lobby option: Annihilation (default) or Score.**
+- Reinforcements on or off? **Off.** Bounty only.
 
 **Release**
-- Web build (SP only) in the MVP or not? (`multiplayer_sync.md` 3.3, and the leftover Step 2.6 item)
+- Web build (SP only) in the MVP or not? **If it's cheap. Recommended yes; see 4.5.**
 - The itch.io "Playing online" section from `multiplayer_sync.md` 3.2.
 
 ## 4.4 Done when
 
-To be filled in once the questions above are answered.
+- [ ] Solo Bounty is in the single player map list and plays a full 7 minutes: waves arrive on schedule, neutrals Idle/Patrol/Attack-Move/Seek, Deathknights after kills, reinforcements every minute.
+- [ ] Losing every unit ends a solo run. The 500th kill ends it with Victory (test with a small target).
+- [ ] The end screen shows the grade, and a top-10 score asks for initials and lands on the Leaderboard.
+- [ ] The Leaderboard opens from the title screen and survives a restart of the game.
+- [ ] Co-Op and Archon on Bounty, 2 players: shared score, same waves on both peers, the desync monitor quiet.
+- [ ] Head-to-Head on both maps: both win conditions work; on Bounty the PvP checkbox works and shows its tooltip.
+- [ ] Rescuable units: starter Lizardkin and one guarded Deathknight, magenta, rescued on both peers alike.
+- [ ] The base map has no neutrals and no reinforcements.
+- [ ] No Save button on Bounty.
+- [ ] All GUT tests pass, including the new ones in the three code-note files.
+- [ ] Release builds: Windows, macOS, Linux downloads; web build of single player if 4.5 goes smoothly. Test maps hidden (`cleanup_and_extras.md`, "Before release").
+
+## 4.5 Release: downloads and a web build
+
+**Recommendation: do the web build.** For a job search, a "play in browser" link is the version people actually try: a recruiter or hiring manager will click Play, but few will download, unzip and get past an unsigned-app warning. Keep the downloads too: they're the only way to play multiplayer, and the web build can't do multiplayer at all.
+
+**How far out of the way it is:** probably an evening if nothing surprises you. The risks are the renderer and the color shader (below), and you'll know within the first test export.
+
+### The plan
+
+**Dev decided (2026-12-18): do it.** The full plan, with code, is in `release_web_build.md`: a one-hour test export first as the decision point, then the fixes (keeping ENet/UPnP out of `NetworkManager` if the web templates lack them, display settings, hidden menu items, edge scrolling, saving options), then the itch.io page.
+
+### Desktop downloads
+
+- **Windows / Linux:** export and zip. No extra steps.
+- **macOS:** an unsigned app gets a Gatekeeper warning. Say on the itch.io page: "right-click the app, choose Open, then Open". Signing and notarizing needs a paid Apple developer account; not worth it for the MVP.
+- The itch.io "Playing online" section from `multiplayer_sync.md` 3.2 (port forwarding, Tailscale) goes on the same page.

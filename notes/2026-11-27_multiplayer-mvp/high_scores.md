@@ -1,7 +1,9 @@
-# High Score Screen (plan, 2026-12-13)
+# High Score Screen (plan, 2026-12-13), now the Leaderboard
+
+**Update 2026-12-18 (dev):** it's called the **Leaderboard**, opened from the main menu, and it shows each entry's **rank grade** next to the score. The end screen shows the grade too. Code: `step4_code_leaderboard.md`. Where this plan and that file differ, the code file wins.
 
 **Idea (dev, 2026-12-13):** an arcade-style high score table. Shows the best scores and gives players a reason to replay for a higher one.
-**Status:** plan. Code notes get written when you start it.
+**Status:** plan, with code notes in `step4_code_leaderboard.md` (2026-12-18).
 **When:** **Step 4**, after the Bounty match rules settle (`step4_mercenaries_mvp.md` 4.2 item 5). Reasons below.
 
 ---
@@ -24,12 +26,12 @@ It's a self-contained feature: one data file, one class, one screen, plus a hook
         EXPEDITION BRIDGE BOUNTY
       < SOLO >   CO-OP 2P   ARCHON
 
-   RANK   NAME   SCORE       DATE
-    1ST   RYN    00048210   12/20
-    2ND   AAA    00031900   12/19
-    3RD   ZED    00027450   12/20
+   RANK   NAME   SCORE      GRADE   DATE
+    1ST   RYN    00048210   A       12/20
+    2ND   AAA    00031900   B       12/19
+    3RD   ZED    00027450   B       12/20
     ...
-   10TH   ---    00000000
+   10TH   ---    00000000   -       --/--
 ```
 
 - One table per **board**. Left/right (or tabs) switches boards.
@@ -114,7 +116,6 @@ No autoload: nothing needs it during a match except the end screen, which calls 
 ## Later, not in the MVP
 
 - **Online leaderboard.** Needs the Go server (`multiplayer_sync.md` 3.4) and some cheat resistance. A local file is trivially editable, which is fine for a local table.
-- **Rank grades (S/A/B)** on the end screen (already a Step 4 question). They'd sit next to the high score message.
 - Per-player stats (kills, best combo) on the table.
 - Campaign per-mission high scores (`notes/completed/2026-05-08/general_feedback.md`). Same `HighScores` class, a different board key.
 
