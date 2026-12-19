@@ -22,6 +22,7 @@ var starting_camera_position = null
 @onready var command_card_ui = $CanvasLayer/CommandCardUI
 @onready var match_timer_label = $CanvasLayer/MatchTimerLabel
 @onready var end_screen = $CanvasLayer/EndScreen
+@onready var team_scores = $CanvasLayer/TeamScores
 
 func _ready():
 	set_multiplayer_authority(network_id)
@@ -64,6 +65,8 @@ func connect_match_controller(match_controller: MatchController) -> void:
 	if not is_local():
 		return
 	match_timer_label.set_match_controller(match_controller)
+	team_scores.set_match_controller(match_controller)
+	end_screen.set_match_controller(match_controller)
 	match_controller.match_ended.connect(_on_match_ended)
 
 func _on_match_ended(reason: int, winning_team: int, final_scores: Dictionary) -> void:

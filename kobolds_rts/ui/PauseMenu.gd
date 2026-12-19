@@ -15,6 +15,11 @@ func _ready():
 		restart_button.visible = false
 		save_game_button.visible = false
 		load_game_button.visible = false
+	# Score attack: a save would let you retry a run from the middle, and a load
+	# rebuilds the map without Bounty's director
+	var map_info = MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
+	if map_info != null and map_info.score_attack:
+		save_game_button.visible = false
 	if not SaveLoadManager.has_save():
 		load_game_button.disabled = true
 

@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://cd5qoxut68b7m" path="res://src/player/CommandIssuer.gd" id="6_ebyyx"]
 [ext_resource type="PackedScene" uid="uid://byqng00rscups" path="res://ui/CommandCardUI.tscn" id="6_v7rlw"]
 [ext_resource type="Script" uid="uid://cw584xtgexsse" path="res://src/player/PlayerInput.gd" id="7_bj1ma"]
+[ext_resource type="PackedScene" uid="uid://mph0lr7el1xi" path="res://ui/TeamScores.tscn" id="10_ojh85"]
 [ext_resource type="PackedScene" uid="uid://dfu23c64cyq2j" path="res://ui/MatchTimerLabel.tscn" id="11_es4xk"]
 [ext_resource type="PackedScene" uid="uid://qr77sq8vew4a" path="res://ui/EndScreen.tscn" id="12_g183x"]
 
@@ -52,6 +53,12 @@ script = ExtResource("7_bj1ma")
 z_as_relative = false
 
 [node name="ScoreHUD" parent="CanvasLayer" unique_id=1532806386 instance=ExtResource("5_565yv")]
+
+[node name="TeamScores" parent="CanvasLayer" unique_id=1188613607 instance=ExtResource("10_ojh85")]
+offset_left = 4.0
+offset_top = 15.0
+offset_right = 5.0
+offset_bottom = 16.0
 
 [node name="CommandCardUI" parent="CanvasLayer" unique_id=675917095 instance=ExtResource("6_v7rlw")]
 

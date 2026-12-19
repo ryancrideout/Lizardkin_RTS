@@ -4,6 +4,18 @@ var _map: MapInfo = null
 
 # A lobby is for playing together. Single player starts from MapSetup instead.
 const MIN_ONLINE_PLAYERS := 2
+const PVP_TOOLTIP := "Checked: players can attack each other's units, and score points for those kills.\n" \
+	+ "Unchecked: you can't target the other player's units. You compete on score only."
+const WIN_CONDITIONS := {
+	MatchController.WinCondition.ANNIHILATION: {
+		"name": "Annihilation",
+		"tooltip": "The last team with units left wins. If time runs out, the highest score wins.",
+	},
+	MatchController.WinCondition.SCORE: {
+		"name": "Score",
+		"tooltip": "The highest score wins. The match still ends early if a team loses every unit,\nbut that team can still win on score.",
+	},
+}
 
 @onready var game_name_label: Label = %GameNameLabel
 @onready var map_preview: TextureRect = %MapPreview
@@ -12,6 +24,10 @@ const MIN_ONLINE_PLAYERS := 2
 @onready var mode_dropdown: OptionButton = %ModeDropdown
 @onready var player_rows: VBoxContainer = %PlayerRows
 @onready var start_button: Button = %StartButton
+@onready var pvp_header: Label = %PvpHeader
+@onready var pvp_check_box: CheckBox = %PvpCheckBox
+@onready var win_condition_header: Label = %WinConditionHeader
+@onready var win_condition_dropdown: OptionButton = %WinConditionDropdown
 
 func _ready() -> void:
 	# Running this scene on its own (F6) has no lobby to show.
@@ -25,6 +41,12 @@ func _ready() -> void:
 	start_button.visible = is_host
 	mode_dropdown.visible = is_host
 	mode_label.visible = not is_host
+	# Clients see the host's choices but can't change them.
+	pvp_check_box.disabled = not is_host
+	win_condition_dropdown.disabled = not is_host
+	pvp_check_box.tooltip_text = PVP_TOOLTIP
+	pvp_header.tooltip_text = PVP_TOOLTIP
+	pvp_header.mouse_filter = Control.MOUSE_FILTER_STOP   # Labels ignore the mouse, so no tooltip otherwise
 	_refresh()
 
 func _refresh() -> void:
@@ -40,8 +62,30 @@ func _refresh() -> void:
 	map_preview.texture = _map.thumbnail
 	mode_label.text = MapInfo.MODE_NAMES.get(settings.mode, "?")
 	_refresh_mode_dropdown(settings.mode)
+	_refresh_match_options(settings)
 	_rebuild_player_rows(settings.mode)
 	_refresh_start_button()
+
+# --- Head-to-Head options (host only) -----------------------------------------
+
+func _refresh_match_options(settings: Dictionary) -> void:
+	var head_to_head: bool = settings.mode == MapInfo.Mode.HEAD_TO_HEAD
+	var show_pvp := head_to_head and _map.score_attack   # the base map is always PvP
+	pvp_header.visible = show_pvp
+	pvp_check_box.visible = show_pvp
+	# no_signal: a refresh must not echo back into set_pvp_enabled().
+	pvp_check_box.set_pressed_no_signal(settings.get("pvp_enabled", true))
+
+	win_condition_header.visible = head_to_head
+	win_condition_dropdown.visible = head_to_head
+	if win_condition_dropdown.item_count == 0:
+		for condition in WIN_CONDITIONS:
+			win_condition_dropdown.add_item(WIN_CONDITIONS[condition].name, condition)
+			var index := win_condition_dropdown.get_item_index(condition)
+			win_condition_dropdown.set_item_tooltip(index, WIN_CONDITIONS[condition].tooltip)
+	var selected: int = settings.get("win_condition", MatchController.WinCondition.ANNIHILATION)
+	win_condition_dropdown.select(win_condition_dropdown.get_item_index(selected))
+	win_condition_dropdown.tooltip_text = WIN_CONDITIONS[selected].tooltip
 
 # --- Mode (host only) --------------------------------------------------------
 
@@ -141,3 +185,9 @@ func _on_leave_button_pressed() -> void:
 	# Client leaving: the host gets peer_disconnected -> lobby_changed -> its rows update.
 	NetworkManager.leave()
 	get_tree().change_scene_to_file(Screens.MULTIPLAYER_MENU)
+
+func _on_pvp_check_box_toggled(pressed: bool) -> void:
+	NetworkManager.set_pvp_enabled(pressed)
+
+func _on_win_condition_dropdown_item_selected(index: int) -> void:
+	NetworkManager.set_win_condition(win_condition_dropdown.get_item_id(index))
