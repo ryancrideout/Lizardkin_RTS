@@ -5,6 +5,8 @@ const REASON_TEXT := {
 	MatchController.EndReason.NEUTRALS_CLEARED: "All neutrals defeated",
 	MatchController.EndReason.PLAYERS_ELIMINATED: "All units lost",
 	MatchController.EndReason.TIME_UP: "Time's up",
+	MatchController.EndReason.KILL_TARGET_REACHED: "Bounty complete",
+	MatchController.EndReason.TEAM_WIPED_OUT: "A team lost every unit. Highest score wins",
 }
 
 @onready var headline_label: Label = $CenterContainer/VBoxContainer/HeadlineLabel

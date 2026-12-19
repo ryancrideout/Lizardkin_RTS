@@ -2,6 +2,9 @@ extends Control
 
 var _map: MapInfo = null
 
+# A lobby is for playing together. Single player starts from MapSetup instead.
+const MIN_ONLINE_PLAYERS := 2
+
 @onready var game_name_label: Label = %GameNameLabel
 @onready var map_preview: TextureRect = %MapPreview
 @onready var map_label: Label = %MapLabel
@@ -124,8 +127,9 @@ func _swatch_color(color_id: String) -> Color:
 
 func _refresh_start_button() -> void:
 	var count := GameManager.Players.size()
+	var needed := maxi(_map.min_players, MIN_ONLINE_PLAYERS)
 	start_button.text = "Start Game (%d/%d)" % [count, _map.max_players]
-	start_button.disabled = count < _map.min_players or count > _map.max_players
+	start_button.disabled = count < needed or count > _map.max_players
 
 func _on_start_button_pressed() -> void:
 	start_button.disabled = true  # load_match changes scene at the end of the frame

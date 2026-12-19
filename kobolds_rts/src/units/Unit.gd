@@ -324,6 +324,8 @@ func deal_damage() -> void:
 		return
 	var target = targeting.get_target()
 	if target != null:
+		if not GameManager.pvp_enabled and target.unit_owner != null and unit_owner != null and target.unit_owner.team != unit_owner.team:
+			return
 		var attacker_team = unit_owner.team if unit_owner else null
 		# Attack-move can target your own units. Don't let killing one pay out
 		# its score bounty to your own team.

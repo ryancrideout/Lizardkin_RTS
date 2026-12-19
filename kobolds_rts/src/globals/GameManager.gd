@@ -24,6 +24,10 @@ const NEUTRAL_PLAYER_ID := -1
 var game_type = SINGLE_PLAYER
 var is_loaded_game = false
 var current_map_scene_path = ""
+# False only in a Bounty Head-to-Head match with the lobby's PvP box unchecked.
+# BaseMap sets it at the start of every match. Read by Unit.is_enemy_of() and
+# CommandIssuer.click_target_type().
+var pvp_enabled := true
 
 # Matches VisionComponent.SCAN_INTERVAL: vision can't change faster than units rescan.
 const TEAM_VISION_CACHE_MS := 200

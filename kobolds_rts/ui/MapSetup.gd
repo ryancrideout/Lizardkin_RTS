@@ -19,8 +19,8 @@ func set_category(new_category: MapInfo.Category) -> void:
 	category = new_category
 
 func _populate_map_list() -> void:
-	# Fetch maps, but exclude those that are just for multiplayer.
-	current_maps = MapRegistry.get_maps(category).filter(func(map): return !map.for_multiplayer)
+	# Any map one player can play, including ones that are also multiplayer (Bounty).
+	current_maps = MapRegistry.get_maps(category).filter(func(map): return map.min_players <= 1)
 	map_item_list.clear()
 	selected_map = null
 	map_preview.texture = null

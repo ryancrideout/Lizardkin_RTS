@@ -52,12 +52,14 @@ func _ready():
 		monitor.name = "DesyncMonitor"
 		add_child(monitor)
 		
+	var map_info := _map_info()
 	var match_controller = preload("res://src/globals/MatchController.gd").new()
 	match_controller.name = "MatchController"
-	match_controller.setup(_time_limit_sec())
+	match_controller.setup(map_info.time_limit_sec if map_info != null else 0)
+	if map_info != null:
+		match_controller.set_rules(map_info.neutral_kill_target, _win_condition(), map_info.score_attack)
 	add_child(match_controller)
-	for player in players:
-		player.connect_match_controller(match_controller)
+	GameManager.pvp_enabled = _pvp_enabled()
 
 func _spawn_start_locations():
 	var seen_slots := {}
@@ -229,10 +231,13 @@ func _has_connected_controller(player_id: int, except_network_id: int) -> bool:
 			return true
 	return false
 
-func _time_limit_sec() -> int:
-	var map_info
-	map_info = MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
-	return map_info.time_limit_sec if map_info != null else 0
+func _map_info() -> MapInfo:
+	return MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
+
+func _win_condition() -> int:
+	if GameManager.get_game_type() != GameManager.MULTI_PLAYER:
+		return MatchController.WinCondition.ANNIHILATION
+	return NetworkManager.match_settings.get("win_condition", MatchController.WinCondition.ANNIHILATION)
 
 # Everything a unit needs from the map once it's in the tree.
 func _register_unit(unit: Unit) -> void:
@@ -343,3 +348,12 @@ func rescue_unit(unit_name: String, new_player_id: int) -> void:
 	set_unit_owner(unit)          # owner, player color, health bar border, command rights
 	unit.visible = true           # fog only toggles other teams' units
 	unit.flash_command_target(Unit.FOLLOW_FLASH_COLOR)
+
+func _pvp_enabled() -> bool:
+	var map_info := _map_info()
+	# The checkbox is only offered on score-attack maps. Everywhere else players can always fight.
+	if map_info == null or not map_info.score_attack:
+		return true
+	if GameManager.get_game_type() != GameManager.MULTI_PLAYER:
+		return true
+	return NetworkManager.match_settings.get("pvp_enabled", true)

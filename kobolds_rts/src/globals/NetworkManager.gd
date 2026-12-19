@@ -24,6 +24,8 @@ const DEFAULT_MATCH_SETTINGS := {
 	"game_name": "",
 	"map_path": "",
 	"mode": MapInfo.Mode.HEAD_TO_HEAD,
+	"pvp_enabled": true,
+	"win_condition": MatchController.WinCondition.ANNIHILATION,
 }
 
 # Host-decided, sent to clients along with GameManager.Players.
@@ -72,7 +74,8 @@ func host(player_name: String, color: String, settings: Dictionary, port := DEFA
 	multiplayer.multiplayer_peer = peer
 	_start_upnp(port)
 	_port = port
-	match_settings = settings.duplicate()
+	match_settings = DEFAULT_MATCH_SETTINGS.duplicate()
+	match_settings.merge(settings, true)
 	phase = Phase.LOBBY
 	_joined = true
 	GameManager.Players.clear()
@@ -205,6 +208,16 @@ func _on_peer_authentication_failed(network_id: int) -> void:
 	if not multiplayer.is_server() and network_id == 1:
 		# auth_timeout: the host never answered. Most likely a build from before auth existed.
 		_fail_join("Couldn't join. The host may be running a different version of the game.")
+
+func set_pvp_enabled(enabled: bool) -> void:
+	if multiplayer.is_server():
+		match_settings.pvp_enabled = enabled
+		_broadcast_lobby()
+
+func set_win_condition(condition: int) -> void:
+	if multiplayer.is_server():
+		match_settings.win_condition = condition
+		_broadcast_lobby()
 
 # --- Lobby -------------------------------------------------------------------
 

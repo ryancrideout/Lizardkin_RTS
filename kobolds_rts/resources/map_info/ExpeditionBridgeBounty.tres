@@ -7,10 +7,12 @@
 script = ExtResource("1_7tpqe")
 display_name = "Expedition Bridge Bounty"
 scene_path = "res://maps/ExpeditionBridge/ExpeditionBridgeBounty.tscn"
-min_players = 2
 max_players = 2
 thumbnail = ExtResource("2_ptbrc")
 for_multiplayer = true
 supported_modes = Array[int]([0, 1, 2])
 time_limit_sec = 420
+score_attack = true
+neutral_kill_target = 500
+grade_thresholds = Array[int]([10000, 25000, 50000, 90000, 150000])
 metadata/_custom_type_script = "uid://bfsxed7i4b4ic"
