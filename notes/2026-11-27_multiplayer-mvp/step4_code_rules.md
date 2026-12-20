@@ -373,7 +373,12 @@ And where the controller is made:
 	if map_info != null:
 		match_controller.set_rules(map_info.neutral_kill_target, _win_condition(), map_info.score_attack)
 	add_child(match_controller)
+	# Keep these two lines from before. Without them there's no timer, no team scores and no end screen.
+	for player in players:
+		player.connect_match_controller(match_controller)
 ```
+
+(Fixed 2026-12-19: the first version of this block left out the `connect_match_controller` loop, so following it removed the loop.)
 
 ### 3b. `EndScreen`: text for the new reasons
 
