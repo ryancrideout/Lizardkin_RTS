@@ -5,7 +5,7 @@ class_name BountyDirector
 # Host only. Runs the SpawnWave list: spawns neutrals and reinforcements, gives neutrals
 # their orders, re-aims the seekers, and frees rescuable units. Clients have this node too
 # (it's in the scene), but it does nothing there: everything it decides reaches them
-# through BaseMap's RPCs.
+# through MapSpawner's RPCs.
 
 @export var waves: Array[SpawnWave] = []
 ## 0 = a new random seed every match. Set one to replay a run exactly (single player).
@@ -20,6 +20,8 @@ class_name BountyDirector
 const RESCUE_CHECK_INTERVAL := 0.2
 
 var _map: BaseMap
+var _spawner: MapSpawner
+var _spawn_locations: Dictionary = {}   # id -> SpawnLocation. Host only.
 var _match: MatchController
 var _rng := RandomNumberGenerator.new()
 var _active := false
@@ -39,7 +41,9 @@ func _ready() -> void:
 	await _map.ready
 	if not multiplayer.is_server():
 		return
+	_spawner = _map.get_node("MapSpawner")
 	_match = _map.get_node("MatchController")
+	_collect_spawn_locations()
 	_match.neutral_kills_changed.connect(_on_neutral_kills_changed)
 	_match.match_ended.connect(_on_match_ended)
 	if fixed_seed != 0:
@@ -90,6 +94,16 @@ func _fire_if_due(i: int, now: float) -> void:
 
 # --- Spawning ----------------------------------------------------------------
 
+# Every SpawnLocation on the map is in the group by now (we waited for the map's ready).
+func _collect_spawn_locations() -> void:
+	for location in get_tree().get_nodes_in_group("SpawnLocation"):
+		if _spawn_locations.has(location.id):
+			push_warning("Two spawn locations use id %d: %s" % [location.id, location.name])
+		_spawn_locations[location.id] = location
+
+func _get_spawn_location(id: int) -> SpawnLocation:
+	return _spawn_locations.get(id)
+
 func _fire(i: int) -> void:
 	var wave := waves[i]
 	if wave.units.is_empty():
@@ -109,8 +123,8 @@ func _fire_neutral(i: int) -> void:
 		return
 	_last_location = location
 	var order := _pick_order(wave, location)
-	var names := _map.spawn_group(wave.units, _positions(wave, location),
-		GameManager.NEUTRAL_PLAYER_ID, order.command, wave.rescuable)
+	var names
+	names = _spawner.spawn_group(wave.units, _positions(wave, location), GameManager.NEUTRAL_PLAYER_ID, order.command, wave.rescuable)
 	if order.seek:
 		_seekers.append(names)
 	if wave.rescuable:
@@ -122,14 +136,14 @@ func _fire_each_player(wave: SpawnWave) -> void:
 		if slot >= wave.slot_locations.size():
 			push_warning("Wave '%s': no slot_locations entry for slot %d" % [wave.label, slot])
 			continue
-		var location := _map.get_spawn_location(wave.slot_locations[slot])
+		var location := _get_spawn_location(wave.slot_locations[slot])
 		if location == null:
 			push_warning("Wave '%s': no SpawnLocation %d" % [wave.label, wave.slot_locations[slot]])
 			continue
 		_last_location = location
 		# A rescuable wave stays neutral until someone frees it (the starter Lizardkin).
 		var owner_id: int = GameManager.NEUTRAL_PLAYER_ID if wave.rescuable else slot
-		var names := _map.spawn_group(wave.units, _positions(wave, location), owner_id, {}, wave.rescuable)
+		var names := _spawner.spawn_group(wave.units, _positions(wave, location), owner_id, {}, wave.rescuable)
 		if wave.rescuable:
 			_rescuables.append_array(names)
 
@@ -152,7 +166,7 @@ func _pick_location(i: int) -> SpawnLocation:
 	for attempt in wave.locations.size():
 		if _bags[i].is_empty():
 			_bags[i] = _shuffled(wave.locations)
-		var location := _map.get_spawn_location(_bags[i].pop_back())
+		var location := _get_spawn_location(_bags[i].pop_back())
 		if location == null:
 			continue
 		if fallback == null:
@@ -195,7 +209,7 @@ func _pick_target(wave: SpawnWave, from: SpawnLocation) -> SpawnLocation:
 	var choices := wave.order_targets.filter(func(id): return id != from.id)
 	if choices.is_empty():
 		return null
-	return _map.get_spawn_location(choices[_rng.randi_range(0, choices.size() - 1)])
+	return _get_spawn_location(choices[_rng.randi_range(0, choices.size() - 1)])
 
 func _command(type: Command.Type, at: Vector2) -> Dictionary:
 	return Command.new(type, at, Time.get_ticks_msec()).to_dict()
@@ -216,8 +230,7 @@ func _aim_seekers() -> void:
 		var victim = _nearest_player_unit(_center(not_fighting))
 		if victim == null:
 			continue
-		_map.order_units.rpc(not_fighting.map(func(u): return String(u.name)),
-			_command(Command.Type.ATTACK_MOVE, victim.position))
+		_spawner.order_units.rpc(not_fighting.map(func(u): return String(u.name)), _command(Command.Type.ATTACK_MOVE, victim.position))
 	_seekers = still_alive
 
 func _is_fighting(unit) -> bool:
@@ -237,7 +250,7 @@ func _check_rescues() -> void:
 		if rescuer == null:
 			waiting.append(unit_name)
 		else:
-			_map.rescue_unit.rpc(unit_name, rescuer.player_id)
+			_spawner.rescue_unit.rpc(unit_name, rescuer.player_id)
 	_rescuables = waiting
 
 func _closest_rescuer(unit: Unit):

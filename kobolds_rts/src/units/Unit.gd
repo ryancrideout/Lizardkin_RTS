@@ -80,7 +80,7 @@ const TARGET_FLASH_DURATION := 1.0
 var _target_flash_tween: Tween = null
 
 # Nobody's enemy until a player unit walks up to it; then BountyDirector hands it over
-# (BaseMap.rescue_unit). Set before add_child.
+# (MapSpawner.rescue_unit). Set before add_child.
 var rescuable := false
 
 const RESCUABLE_COLOR := Color(1.0, 0.0, 1.0)
@@ -384,7 +384,7 @@ func is_enemy_of(other: Unit) -> bool:
 		return false
 	return GameManager.pvp_enabled
 
-# BaseMap._register_unit() calls this after add_child (the health bar's _ready() sets the
+# BaseMap.register_unit() calls this after add_child (the health bar's _ready() sets the
 # grey border first). set_unit_owner() replaces both when the unit is rescued.
 func make_rescuable_look() -> void:
 	material = RESCUABLE_MATERIAL

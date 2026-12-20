@@ -58,8 +58,8 @@ func _ready() -> void:
 	_free_play = is_free_play(players_at_start, score_attack)
 	for unit in get_tree().get_nodes_in_group("Unit"):
 		_watch_unit(unit)
-	# Units spawned later (step4_code_spawning.md Part 2) arrive through this.
-	get_parent().units_spawned.connect(_on_units_spawned)
+	# Units spawned later arrive through this. BaseMap adds the MapSpawner first.
+	get_parent().get_node("MapSpawner").units_spawned.connect(_on_units_spawned)
 
 static func is_free_play(player_count: int, is_score_attack: bool) -> bool:
 	return player_count == 1 and not is_score_attack
