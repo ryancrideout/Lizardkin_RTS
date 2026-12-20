@@ -176,9 +176,7 @@ func _shuffled(ids: Array[int]) -> Array:
 # { "command": a Command dictionary, or {} to stand still; "seek": true for SEEK groups }
 func _pick_order(wave: SpawnWave, from: SpawnLocation) -> Dictionary:
 	var idle := {"command": {}, "seek": false}
-	if wave.orders.is_empty():
-		return idle
-	var order: SpawnWave.Order = wave.orders[_rng.randi_range(0, wave.orders.size() - 1)]
+	var order := SpawnWave.pick_order(wave.order_weights, _rng)
 	match order:
 		SpawnWave.Order.PATROL, SpawnWave.Order.ATTACK_MOVE:
 			var target := _pick_target(wave, from)

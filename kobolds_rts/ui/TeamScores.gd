@@ -40,7 +40,8 @@ func _team_name(team: Dictionary) -> String:
 func _team_color(team: Dictionary) -> Color:
 	for player in team.players:
 		if is_instance_valid(player):
-			var option := PlayerColorRegistry.get_option(player.player_color)
+			var option
+			option = PlayerColorRegistry.get_option(player.player_color)
 			if option != null:
 				return option.material.get_shader_parameter("base_color")
 	return Color.WHITE

@@ -17,3 +17,7 @@ func test_top_threshold_is_ss():
 
 func test_kill_target_is_sss():
 	assert_eq(Grades.grade_for(0, THRESHOLDS, true), "SSS")
+
+func test_grade_ignores_how_the_match_ended():
+	# Grades only see the score. An A-rank run that died is still an A.
+	assert_eq(Grades.grade_for(350, THRESHOLDS, false), "A")

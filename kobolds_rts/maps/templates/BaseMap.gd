@@ -59,6 +59,8 @@ func _ready():
 	if map_info != null:
 		match_controller.set_rules(map_info.neutral_kill_target, _win_condition(), map_info.score_attack)
 	add_child(match_controller)
+	for player in players:
+		player.connect_match_controller(match_controller)
 	GameManager.pvp_enabled = _pvp_enabled()
 
 func _spawn_start_locations():

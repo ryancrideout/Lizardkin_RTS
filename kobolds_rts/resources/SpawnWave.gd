@@ -39,9 +39,15 @@ enum Order { IDLE, PATROL, ATTACK_MOVE, SEEK }
 @export var ring_radius: float = 0.0
 
 @export_group("Orders")
-## NEUTRAL only. One is picked at random for the whole group. List one twice to make it
-## twice as likely.
-@export var orders: Array[Order] = [Order.IDLE]
+## NEUTRAL only. One order is picked for the whole group, by weight. The weights don't
+## have to add up to 100: {SEEK: 2, PATROL: 1} makes Seek twice as likely. A weight of 0
+## means never. Empty (or all 0) = IDLE. Keep weights at 0 or above.
+@export var order_weights: Dictionary[Order, float] = {
+	Order.SEEK: 40.0,
+	Order.PATROL: 40.0,
+	Order.ATTACK_MOVE: 15.0,
+	Order.IDLE: 5.0,
+}
 ## Where PATROL and ATTACK_MOVE go: SpawnLocation ids, one picked at random.
 @export var order_targets: Array[int] = []
 
@@ -53,3 +59,15 @@ static func next_due(wave: SpawnWave, fired_at: float) -> float:
 	if wave.last > 0.0 and next > wave.last:
 		return INF
 	return next
+
+# The order for one group, picked by weight. IDLE if there are no weights, or all are 0.
+# Takes the director's RNG, so a fixed seed still replays the same run.
+static func pick_order(weights: Dictionary, rng: RandomNumberGenerator) -> Order:
+	var choices: Array = weights.keys()
+	var chances := PackedFloat32Array(weights.values())
+	var total := 0.0
+	for chance in chances:
+		total += chance
+	if total <= 0.0:
+		return Order.IDLE
+	return choices[rng.rand_weighted(chances)]

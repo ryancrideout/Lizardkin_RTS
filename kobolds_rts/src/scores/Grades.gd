@@ -6,6 +6,9 @@ class_name Grades
 const LETTERS := ["D", "C", "B", "A", "S", "SS", "SSS"]
 
 # thresholds: the lowest score for C, B, A, S and SS, low to high (MapInfo.grade_thresholds).
+# Score alone sets the rank, even when every unit was lost: an A run that overreached and
+# died still earned the A. D just means below the C threshold.
+# kill_target_reached: SSS. EndScreen never passes true for Head-to-Head.
 # Returns "" when the map has no grades.
 static func grade_for(score: int, thresholds: Array[int], kill_target_reached: bool) -> String:
 	if thresholds.is_empty():

@@ -41,8 +41,8 @@ func show_result(reason: int, winning_team: int, my_team: int, is_pvp: bool, my_
 	var map_info := _map_info()
 	var grade := ""
 	if map_info != null and map_info.score_attack:
-		grade = Grades.grade_for(my_score, map_info.grade_thresholds,
-			reason == MatchController.EndReason.KILL_TARGET_REACHED)
+		var kill_target_reached := reason == MatchController.EndReason.KILL_TARGET_REACHED and not is_pvp
+		grade = Grades.grade_for(my_score, map_info.grade_thresholds, kill_target_reached)
 	grade_label.text = "Rank %s" % grade
 	grade_label.visible = grade != ""
 	visible = true
