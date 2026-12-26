@@ -147,13 +147,21 @@ func _fire_each_player(wave: SpawnWave) -> void:
 		if wave.rescuable:
 			_rescuables.append_array(names)
 
+# Where each unit of the group stands: the location's grid (or ring), then moved off any
+# unit already there and onto walkable ground (SpawnPlacement). Decided here on the host;
+# MapSpawner sends the final positions to every peer, so clients never redo this.
 func _positions(wave: SpawnWave, location: SpawnLocation) -> Array[Vector2]:
 	var count := 0
 	for scene in wave.units:
 		count += wave.units[scene]
+	var ideal: Array[Vector2]
 	if wave.ring_radius > 0.0:
-		return location.ring_positions(count, wave.ring_radius)
-	return location.grid_positions(count)
+		ideal = location.ring_positions(count, wave.ring_radius)
+	else:
+		ideal = location.grid_positions(count)
+	var center := location.global_position
+	var nearby := _unit_positions_near(center, SpawnPlacement.reach(ideal, center))
+	return SpawnPlacement.resolve(ideal, nearby, _is_walkable)
 
 # The next id from a shuffled list, refilled when it runs out. Pure random can pick the
 # same corner four times running, which feels broken. Skips a location with a player
@@ -301,3 +309,24 @@ func _center(units: Array) -> Vector2:
 	for unit in units:
 		total += unit.position
 	return total / units.size()
+
+# Every living unit within `reach`: players', neutrals and rescuables alike. Anything
+# standing there blocks a spawn spot, whoever owns it.
+func _unit_positions_near(center: Vector2, reach: float) -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	var reach_squared := reach * reach
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		if not is_instance_valid(unit) or unit.is_dying():
+			continue
+		if center.distance_squared_to(unit.position) <= reach_squared:
+			result.append(unit.position)
+	return result
+
+# On the navmesh (the one TileMapLayer bakes at load), so a spawned unit can walk away.
+func _is_walkable(at: Vector2) -> bool:
+	var nav_map := get_viewport().find_world_2d().navigation_map
+	# Before the navigation server's first sync the map is empty and every point would
+	# fail. A wave at time 0 can fire that early. Trust the location then.
+	if NavigationServer2D.map_get_iteration_id(nav_map) == 0:
+		return true
+	return NavigationServer2D.map_get_closest_point(nav_map, at).distance_to(at) < 1.0
