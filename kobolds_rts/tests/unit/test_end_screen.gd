@@ -27,3 +27,12 @@ func test_pve_eliminated():
 
 func test_pve_time_up():
 	assert_eq(EndScreen.headline(R.TIME_UP, NONE, 0, false), "Time's up")
+
+func test_pve_kill_target_is_a_win():
+	assert_eq(EndScreen.headline(R.KILL_TARGET_REACHED, 0, 0, false), "Victory")
+
+func test_pvp_wiped_out_but_ahead_on_score_wins():
+	assert_eq(EndScreen.headline(R.TEAM_WIPED_OUT, 0, 0, true), "Victory")
+
+func test_pvp_wiped_out_tie_is_a_draw():
+	assert_eq(EndScreen.headline(R.TEAM_WIPED_OUT, NONE, 0, true), "Draw")

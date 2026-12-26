@@ -62,8 +62,6 @@ func test_leaving_removes_the_player():
 	NetworkManager._on_peer_disconnected(200)
 	assert_false(GameManager.Players.has(200))
 
-# FAILS until T2.1. Slots are handed out as Players.size(), so after someone leaves,
-# the next player gets a slot that's already taken.
 func test_new_player_after_a_leave_gets_a_free_slot():
 	NetworkManager._add_player(1, "Host", "orange")    # slot 0
 	NetworkManager._add_player(200, "A", "orange")     # slot 1
@@ -130,6 +128,10 @@ func test_map_registry_finds_map_by_scene_path():
 	assert_not_null(map)
 	assert_true(map.for_multiplayer)
 	assert_null(MapRegistry.get_map_by_scene_path("res://nope.tscn"))
+
+func test_new_settings_default_to_pvp_on_and_annihilation():
+	assert_true(NetworkManager.DEFAULT_MATCH_SETTINGS.pvp_enabled)
+	assert_eq(NetworkManager.DEFAULT_MATCH_SETTINGS.win_condition, MatchController.WinCondition.ANNIHILATION)
 
 # --- Refusing joins ----------------------------------------------------------
 

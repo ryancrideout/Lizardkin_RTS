@@ -20,12 +20,11 @@ func _ready():
 	# Start going though all of the child nodes that exist on the map.
 	for child in get_children():
 		if is_instance_of(child, Unit):
-			set_unit_owner(child)
-			_set_unit_selection(child)
+			register_unit(child)
 			
 		if child.is_in_group("TileMap"):
 			_set_map_dimensions(child)
-			
+	
 	_set_movement_groups()
 
 	# After we've looked at all of the children nodes, we can initalize the player cameras.
@@ -46,13 +45,22 @@ func _ready():
 		var monitor = preload("res://src/globals/DesyncMonitor.gd").new()
 		monitor.name = "DesyncMonitor"
 		add_child(monitor)
-		
+
+	# Before the MatchController: its _ready() connects to units_spawned.
+	var spawner := MapSpawner.new()
+	spawner.name = "MapSpawner"     # the RPCs need the same path on every peer
+	add_child(spawner)
+
+	var map_info := _map_info()
 	var match_controller = preload("res://src/globals/MatchController.gd").new()
 	match_controller.name = "MatchController"
-	match_controller.setup(_time_limit_sec())
+	match_controller.setup(map_info.time_limit_sec if map_info != null else 0)
+	if map_info != null:
+		match_controller.set_rules(map_info.neutral_kill_target, _win_condition(), map_info.score_attack)
 	add_child(match_controller)
 	for player in players:
 		player.connect_match_controller(match_controller)
+	GameManager.pvp_enabled = _pvp_enabled()
 
 func _spawn_start_locations():
 	var seen_slots := {}
@@ -115,8 +123,7 @@ func _instantiate_players():
 func instantiate_units():
 	for child in get_children():
 		if is_instance_of(child, Unit):
-			set_unit_owner(child)
-			_set_unit_selection(child)
+			register_unit(child)
 	# _ready() already called this, but on a load the units didn't exist yet.
 	_set_movement_groups()
 
@@ -225,7 +232,26 @@ func _has_connected_controller(player_id: int, except_network_id: int) -> bool:
 			return true
 	return false
 
-func _time_limit_sec() -> int:
-	var map_info
-	map_info = MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
-	return map_info.time_limit_sec if map_info != null else 0
+func _map_info() -> MapInfo:
+	return MapRegistry.get_map_by_scene_path(GameManager.current_map_scene_path)
+
+func _win_condition() -> int:
+	if GameManager.get_game_type() != GameManager.MULTI_PLAYER:
+		return MatchController.WinCondition.ANNIHILATION
+	return NetworkManager.match_settings.get("win_condition", MatchController.WinCondition.ANNIHILATION)
+
+# Everything a unit needs from the map once it's in the tree.
+func register_unit(unit: Unit) -> void:
+	set_unit_owner(unit)
+	_set_unit_selection(unit)
+	if unit.rescuable:
+		unit.make_rescuable_look()  
+
+func _pvp_enabled() -> bool:
+	var map_info := _map_info()
+	# The checkbox is only offered on score-attack maps. Everywhere else players can always fight.
+	if map_info == null or not map_info.score_attack:
+		return true
+	if GameManager.get_game_type() != GameManager.MULTI_PLAYER:
+		return true
+	return NetworkManager.match_settings.get("pvp_enabled", true)

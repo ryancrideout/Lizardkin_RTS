@@ -79,6 +79,13 @@ const TARGET_FLASH_DURATION := 1.0
 
 var _target_flash_tween: Tween = null
 
+# Nobody's enemy until a player unit walks up to it; then BountyDirector hands it over
+# (MapSpawner.rescue_unit). Set before add_child.
+var rescuable := false
+
+const RESCUABLE_COLOR := Color(1.0, 0.0, 1.0)
+const RESCUABLE_MATERIAL := preload("res://materials/rescuable.tres")
+
 # Host copies position here every tick; the MultiplayerSynchronizer sends it to clients.
 # Clients keep simulating locally (so movement stays responsive) and ease toward it.
 var net_position := Vector2.ZERO:
@@ -283,11 +290,13 @@ func is_alive() -> bool:
 	# Checks if the unit is alive, and if not, kills them.
 	if health_component.value <= 0:
 		if not is_dying() and is_multiplayer_authority():
-			state_machine.set_dying_state.rpc()
-			# Give the Game Manager the score bounty so that it can pass it off.
+			# Bounty before the death: the death can end the match (the kill target), and
+			# the end screen's score and kill count must already include this kill.
+			# Reliable RPCs arrive in the order they're sent, so clients get the same order.
 			if last_attacker_team != null and bounty_claimed != true:
 				GameManager.sync_score_bounty.rpc(last_attacker_team, score_bounty)
 				bounty_claimed = true
+			state_machine.set_dying_state.rpc()
 		return false
 	else:
 		return true
@@ -317,6 +326,8 @@ func deal_damage() -> void:
 		return
 	var target = targeting.get_target()
 	if target != null:
+		if not GameManager.pvp_enabled and target.unit_owner != null and unit_owner != null and target.unit_owner.team != unit_owner.team:
+			return
 		var attacker_team = unit_owner.team if unit_owner else null
 		# Attack-move can target your own units. Don't let killing one pay out
 		# its score bounty to your own team.
@@ -362,8 +373,21 @@ func chase_target(target_position: Vector2) -> void:
 	velocity = position.direction_to(navigation_agent.get_next_path_position()) * movement_speed
 	_move_with_avoidance()
 
-# Different team = enemy. Ownerless units are enemies of every player, but not of each other.
+# Different team = enemy, with three exceptions:
+# - a rescuable unit is nobody's enemy, and nobody is its enemy;
+# - ownerless units are enemies of every player, but not of each other;
+# - with PvP off (Bounty Head-to-Head lobby option), players aren't enemies of each other.
 func is_enemy_of(other: Unit) -> bool:
+	if rescuable or other.rescuable:
+		return false
 	if unit_owner == null or other.unit_owner == null:
 		return unit_owner != other.unit_owner
-	return unit_owner.team != other.unit_owner.team
+	if unit_owner.team == other.unit_owner.team:
+		return false
+	return GameManager.pvp_enabled
+
+# BaseMap.register_unit() calls this after add_child (the health bar's _ready() sets the
+# grey border first). set_unit_owner() replaces both when the unit is rescued.
+func make_rescuable_look() -> void:
+	material = RESCUABLE_MATERIAL
+	health_component.set_border_color(RESCUABLE_COLOR)

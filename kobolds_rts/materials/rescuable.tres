@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://da0p65tkgksjx"]
+
+[ext_resource type="Shader" uid="uid://d4jwlh03ytdmt" path="res://materials/rescuable.gdshader" id="1_ru20p"]
+
+[resource]
+shader = ExtResource("1_ru20p")
+shader_parameter/base_color = Color(1, 0, 1, 1)
+shader_parameter/shadow_color = Color(0.7, 0, 0.7, 1)
+shader_parameter/pulse_color = Color(1, 1, 1, 1)
+shader_parameter/pulses_per_second = 0.75

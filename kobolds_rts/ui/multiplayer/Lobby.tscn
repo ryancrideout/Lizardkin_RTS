@@ -63,6 +63,26 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="PvpHeader" type="Label" parent="InfoGrid" unique_id=1748337489]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PvP"
+
+[node name="PvpCheckBox" type="CheckBox" parent="InfoGrid" unique_id=154093137]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Player vs Player Enabled"
+
+[node name="WinConditionHeader" type="Label" parent="InfoGrid" unique_id=796175830]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Victory"
+
+[node name="WinConditionDropdown" type="OptionButton" parent="InfoGrid" unique_id=1866781182]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="PlayersPanel" type="PanelContainer" parent="." unique_id=852505968]
 layout_mode = 0
 offset_left = 20.0
@@ -116,5 +136,7 @@ layout_mode = 2
 text = "Start Game"
 
 [connection signal="item_selected" from="InfoGrid/ModeBox/ModeDropdown" to="." method="_on_mode_dropdown_item_selected"]
+[connection signal="toggled" from="InfoGrid/PvpCheckBox" to="." method="_on_pvp_check_box_toggled"]
+[connection signal="item_selected" from="InfoGrid/WinConditionDropdown" to="." method="_on_win_condition_dropdown_item_selected"]
 [connection signal="pressed" from="LeaveMarginContainer/LeaveButton" to="." method="_on_leave_button_pressed"]
 [connection signal="pressed" from="StartMarginContainer/StartButton" to="." method="_on_start_button_pressed"]

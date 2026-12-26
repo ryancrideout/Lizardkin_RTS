@@ -5,7 +5,15 @@
 [sub_resource type="LabelSettings" id="LabelSettings_d3hhw"]
 font_size = 40
 
+[sub_resource type="LabelSettings" id="LabelSettings_iuj6g"]
+font_size = 40
+font_color = Color(0.735357, 1, 0.735357, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_tkj42"]
+font_color = Color(1, 0.84313726, 0, 1)
+
 [node name="EndScreen" type="Control" unique_id=1772935108]
+process_mode = 3
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -41,9 +49,9 @@ text = "Victory!!!"
 label_settings = SubResource("LabelSettings_d3hhw")
 horizontal_alignment = 1
 
-[node name="ReasonLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1861368102]
+[node name="KillsLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1861368102]
 layout_mode = 2
-text = "Last team standing"
+text = "Units killed: 0"
 horizontal_alignment = 1
 
 [node name="ScoreLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=219271681]
@@ -51,9 +59,36 @@ layout_mode = 2
 text = "Score 00000000"
 horizontal_alignment = 1
 
+[node name="GradeLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=521087682]
+layout_mode = 2
+label_settings = SubResource("LabelSettings_iuj6g")
+horizontal_alignment = 1
+
+[node name="NewHighScoreLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1769819379]
+layout_mode = 2
+label_settings = SubResource("LabelSettings_tkj42")
+horizontal_alignment = 1
+
+[node name="InitialsBox" type="HBoxContainer" parent="CenterContainer/VBoxContainer" unique_id=871540026]
+layout_mode = 2
+alignment = 1
+
+[node name="InitialsEdit" type="LineEdit" parent="CenterContainer/VBoxContainer/InitialsBox" unique_id=1498601742]
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+alignment = 1
+max_length = 3
+
+[node name="SaveButton" type="Button" parent="CenterContainer/VBoxContainer/InitialsBox" unique_id=696696295]
+layout_mode = 2
+text = "Save"
+
 [node name="BackButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=464824203]
 layout_mode = 2
 text = "Back to Menu
 "
 
+[connection signal="text_changed" from="CenterContainer/VBoxContainer/InitialsBox/InitialsEdit" to="." method="_on_initials_edit_text_changed"]
+[connection signal="text_submitted" from="CenterContainer/VBoxContainer/InitialsBox/InitialsEdit" to="." method="_on_initials_submitted"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/InitialsBox/SaveButton" to="." method="_on_initials_submitted"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/BackButton" to="." method="_on_back_button_pressed"]

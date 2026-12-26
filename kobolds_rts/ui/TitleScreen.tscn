@@ -40,6 +40,10 @@ text = "Multiplayer"
 layout_mode = 2
 text = "Options"
 
+[node name="Leaderboard" type="Button" parent="MarginContainer/VBoxContainer" unique_id=678433497]
+layout_mode = 2
+text = "Leaderboard"
+
 [node name="Exit" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1020245711]
 layout_mode = 2
 text = "Exit"
@@ -47,4 +51,5 @@ text = "Exit"
 [connection signal="pressed" from="MarginContainer/VBoxContainer/SinglePlayer" to="." method="_on_single_player_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/MultiPlayer" to="." method="_on_multi_player_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/Options" to="." method="_on_options_pressed"]
+[connection signal="pressed" from="MarginContainer/VBoxContainer/Leaderboard" to="." method="_on_leaderboard_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/Exit" to="." method="_on_exit_pressed"]

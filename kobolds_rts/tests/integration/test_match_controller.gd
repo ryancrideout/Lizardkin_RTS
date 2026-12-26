@@ -31,6 +31,19 @@ func _set_score(team: int, score: int, combo := 0) -> void:
 func _end_params(controller) -> Array:
 	return get_signal_parameters(controller, "match_ended")
 
+func _any_ownerless_unit() -> Unit:
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		if unit.unit_owner == null:
+			return unit
+	return null
+
+# One neutral Lizardkin. PvP tests need this: with two slots filled, every unit on the
+# test map has an owner, so _any_ownerless_unit() finds nothing.
+func _spawn_neutral() -> Unit:
+	var lizardkin := preload("res://src/units/lizardkin/Lizardkin.tscn")
+	var names: Array[String] = _game.get_node("MapSpawner").spawn_group({lizardkin: 1}, [Vector2(600, 600)] as Array[Vector2], GameManager.NEUTRAL_PLAYER_ID)
+	return _game.get_node(names[0])
+
 # --- PvP ---------------------------------------------------------------------
 
 func test_pvp_two_teams_alive_keeps_playing():
@@ -181,3 +194,84 @@ func test_match_only_ends_once():
 	controller._end_on_time_up()
 	controller._check_rules()
 	assert_signal_emit_count(controller, "match_ended", 1)
+
+func test_score_condition_wiped_out_team_can_still_win():
+	await _start_pvp()
+	var controller := _controller()
+	controller.win_condition = MatchController.WinCondition.SCORE
+	watch_signals(controller)
+	_set_score(_player_node(1).team, 5000)
+	_set_score(_player_node(2).team, 100)
+	await _free_units_of(0)    # peer 1's army: wiped out, but ahead on score
+	controller._check_rules()
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.TEAM_WIPED_OUT)
+	assert_eq(params[1], _player_node(1).team)
+
+func test_annihilation_everyone_dead_highest_score_wins():
+	await _start_pvp()
+	var controller := _controller()
+	watch_signals(controller)
+	_set_score(_player_node(2).team, 300)
+	await _free_units_of(0)
+	await _free_units_of(1)
+	controller._check_rules()
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.PLAYERS_ELIMINATED)
+	assert_eq(params[1], _player_node(2).team)
+
+func test_kill_target_ends_pve_with_a_win():
+	await _start_pve()
+	var controller := _controller()
+	controller.kill_target = 2
+	watch_signals(controller)
+	var neutral := _any_ownerless_unit()
+	assert_not_null(neutral, "the test map needs an ownerless unit")
+	controller._on_unit_died(neutral)
+	assert_signal_not_emitted(controller, "match_ended")
+	controller._on_unit_died(neutral)
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.KILL_TARGET_REACHED)
+	assert_eq(params[1], GameManager.Teams.keys()[0])
+
+func test_kill_target_ends_pvp_on_score():
+	await _start_pvp()
+	var controller := _controller()
+	controller.kill_target = 1
+	watch_signals(controller)
+	_set_score(_player_node(2).team, 900)
+	controller._on_unit_died(_spawn_neutral())
+	var params := _end_params(controller)
+	assert_eq(params[0], EndReason.KILL_TARGET_REACHED)
+	assert_eq(params[1], _player_node(2).team)
+
+func test_kill_target_turns_off_neutrals_cleared():
+	await _start_pve()
+	var controller := _controller()
+	controller.kill_target = 500
+	watch_signals(controller)
+	await _free_units_of(1)    # the ownerless army
+	controller._check_rules()
+	assert_signal_not_emitted(controller, "match_ended")
+
+func test_rescuable_death_is_not_a_kill():
+	await _start_pve()
+	var controller := _controller()
+	var neutral := _any_ownerless_unit()
+	neutral.rescuable = true
+	controller._on_unit_died(neutral)
+	assert_eq(controller.neutral_kills, 0)
+
+func test_owned_unit_death_is_not_a_kill():
+	await _start_pve()
+	var controller := _controller()
+	for unit in get_tree().get_nodes_in_group("Unit"):
+		if unit.unit_owner != null:
+			controller._on_unit_died(unit)
+			break
+	assert_eq(controller.neutral_kills, 0)
+
+func test_free_play_only_without_score_attack():
+	assert_true(MatchController.is_free_play(1, false))
+	assert_false(MatchController.is_free_play(1, true))
+	assert_false(MatchController.is_free_play(2, false))
