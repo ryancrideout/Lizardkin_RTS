@@ -20,6 +20,7 @@
 [ext_resource type="Script" uid="uid://dd7qd5bknn40b" path="res://src/units/deathknight/Deathknight.gd" id="17_nw6ex"]
 [ext_resource type="Resource" uid="uid://c6qypsqcm7fo7" path="res://resources/unit_data/deathknight.tres" id="18_kl81y"]
 [ext_resource type="Texture2D" uid="uid://clcgp3ti5g2cg" path="res://assets/deathknight/Deathknight_Spritesheet.png" id="19_wvt5v"]
+[ext_resource type="PackedScene" uid="uid://bdsxhg125gs5b" path="res://src/units/lizardkin_scout/LizardkinScout.tscn" id="20_kl81y"]
 
 [sub_resource type="Resource" id="Resource_ysut4"]
 script = ExtResource("4_avn2j")
@@ -37,7 +38,7 @@ metadata/_custom_type_script = "uid://byokn258irijq"
 script = ExtResource("4_avn2j")
 label = "[15s] Reinforcements"
 units = Dictionary[PackedScene, int]({
-ExtResource("5_ysut4"): 8
+ExtResource("5_ysut4"): 16
 })
 side = 1
 first = 15.0
@@ -2071,12 +2072,230 @@ order_weights = Dictionary[int, float]({
 })
 metadata/_custom_type_script = "uid://byokn258irijq"
 
+[sub_resource type="Resource" id="Resource_lmibf"]
+script = ExtResource("4_avn2j")
+label = "[120s] Reinforcements"
+units = Dictionary[PackedScene, int]({
+ExtResource("20_kl81y"): 2
+})
+side = 1
+first = 120.0
+every = 120.0
+slot_locations = Array[int]([32, 33])
+metadata/_custom_type_script = "uid://byokn258irijq"
+
+[sub_resource type="Resource" id="Resource_eqekn"]
+script = ExtResource("4_avn2j")
+label = "[120s] Spawn Wave"
+units = Dictionary[PackedScene, int]({
+ExtResource("5_ysut4"): 8
+})
+first = 120.0
+every = 180.0
+last = 415.0
+locations = Array[int]([34])
+order_weights = Dictionary[int, float]({
+1: 100.0
+})
+order_targets = Array[int]([35])
+metadata/_custom_type_script = "uid://byokn258irijq"
+
+[sub_resource type="PackedScene" id="PackedScene_nm21i"]
+_bundled = {
+"conn_count": 3,
+"conns": PackedInt32Array(1073741847, 1073741846, 94, 93, 2, 0, 0, 1073741849, 1073741848, 96, 95, 2, 0, 0, 1073741851, 1073741850, 98, 97, 2, 0, 0),
+"editable_instances": [],
+"id_paths": [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()],
+"names": PackedStringArray("Lizardkin", "CharacterBody2D", "Unit", "motion_mode", "wall_min_slide_angle", "script", "stats", "CollisionShape2D", "CollisionShape2D", "position", "shape", "Selected", "Sprite2D", "visible", "z_index", "texture", "offset", "Sprite2D", "Sprite2D", "z_index", "use_parent_material", "texture", "hframes", "vframes", "frame", "AnimationPlayer", "AnimationPlayer", "callback_mode_process", "libraries/", "MouseDetection", "Area2D", "collision_layer", "collision_mask", "MouseCollision", "CollisionShape2D", "visible", "position", "shape", "StopTimer", "Timer", "process_callback", "MovementCommandTimer", "Timer", "process_callback", "VisionComponent", "TargetingComponent", "UnitStateMachine", "AnimationController", "AnimationHandler", "HealthComponent", "z_index", "z_as_relative", "NavigationAgent2D", "NavigationAgent2D", "target_desired_distance", "path_max_distance", "navigation_layers", "Rays", "Node2D", "position", "RayFront", "RayCast2D", "enabled", "target_position", "collision_mask", "RayRight2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayRight", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "MultiplayerSynchronizer", "MultiplayerSynchronizer", "replication_interval", "replication_config", "_on_AnimationPlayer_animation_finished", "animation_finished", "_on_StopTimer_timeout", "timeout", "_on_MovementCommandTimer_timeout", "timeout"),
+"node_count": 23,
+"node_ids": PackedInt32Array(286515104, 1306309262, 401729949, 988529023, 31115215, 2069671686, 1001636165, 1682595905, 1410647969, 1958945812, 1371432479, 1789708375, 1308160602, 1170010441, 1288296332, 643407102, 188076492, 1828869373, 154139380, 343323590, 1622645184, 1149258788, 1407188411),
+"node_paths": [NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./MouseDetection"), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./AnimationController"), NodePath("."), NodePath("."), NodePath("."), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("."), NodePath("UnitStateMachine"), NodePath("AnimationPlayer"), NodePath("UnitStateMachine"), NodePath("StopTimer"), NodePath("UnitStateMachine"), NodePath("MovementCommandTimer")],
+"nodes": PackedInt32Array(-1, -1, 1, 0, -1, 4, 3, 0, 4, 1, 5, 2, 6, 3, 1, 2, 1073741824, 0, 8, 7, -1, 2, 9, 4, 10, 5, 0, 1073741825, 0, 12, 11, -1, 4, 13, 6, 14, 7, 15, 8, 16, 9, 0, 1073741826, 0, 18, 17, -1, 6, 19, 10, 20, 11, 21, 12, 22, 13, 23, 14, 24, 15, 0, 1073741827, 0, 26, 25, -1, 2, 27, 16, 28, 17, 0, 1073741828, 0, 30, 29, -1, 2, 31, 18, 32, 19, 0, 1073741829, 0, 34, 33, -1, 3, 35, 20, 36, 21, 37, 22, 0, 1073741830, 0, 39, 38, -1, 1, 40, 23, 0, 1073741831, 0, 42, 41, -1, 1, 43, 24, 0, 1073741832, 0, 2147483647, 44, 25, 0, 0, 1073741833, 0, 2147483647, 45, 26, 0, 0, 1073741834, 0, 2147483647, 46, 27, 0, 0, 1073741835, 0, 2147483647, 47, 28, 0, 0, 1073741836, 0, 2147483647, 48, 29, 0, 0, 1073741837, 0, 2147483647, 49, 30, 2, 50, 31, 51, 32, 0, 1073741838, 0, 53, 52, -1, 3, 54, 33, 55, 34, 56, 35, 0, 1073741839, 0, 58, 57, -1, 1, 59, 36, 0, 1073741840, 0, 61, 60, -1, 3, 62, 37, 63, 38, 64, 39, 0, 1073741841, 0, 66, 65, -1, 4, 67, 40, 68, 41, 69, 42, 70, 43, 0, 1073741842, 0, 72, 71, -1, 4, 73, 44, 74, 45, 75, 46, 76, 47, 0, 1073741843, 0, 78, 77, -1, 4, 79, 48, 80, 49, 81, 50, 82, 51, 0, 1073741844, 0, 84, 83, -1, 4, 85, 52, 86, 53, 87, 54, 88, 55, 0, 1073741845, 0, 90, 89, -1, 2, 91, 56, 92, 57, 0),
+"variants": [1, 0.0, ExtResource("6_lnfpo"), ExtResource("7_q0g83"), Vector2(2.5, 8), SubResource("CircleShape2D_nm21i"), false, 1, ExtResource("8_lanos"), Vector2(0, 14), 2, true, ExtResource("9_tcipt"), 8, 13, 96, 0, SubResource("AnimationLibrary_k3tvd"), 8, 0, false, Vector2(-0.5, 0.5), SubResource("RectangleShape2D_vt3ka"), 0, 0, ExtResource("10_nw6ex"), ExtResource("11_kl81y"), ExtResource("12_wvt5v"), ExtResource("13_shcnx"), ExtResource("14_4r7w7"), ExtResource("15_u5pbm"), 6, false, 5.0, 200.0, 256, Vector2(2.5, 8), false, Vector2(40, 0), 2, 1.0472, false, Vector2(40, 0), 2, 0.523599, false, Vector2(40, 0), 2, -1.0472, false, Vector2(40, 0), 2, -0.523599, false, Vector2(40, 0), 2, 0.05, SubResource("SceneReplicationConfig_qobby")],
+"version": 3
+}
+
+[sub_resource type="Resource" id="Resource_pm4k3"]
+script = ExtResource("4_avn2j")
+label = "[120s] Spawn Wave"
+units = Dictionary[PackedScene, int]({
+SubResource("PackedScene_nm21i"): 8
+})
+first = 120.0
+every = 180.0
+last = 415.0
+locations = Array[int]([35])
+order_weights = Dictionary[int, float]({
+1: 100.0
+})
+order_targets = Array[int]([34])
+metadata/_custom_type_script = "uid://byokn258irijq"
+
+[sub_resource type="Resource" id="Resource_dcup6"]
+script = ExtResource("4_avn2j")
+label = "[50 Kills] Deathknight Spawn"
+units = Dictionary[PackedScene, int]({
+ExtResource("16_q0g83"): 1
+})
+trigger = 1
+first = 50.0
+locations = Array[int]([36])
+order_weights = Dictionary[int, float]({
+3: 100.0
+})
+metadata/_custom_type_script = "uid://byokn258irijq"
+
+[sub_resource type="PackedScene" id="PackedScene_lk86n"]
+_bundled = {
+"conn_count": 3,
+"conns": PackedInt32Array(1073741847, 1073741846, 99, 98, 2, 0, 0, 1073741849, 1073741848, 101, 100, 2, 0, 0, 1073741851, 1073741850, 103, 102, 2, 0, 0),
+"editable_instances": [],
+"id_paths": [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()],
+"names": PackedStringArray("Deathknight", "CharacterBody2D", "Unit", "motion_mode", "wall_min_slide_angle", "script", "stats", "CollisionShape2D", "CollisionShape2D", "position", "scale", "shape", "Selected", "Sprite2D", "visible", "z_index", "texture", "offset", "Sprite2D", "Sprite2D", "z_index", "use_parent_material", "texture", "offset", "hframes", "vframes", "frame", "AnimationPlayer", "AnimationPlayer", "callback_mode_process", "libraries/", "MouseDetection", "Area2D", "collision_layer", "collision_mask", "MouseCollision", "CollisionShape2D", "visible", "position", "shape", "StopTimer", "Timer", "process_callback", "MovementCommandTimer", "Timer", "process_callback", "VisionComponent", "TargetingComponent", "UnitStateMachine", "AnimationController", "AnimationHandler", "HealthComponent", "z_index", "z_as_relative", "offset_top", "offset_bottom", "max_value", "NavigationAgent2D", "NavigationAgent2D", "target_desired_distance", "path_max_distance", "navigation_layers", "Rays", "Node2D", "position", "RayFront", "RayCast2D", "enabled", "target_position", "collision_mask", "RayRight2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayRight", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "MultiplayerSynchronizer", "MultiplayerSynchronizer", "replication_interval", "replication_config", "_on_AnimationPlayer_animation_finished", "animation_finished", "_on_StopTimer_timeout", "timeout", "_on_MovementCommandTimer_timeout", "timeout"),
+"node_count": 23,
+"node_ids": PackedInt32Array(1728570250, 1310371256, 183205853, 1279629817, 42206940, 845260956, 1320796275, 302757813, 260310408, 1958945812, 1371432479, 1656282173, 1308160602, 323375205, 379910201, 728045875, 1619018384, 1538398225, 1843028766, 388110987, 757052146, 1825039725, 875820839),
+"node_paths": [NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./MouseDetection"), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./AnimationController"), NodePath("."), NodePath("."), NodePath("."), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("."), NodePath("UnitStateMachine"), NodePath("AnimationPlayer"), NodePath("UnitStateMachine"), NodePath("StopTimer"), NodePath("UnitStateMachine"), NodePath("MovementCommandTimer")],
+"nodes": PackedInt32Array(-1, -1, 1, 0, -1, 4, 3, 0, 4, 1, 5, 2, 6, 3, 1, 2, 1073741824, 0, 8, 7, -1, 3, 9, 4, 10, 5, 11, 6, 0, 1073741825, 0, 13, 12, -1, 4, 14, 7, 15, 8, 16, 9, 17, 10, 0, 1073741826, 0, 19, 18, -1, 7, 20, 11, 21, 12, 22, 13, 23, 14, 24, 15, 25, 16, 26, 17, 0, 1073741827, 0, 28, 27, -1, 2, 29, 18, 30, 19, 0, 1073741828, 0, 32, 31, -1, 2, 33, 20, 34, 21, 0, 1073741829, 0, 36, 35, -1, 3, 37, 22, 38, 23, 39, 24, 0, 1073741830, 0, 41, 40, -1, 1, 42, 25, 0, 1073741831, 0, 44, 43, -1, 1, 45, 26, 0, 1073741832, 0, 2147483647, 46, 27, 0, 0, 1073741833, 0, 2147483647, 47, 28, 0, 0, 1073741834, 0, 2147483647, 48, 29, 0, 0, 1073741835, 0, 2147483647, 49, 30, 0, 0, 1073741836, 0, 2147483647, 50, 31, 0, 0, 1073741837, 0, 2147483647, 51, 32, 5, 52, 33, 53, 34, 54, 35, 55, 36, 56, 37, 0, 1073741838, 0, 58, 57, -1, 3, 59, 38, 60, 39, 61, 40, 0, 1073741839, 0, 63, 62, -1, 1, 64, 41, 0, 1073741840, 0, 66, 65, -1, 3, 67, 42, 68, 43, 69, 44, 0, 1073741841, 0, 71, 70, -1, 4, 72, 45, 73, 46, 74, 47, 75, 48, 0, 1073741842, 0, 77, 76, -1, 4, 78, 49, 79, 50, 80, 51, 81, 52, 0, 1073741843, 0, 83, 82, -1, 4, 84, 53, 85, 54, 86, 55, 87, 56, 0, 1073741844, 0, 89, 88, -1, 4, 90, 57, 91, 58, 92, 59, 93, 60, 0, 1073741845, 0, 95, 94, -1, 2, 96, 61, 97, 62, 0),
+"variants": [1, 0.0, ExtResource("17_nw6ex"), ExtResource("18_kl81y"), Vector2(0, 8), Vector2(1.2, 1.2), SubResource("CircleShape2D_nw6ex"), false, 1, ExtResource("8_lanos"), Vector2(0, 16), 2, true, ExtResource("19_wvt5v"), Vector2(0, -8), 10, 12, 110, 0, SubResource("AnimationLibrary_emw5b"), 8, 0, false, Vector2(-0.5, 0.5), SubResource("RectangleShape2D_8ao8j"), 0, 0, ExtResource("10_nw6ex"), ExtResource("11_kl81y"), ExtResource("12_wvt5v"), ExtResource("13_shcnx"), ExtResource("14_4r7w7"), ExtResource("15_u5pbm"), 6, false, -41.0, -38.0, 425.0, 5.0, 200.0, 256, Vector2(2.5, 8), false, Vector2(40, 0), 2, 1.0472, false, Vector2(40, 0), 2, 0.523599, false, Vector2(40, 0), 2, -1.0472, false, Vector2(40, 0), 2, -0.523599, false, Vector2(40, 0), 2, 0.05, SubResource("SceneReplicationConfig_26vtt")],
+"version": 3
+}
+
+[sub_resource type="Resource" id="Resource_n1ck1"]
+script = ExtResource("4_avn2j")
+label = "[100 Kills] Deathknight Spawn"
+units = Dictionary[PackedScene, int]({
+SubResource("PackedScene_lk86n"): 2
+})
+trigger = 1
+first = 100.0
+locations = Array[int]([36])
+order_weights = Dictionary[int, float]({
+3: 100.0
+})
+metadata/_custom_type_script = "uid://byokn258irijq"
+
+[sub_resource type="PackedScene" id="PackedScene_odkej"]
+_bundled = {
+"conn_count": 3,
+"conns": PackedInt32Array(1073741847, 1073741846, 99, 98, 2, 0, 0, 1073741849, 1073741848, 101, 100, 2, 0, 0, 1073741851, 1073741850, 103, 102, 2, 0, 0),
+"editable_instances": [],
+"id_paths": [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()],
+"names": PackedStringArray("Deathknight", "CharacterBody2D", "Unit", "motion_mode", "wall_min_slide_angle", "script", "stats", "CollisionShape2D", "CollisionShape2D", "position", "scale", "shape", "Selected", "Sprite2D", "visible", "z_index", "texture", "offset", "Sprite2D", "Sprite2D", "z_index", "use_parent_material", "texture", "offset", "hframes", "vframes", "frame", "AnimationPlayer", "AnimationPlayer", "callback_mode_process", "libraries/", "MouseDetection", "Area2D", "collision_layer", "collision_mask", "MouseCollision", "CollisionShape2D", "visible", "position", "shape", "StopTimer", "Timer", "process_callback", "MovementCommandTimer", "Timer", "process_callback", "VisionComponent", "TargetingComponent", "UnitStateMachine", "AnimationController", "AnimationHandler", "HealthComponent", "z_index", "z_as_relative", "offset_top", "offset_bottom", "max_value", "NavigationAgent2D", "NavigationAgent2D", "target_desired_distance", "path_max_distance", "navigation_layers", "Rays", "Node2D", "position", "RayFront", "RayCast2D", "enabled", "target_position", "collision_mask", "RayRight2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayRight", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "MultiplayerSynchronizer", "MultiplayerSynchronizer", "replication_interval", "replication_config", "_on_AnimationPlayer_animation_finished", "animation_finished", "_on_StopTimer_timeout", "timeout", "_on_MovementCommandTimer_timeout", "timeout"),
+"node_count": 23,
+"node_ids": PackedInt32Array(1728570250, 1310371256, 183205853, 1279629817, 42206940, 845260956, 1320796275, 302757813, 260310408, 1958945812, 1371432479, 1656282173, 1308160602, 323375205, 379910201, 728045875, 1619018384, 1538398225, 1843028766, 388110987, 757052146, 1825039725, 875820839),
+"node_paths": [NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./MouseDetection"), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./AnimationController"), NodePath("."), NodePath("."), NodePath("."), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("."), NodePath("UnitStateMachine"), NodePath("AnimationPlayer"), NodePath("UnitStateMachine"), NodePath("StopTimer"), NodePath("UnitStateMachine"), NodePath("MovementCommandTimer")],
+"nodes": PackedInt32Array(-1, -1, 1, 0, -1, 4, 3, 0, 4, 1, 5, 2, 6, 3, 1, 2, 1073741824, 0, 8, 7, -1, 3, 9, 4, 10, 5, 11, 6, 0, 1073741825, 0, 13, 12, -1, 4, 14, 7, 15, 8, 16, 9, 17, 10, 0, 1073741826, 0, 19, 18, -1, 7, 20, 11, 21, 12, 22, 13, 23, 14, 24, 15, 25, 16, 26, 17, 0, 1073741827, 0, 28, 27, -1, 2, 29, 18, 30, 19, 0, 1073741828, 0, 32, 31, -1, 2, 33, 20, 34, 21, 0, 1073741829, 0, 36, 35, -1, 3, 37, 22, 38, 23, 39, 24, 0, 1073741830, 0, 41, 40, -1, 1, 42, 25, 0, 1073741831, 0, 44, 43, -1, 1, 45, 26, 0, 1073741832, 0, 2147483647, 46, 27, 0, 0, 1073741833, 0, 2147483647, 47, 28, 0, 0, 1073741834, 0, 2147483647, 48, 29, 0, 0, 1073741835, 0, 2147483647, 49, 30, 0, 0, 1073741836, 0, 2147483647, 50, 31, 0, 0, 1073741837, 0, 2147483647, 51, 32, 5, 52, 33, 53, 34, 54, 35, 55, 36, 56, 37, 0, 1073741838, 0, 58, 57, -1, 3, 59, 38, 60, 39, 61, 40, 0, 1073741839, 0, 63, 62, -1, 1, 64, 41, 0, 1073741840, 0, 66, 65, -1, 3, 67, 42, 68, 43, 69, 44, 0, 1073741841, 0, 71, 70, -1, 4, 72, 45, 73, 46, 74, 47, 75, 48, 0, 1073741842, 0, 77, 76, -1, 4, 78, 49, 79, 50, 80, 51, 81, 52, 0, 1073741843, 0, 83, 82, -1, 4, 84, 53, 85, 54, 86, 55, 87, 56, 0, 1073741844, 0, 89, 88, -1, 4, 90, 57, 91, 58, 92, 59, 93, 60, 0, 1073741845, 0, 95, 94, -1, 2, 96, 61, 97, 62, 0),
+"variants": [1, 0.0, ExtResource("17_nw6ex"), ExtResource("18_kl81y"), Vector2(0, 8), Vector2(1.2, 1.2), SubResource("CircleShape2D_nw6ex"), false, 1, ExtResource("8_lanos"), Vector2(0, 16), 2, true, ExtResource("19_wvt5v"), Vector2(0, -8), 10, 12, 110, 0, SubResource("AnimationLibrary_emw5b"), 8, 0, false, Vector2(-0.5, 0.5), SubResource("RectangleShape2D_8ao8j"), 0, 0, ExtResource("10_nw6ex"), ExtResource("11_kl81y"), ExtResource("12_wvt5v"), ExtResource("13_shcnx"), ExtResource("14_4r7w7"), ExtResource("15_u5pbm"), 6, false, -41.0, -38.0, 425.0, 5.0, 200.0, 256, Vector2(2.5, 8), false, Vector2(40, 0), 2, 1.0472, false, Vector2(40, 0), 2, 0.523599, false, Vector2(40, 0), 2, -1.0472, false, Vector2(40, 0), 2, -0.523599, false, Vector2(40, 0), 2, 0.05, SubResource("SceneReplicationConfig_26vtt")],
+"version": 3
+}
+
+[sub_resource type="Resource" id="Resource_y73ai"]
+script = ExtResource("4_avn2j")
+label = "[200 Kills] Deathknight Spawn"
+units = Dictionary[PackedScene, int]({
+SubResource("PackedScene_odkej"): 3
+})
+trigger = 1
+first = 200.0
+locations = Array[int]([36])
+order_weights = Dictionary[int, float]({
+3: 100.0
+})
+metadata/_custom_type_script = "uid://byokn258irijq"
+
+[sub_resource type="PackedScene" id="PackedScene_pycsk"]
+_bundled = {
+"conn_count": 3,
+"conns": PackedInt32Array(1073741847, 1073741846, 99, 98, 2, 0, 0, 1073741849, 1073741848, 101, 100, 2, 0, 0, 1073741851, 1073741850, 103, 102, 2, 0, 0),
+"editable_instances": [],
+"id_paths": [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()],
+"names": PackedStringArray("Deathknight", "CharacterBody2D", "Unit", "motion_mode", "wall_min_slide_angle", "script", "stats", "CollisionShape2D", "CollisionShape2D", "position", "scale", "shape", "Selected", "Sprite2D", "visible", "z_index", "texture", "offset", "Sprite2D", "Sprite2D", "z_index", "use_parent_material", "texture", "offset", "hframes", "vframes", "frame", "AnimationPlayer", "AnimationPlayer", "callback_mode_process", "libraries/", "MouseDetection", "Area2D", "collision_layer", "collision_mask", "MouseCollision", "CollisionShape2D", "visible", "position", "shape", "StopTimer", "Timer", "process_callback", "MovementCommandTimer", "Timer", "process_callback", "VisionComponent", "TargetingComponent", "UnitStateMachine", "AnimationController", "AnimationHandler", "HealthComponent", "z_index", "z_as_relative", "offset_top", "offset_bottom", "max_value", "NavigationAgent2D", "NavigationAgent2D", "target_desired_distance", "path_max_distance", "navigation_layers", "Rays", "Node2D", "position", "RayFront", "RayCast2D", "enabled", "target_position", "collision_mask", "RayRight2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayRight", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "MultiplayerSynchronizer", "MultiplayerSynchronizer", "replication_interval", "replication_config", "_on_AnimationPlayer_animation_finished", "animation_finished", "_on_StopTimer_timeout", "timeout", "_on_MovementCommandTimer_timeout", "timeout"),
+"node_count": 23,
+"node_ids": PackedInt32Array(1728570250, 1310371256, 183205853, 1279629817, 42206940, 845260956, 1320796275, 302757813, 260310408, 1958945812, 1371432479, 1656282173, 1308160602, 323375205, 379910201, 728045875, 1619018384, 1538398225, 1843028766, 388110987, 757052146, 1825039725, 875820839),
+"node_paths": [NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./MouseDetection"), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./AnimationController"), NodePath("."), NodePath("."), NodePath("."), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("."), NodePath("UnitStateMachine"), NodePath("AnimationPlayer"), NodePath("UnitStateMachine"), NodePath("StopTimer"), NodePath("UnitStateMachine"), NodePath("MovementCommandTimer")],
+"nodes": PackedInt32Array(-1, -1, 1, 0, -1, 4, 3, 0, 4, 1, 5, 2, 6, 3, 1, 2, 1073741824, 0, 8, 7, -1, 3, 9, 4, 10, 5, 11, 6, 0, 1073741825, 0, 13, 12, -1, 4, 14, 7, 15, 8, 16, 9, 17, 10, 0, 1073741826, 0, 19, 18, -1, 7, 20, 11, 21, 12, 22, 13, 23, 14, 24, 15, 25, 16, 26, 17, 0, 1073741827, 0, 28, 27, -1, 2, 29, 18, 30, 19, 0, 1073741828, 0, 32, 31, -1, 2, 33, 20, 34, 21, 0, 1073741829, 0, 36, 35, -1, 3, 37, 22, 38, 23, 39, 24, 0, 1073741830, 0, 41, 40, -1, 1, 42, 25, 0, 1073741831, 0, 44, 43, -1, 1, 45, 26, 0, 1073741832, 0, 2147483647, 46, 27, 0, 0, 1073741833, 0, 2147483647, 47, 28, 0, 0, 1073741834, 0, 2147483647, 48, 29, 0, 0, 1073741835, 0, 2147483647, 49, 30, 0, 0, 1073741836, 0, 2147483647, 50, 31, 0, 0, 1073741837, 0, 2147483647, 51, 32, 5, 52, 33, 53, 34, 54, 35, 55, 36, 56, 37, 0, 1073741838, 0, 58, 57, -1, 3, 59, 38, 60, 39, 61, 40, 0, 1073741839, 0, 63, 62, -1, 1, 64, 41, 0, 1073741840, 0, 66, 65, -1, 3, 67, 42, 68, 43, 69, 44, 0, 1073741841, 0, 71, 70, -1, 4, 72, 45, 73, 46, 74, 47, 75, 48, 0, 1073741842, 0, 77, 76, -1, 4, 78, 49, 79, 50, 80, 51, 81, 52, 0, 1073741843, 0, 83, 82, -1, 4, 84, 53, 85, 54, 86, 55, 87, 56, 0, 1073741844, 0, 89, 88, -1, 4, 90, 57, 91, 58, 92, 59, 93, 60, 0, 1073741845, 0, 95, 94, -1, 2, 96, 61, 97, 62, 0),
+"variants": [1, 0.0, ExtResource("17_nw6ex"), ExtResource("18_kl81y"), Vector2(0, 8), Vector2(1.2, 1.2), SubResource("CircleShape2D_nw6ex"), false, 1, ExtResource("8_lanos"), Vector2(0, 16), 2, true, ExtResource("19_wvt5v"), Vector2(0, -8), 10, 12, 110, 0, SubResource("AnimationLibrary_emw5b"), 8, 0, false, Vector2(-0.5, 0.5), SubResource("RectangleShape2D_8ao8j"), 0, 0, ExtResource("10_nw6ex"), ExtResource("11_kl81y"), ExtResource("12_wvt5v"), ExtResource("13_shcnx"), ExtResource("14_4r7w7"), ExtResource("15_u5pbm"), 6, false, -41.0, -38.0, 425.0, 5.0, 200.0, 256, Vector2(2.5, 8), false, Vector2(40, 0), 2, 1.0472, false, Vector2(40, 0), 2, 0.523599, false, Vector2(40, 0), 2, -1.0472, false, Vector2(40, 0), 2, -0.523599, false, Vector2(40, 0), 2, 0.05, SubResource("SceneReplicationConfig_26vtt")],
+"version": 3
+}
+
+[sub_resource type="Resource" id="Resource_nw3cy"]
+script = ExtResource("4_avn2j")
+label = "[300 Kills] Deathknight Spawn"
+units = Dictionary[PackedScene, int]({
+SubResource("PackedScene_pycsk"): 4
+})
+trigger = 1
+first = 300.0
+locations = Array[int]([36])
+order_weights = Dictionary[int, float]({
+3: 100.0
+})
+metadata/_custom_type_script = "uid://byokn258irijq"
+
+[sub_resource type="PackedScene" id="PackedScene_k3o0x"]
+_bundled = {
+"conn_count": 3,
+"conns": PackedInt32Array(1073741847, 1073741846, 99, 98, 2, 0, 0, 1073741849, 1073741848, 101, 100, 2, 0, 0, 1073741851, 1073741850, 103, 102, 2, 0, 0),
+"editable_instances": [],
+"id_paths": [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()],
+"names": PackedStringArray("Deathknight", "CharacterBody2D", "Unit", "motion_mode", "wall_min_slide_angle", "script", "stats", "CollisionShape2D", "CollisionShape2D", "position", "scale", "shape", "Selected", "Sprite2D", "visible", "z_index", "texture", "offset", "Sprite2D", "Sprite2D", "z_index", "use_parent_material", "texture", "offset", "hframes", "vframes", "frame", "AnimationPlayer", "AnimationPlayer", "callback_mode_process", "libraries/", "MouseDetection", "Area2D", "collision_layer", "collision_mask", "MouseCollision", "CollisionShape2D", "visible", "position", "shape", "StopTimer", "Timer", "process_callback", "MovementCommandTimer", "Timer", "process_callback", "VisionComponent", "TargetingComponent", "UnitStateMachine", "AnimationController", "AnimationHandler", "HealthComponent", "z_index", "z_as_relative", "offset_top", "offset_bottom", "max_value", "NavigationAgent2D", "NavigationAgent2D", "target_desired_distance", "path_max_distance", "navigation_layers", "Rays", "Node2D", "position", "RayFront", "RayCast2D", "enabled", "target_position", "collision_mask", "RayRight2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayRight", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "MultiplayerSynchronizer", "MultiplayerSynchronizer", "replication_interval", "replication_config", "_on_AnimationPlayer_animation_finished", "animation_finished", "_on_StopTimer_timeout", "timeout", "_on_MovementCommandTimer_timeout", "timeout"),
+"node_count": 23,
+"node_ids": PackedInt32Array(1728570250, 1310371256, 183205853, 1279629817, 42206940, 845260956, 1320796275, 302757813, 260310408, 1958945812, 1371432479, 1656282173, 1308160602, 323375205, 379910201, 728045875, 1619018384, 1538398225, 1843028766, 388110987, 757052146, 1825039725, 875820839),
+"node_paths": [NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./MouseDetection"), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./AnimationController"), NodePath("."), NodePath("."), NodePath("."), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("."), NodePath("UnitStateMachine"), NodePath("AnimationPlayer"), NodePath("UnitStateMachine"), NodePath("StopTimer"), NodePath("UnitStateMachine"), NodePath("MovementCommandTimer")],
+"nodes": PackedInt32Array(-1, -1, 1, 0, -1, 4, 3, 0, 4, 1, 5, 2, 6, 3, 1, 2, 1073741824, 0, 8, 7, -1, 3, 9, 4, 10, 5, 11, 6, 0, 1073741825, 0, 13, 12, -1, 4, 14, 7, 15, 8, 16, 9, 17, 10, 0, 1073741826, 0, 19, 18, -1, 7, 20, 11, 21, 12, 22, 13, 23, 14, 24, 15, 25, 16, 26, 17, 0, 1073741827, 0, 28, 27, -1, 2, 29, 18, 30, 19, 0, 1073741828, 0, 32, 31, -1, 2, 33, 20, 34, 21, 0, 1073741829, 0, 36, 35, -1, 3, 37, 22, 38, 23, 39, 24, 0, 1073741830, 0, 41, 40, -1, 1, 42, 25, 0, 1073741831, 0, 44, 43, -1, 1, 45, 26, 0, 1073741832, 0, 2147483647, 46, 27, 0, 0, 1073741833, 0, 2147483647, 47, 28, 0, 0, 1073741834, 0, 2147483647, 48, 29, 0, 0, 1073741835, 0, 2147483647, 49, 30, 0, 0, 1073741836, 0, 2147483647, 50, 31, 0, 0, 1073741837, 0, 2147483647, 51, 32, 5, 52, 33, 53, 34, 54, 35, 55, 36, 56, 37, 0, 1073741838, 0, 58, 57, -1, 3, 59, 38, 60, 39, 61, 40, 0, 1073741839, 0, 63, 62, -1, 1, 64, 41, 0, 1073741840, 0, 66, 65, -1, 3, 67, 42, 68, 43, 69, 44, 0, 1073741841, 0, 71, 70, -1, 4, 72, 45, 73, 46, 74, 47, 75, 48, 0, 1073741842, 0, 77, 76, -1, 4, 78, 49, 79, 50, 80, 51, 81, 52, 0, 1073741843, 0, 83, 82, -1, 4, 84, 53, 85, 54, 86, 55, 87, 56, 0, 1073741844, 0, 89, 88, -1, 4, 90, 57, 91, 58, 92, 59, 93, 60, 0, 1073741845, 0, 95, 94, -1, 2, 96, 61, 97, 62, 0),
+"variants": [1, 0.0, ExtResource("17_nw6ex"), ExtResource("18_kl81y"), Vector2(0, 8), Vector2(1.2, 1.2), SubResource("CircleShape2D_nw6ex"), false, 1, ExtResource("8_lanos"), Vector2(0, 16), 2, true, ExtResource("19_wvt5v"), Vector2(0, -8), 10, 12, 110, 0, SubResource("AnimationLibrary_emw5b"), 8, 0, false, Vector2(-0.5, 0.5), SubResource("RectangleShape2D_8ao8j"), 0, 0, ExtResource("10_nw6ex"), ExtResource("11_kl81y"), ExtResource("12_wvt5v"), ExtResource("13_shcnx"), ExtResource("14_4r7w7"), ExtResource("15_u5pbm"), 6, false, -41.0, -38.0, 425.0, 5.0, 200.0, 256, Vector2(2.5, 8), false, Vector2(40, 0), 2, 1.0472, false, Vector2(40, 0), 2, 0.523599, false, Vector2(40, 0), 2, -1.0472, false, Vector2(40, 0), 2, -0.523599, false, Vector2(40, 0), 2, 0.05, SubResource("SceneReplicationConfig_26vtt")],
+"version": 3
+}
+
+[sub_resource type="Resource" id="Resource_vafjy"]
+script = ExtResource("4_avn2j")
+label = "[400 Kills] Deathknight Spawn"
+units = Dictionary[PackedScene, int]({
+SubResource("PackedScene_k3o0x"): 6
+})
+trigger = 1
+first = 400.0
+locations = Array[int]([36])
+order_weights = Dictionary[int, float]({
+3: 100.0
+})
+metadata/_custom_type_script = "uid://byokn258irijq"
+
+[sub_resource type="PackedScene" id="PackedScene_i7ti3"]
+_bundled = {
+"conn_count": 3,
+"conns": PackedInt32Array(1073741847, 1073741846, 99, 98, 2, 0, 0, 1073741849, 1073741848, 101, 100, 2, 0, 0, 1073741851, 1073741850, 103, 102, 2, 0, 0),
+"editable_instances": [],
+"id_paths": [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()],
+"names": PackedStringArray("Deathknight", "CharacterBody2D", "Unit", "motion_mode", "wall_min_slide_angle", "script", "stats", "CollisionShape2D", "CollisionShape2D", "position", "scale", "shape", "Selected", "Sprite2D", "visible", "z_index", "texture", "offset", "Sprite2D", "Sprite2D", "z_index", "use_parent_material", "texture", "offset", "hframes", "vframes", "frame", "AnimationPlayer", "AnimationPlayer", "callback_mode_process", "libraries/", "MouseDetection", "Area2D", "collision_layer", "collision_mask", "MouseCollision", "CollisionShape2D", "visible", "position", "shape", "StopTimer", "Timer", "process_callback", "MovementCommandTimer", "Timer", "process_callback", "VisionComponent", "TargetingComponent", "UnitStateMachine", "AnimationController", "AnimationHandler", "HealthComponent", "z_index", "z_as_relative", "offset_top", "offset_bottom", "max_value", "NavigationAgent2D", "NavigationAgent2D", "target_desired_distance", "path_max_distance", "navigation_layers", "Rays", "Node2D", "position", "RayFront", "RayCast2D", "enabled", "target_position", "collision_mask", "RayRight2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayRight", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft2", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "RayLeft", "RayCast2D", "rotation", "enabled", "target_position", "collision_mask", "MultiplayerSynchronizer", "MultiplayerSynchronizer", "replication_interval", "replication_config", "_on_AnimationPlayer_animation_finished", "animation_finished", "_on_StopTimer_timeout", "timeout", "_on_MovementCommandTimer_timeout", "timeout"),
+"node_count": 23,
+"node_ids": PackedInt32Array(1728570250, 1310371256, 183205853, 1279629817, 42206940, 845260956, 1320796275, 302757813, 260310408, 1958945812, 1371432479, 1656282173, 1308160602, 323375205, 379910201, 728045875, 1619018384, 1538398225, 1843028766, 388110987, 757052146, 1825039725, 875820839),
+"node_paths": [NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./MouseDetection"), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("."), NodePath("./AnimationController"), NodePath("."), NodePath("."), NodePath("."), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("./Rays"), NodePath("."), NodePath("UnitStateMachine"), NodePath("AnimationPlayer"), NodePath("UnitStateMachine"), NodePath("StopTimer"), NodePath("UnitStateMachine"), NodePath("MovementCommandTimer")],
+"nodes": PackedInt32Array(-1, -1, 1, 0, -1, 4, 3, 0, 4, 1, 5, 2, 6, 3, 1, 2, 1073741824, 0, 8, 7, -1, 3, 9, 4, 10, 5, 11, 6, 0, 1073741825, 0, 13, 12, -1, 4, 14, 7, 15, 8, 16, 9, 17, 10, 0, 1073741826, 0, 19, 18, -1, 7, 20, 11, 21, 12, 22, 13, 23, 14, 24, 15, 25, 16, 26, 17, 0, 1073741827, 0, 28, 27, -1, 2, 29, 18, 30, 19, 0, 1073741828, 0, 32, 31, -1, 2, 33, 20, 34, 21, 0, 1073741829, 0, 36, 35, -1, 3, 37, 22, 38, 23, 39, 24, 0, 1073741830, 0, 41, 40, -1, 1, 42, 25, 0, 1073741831, 0, 44, 43, -1, 1, 45, 26, 0, 1073741832, 0, 2147483647, 46, 27, 0, 0, 1073741833, 0, 2147483647, 47, 28, 0, 0, 1073741834, 0, 2147483647, 48, 29, 0, 0, 1073741835, 0, 2147483647, 49, 30, 0, 0, 1073741836, 0, 2147483647, 50, 31, 0, 0, 1073741837, 0, 2147483647, 51, 32, 5, 52, 33, 53, 34, 54, 35, 55, 36, 56, 37, 0, 1073741838, 0, 58, 57, -1, 3, 59, 38, 60, 39, 61, 40, 0, 1073741839, 0, 63, 62, -1, 1, 64, 41, 0, 1073741840, 0, 66, 65, -1, 3, 67, 42, 68, 43, 69, 44, 0, 1073741841, 0, 71, 70, -1, 4, 72, 45, 73, 46, 74, 47, 75, 48, 0, 1073741842, 0, 77, 76, -1, 4, 78, 49, 79, 50, 80, 51, 81, 52, 0, 1073741843, 0, 83, 82, -1, 4, 84, 53, 85, 54, 86, 55, 87, 56, 0, 1073741844, 0, 89, 88, -1, 4, 90, 57, 91, 58, 92, 59, 93, 60, 0, 1073741845, 0, 95, 94, -1, 2, 96, 61, 97, 62, 0),
+"variants": [1, 0.0, ExtResource("17_nw6ex"), ExtResource("18_kl81y"), Vector2(0, 8), Vector2(1.2, 1.2), SubResource("CircleShape2D_nw6ex"), false, 1, ExtResource("8_lanos"), Vector2(0, 16), 2, true, ExtResource("19_wvt5v"), Vector2(0, -8), 10, 12, 110, 0, SubResource("AnimationLibrary_emw5b"), 8, 0, false, Vector2(-0.5, 0.5), SubResource("RectangleShape2D_8ao8j"), 0, 0, ExtResource("10_nw6ex"), ExtResource("11_kl81y"), ExtResource("12_wvt5v"), ExtResource("13_shcnx"), ExtResource("14_4r7w7"), ExtResource("15_u5pbm"), 6, false, -41.0, -38.0, 425.0, 5.0, 200.0, 256, Vector2(2.5, 8), false, Vector2(40, 0), 2, 1.0472, false, Vector2(40, 0), 2, 0.523599, false, Vector2(40, 0), 2, -1.0472, false, Vector2(40, 0), 2, -0.523599, false, Vector2(40, 0), 2, 0.05, SubResource("SceneReplicationConfig_26vtt")],
+"version": 3
+}
+
+[sub_resource type="Resource" id="Resource_vryj1"]
+script = ExtResource("4_avn2j")
+label = "[450 Kills] Deathknight Spawn"
+units = Dictionary[PackedScene, int]({
+SubResource("PackedScene_i7ti3"): 8
+})
+trigger = 1
+first = 450.0
+locations = Array[int]([36])
+order_weights = Dictionary[int, float]({
+3: 100.0
+})
+metadata/_custom_type_script = "uid://byokn258irijq"
+
 [node name="Game" unique_id=1091874248 instance=ExtResource("1_pf34y")]
 script = ExtResource("2_dbqlj")
 PlayerScene = null
 
 [node name="BountyDirector" parent="." index="3" unique_id=254551810 instance=ExtResource("3_dl7ik")]
-waves = Array[ExtResource("4_avn2j")]([SubResource("Resource_ysut4"), SubResource("Resource_e1bss"), SubResource("Resource_j5x8e"), SubResource("Resource_8ggdj"), SubResource("Resource_i7ojr"), SubResource("Resource_nm21i"), SubResource("Resource_lnfpo"), SubResource("Resource_lanos"), SubResource("Resource_tcipt"), SubResource("Resource_q0g83"), SubResource("Resource_bd246"), SubResource("Resource_kl81y"), SubResource("Resource_nw6ex"), SubResource("Resource_wvt5v"), SubResource("Resource_shcnx"), SubResource("Resource_4r7w7"), SubResource("Resource_u5pbm"), SubResource("Resource_618hs"), SubResource("Resource_dt88f"), SubResource("Resource_52dqp"), SubResource("Resource_edw2n"), SubResource("Resource_lk86n"), SubResource("Resource_wps6a"), SubResource("Resource_odkej"), SubResource("Resource_pycsk"), SubResource("Resource_k3o0x"), SubResource("Resource_i7ti3"), SubResource("Resource_u6x63"), SubResource("Resource_8dh3l"), SubResource("Resource_mma7e"), SubResource("Resource_3q56p"), SubResource("Resource_05235")])
+waves = Array[ExtResource("4_avn2j")]([SubResource("Resource_ysut4"), SubResource("Resource_e1bss"), SubResource("Resource_j5x8e"), SubResource("Resource_8ggdj"), SubResource("Resource_i7ojr"), SubResource("Resource_nm21i"), SubResource("Resource_lnfpo"), SubResource("Resource_lanos"), SubResource("Resource_tcipt"), SubResource("Resource_q0g83"), SubResource("Resource_bd246"), SubResource("Resource_kl81y"), SubResource("Resource_nw6ex"), SubResource("Resource_wvt5v"), SubResource("Resource_shcnx"), SubResource("Resource_4r7w7"), SubResource("Resource_u5pbm"), SubResource("Resource_618hs"), SubResource("Resource_dt88f"), SubResource("Resource_52dqp"), SubResource("Resource_edw2n"), SubResource("Resource_lk86n"), SubResource("Resource_wps6a"), SubResource("Resource_odkej"), SubResource("Resource_pycsk"), SubResource("Resource_k3o0x"), SubResource("Resource_i7ti3"), SubResource("Resource_u6x63"), SubResource("Resource_8dh3l"), SubResource("Resource_mma7e"), SubResource("Resource_3q56p"), SubResource("Resource_05235"), SubResource("Resource_lmibf"), SubResource("Resource_eqekn"), SubResource("Resource_pm4k3"), SubResource("Resource_dcup6"), SubResource("Resource_n1ck1"), SubResource("Resource_y73ai"), SubResource("Resource_nw3cy"), SubResource("Resource_vafjy"), SubResource("Resource_vryj1")])
 keep_clear_radius = 20.0
 rescue_radius = 64.0
 
@@ -2252,3 +2471,30 @@ columns = 6
 position = Vector2(3728, 3045)
 id = 31
 columns = 6
+
+[node name="S32_Player0_Reinforcements" parent="." index="36" unique_id=1787362956 instance=ExtResource("4_ehkpq")]
+position = Vector2(119, 191)
+id = 32
+columns = 2
+preview_count = 2
+
+[node name="S33_Player1_Reinforcements" parent="." index="37" unique_id=191523969 instance=ExtResource("4_ehkpq")]
+position = Vector2(3978, 3941)
+id = 33
+preview_count = 2
+
+[node name="S34_Neutral_Spawn" parent="." index="38" unique_id=1114717205 instance=ExtResource("4_ehkpq")]
+position = Vector2(2378, 3706)
+id = 34
+preview_count = 8
+
+[node name="S35_Neutral_Spawn" parent="." index="39" unique_id=236960796 instance=ExtResource("4_ehkpq")]
+position = Vector2(1710, 424)
+id = 35
+preview_count = 8
+
+[node name="S36_Seeker_Spawn" parent="." index="40" unique_id=813826423 instance=ExtResource("4_ehkpq")]
+position = Vector2(2064, 2063)
+id = 36
+columns = 2
+preview_count = 8

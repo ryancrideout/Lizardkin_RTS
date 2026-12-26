@@ -13,7 +13,7 @@ const CLEARANCE := 20.0
 ## Distance between search rings. Matches the default grid spacing.
 const STEP := 24.0
 ## Rings to try before giving up: 10 x 24 = 240 px out.
-const MAX_RINGS := 10
+const MAX_RINGS := 20
 
 # ideal: where the units would stand on an empty map (a grid or a ring), in spawn order.
 # occupied: positions of living units near the spot. Only nearby ones matter (see reach()).
