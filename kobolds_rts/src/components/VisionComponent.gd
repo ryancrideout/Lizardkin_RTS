@@ -6,7 +6,7 @@ class_name VisionComponent
 # armies, always-on vision areas created tens of thousands of physics pairs.
 const SCAN_INTERVAL := 0.2
 # Large enough for a Scout (425 vision) looking into a 400-unit blob.
-const MAX_RESULTS := 256
+const MAX_RESULTS := 512
 
 var possible_targets: Array = []
 var units_in_vision_range: Array = []

@@ -290,11 +290,13 @@ func is_alive() -> bool:
 	# Checks if the unit is alive, and if not, kills them.
 	if health_component.value <= 0:
 		if not is_dying() and is_multiplayer_authority():
-			state_machine.set_dying_state.rpc()
-			# Give the Game Manager the score bounty so that it can pass it off.
+			# Bounty before the death: the death can end the match (the kill target), and
+			# the end screen's score and kill count must already include this kill.
+			# Reliable RPCs arrive in the order they're sent, so clients get the same order.
 			if last_attacker_team != null and bounty_claimed != true:
 				GameManager.sync_score_bounty.rpc(last_attacker_team, score_bounty)
 				bounty_claimed = true
+			state_machine.set_dying_state.rpc()
 		return false
 	else:
 		return true

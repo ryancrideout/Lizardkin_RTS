@@ -53,6 +53,7 @@ var team_data: Dictionary = {
 		"combo_time_left": 0.0,
 		"score": 0,
 		"combo": 0,
+		"kills": 0,
 		"team": 0,
 	},
 	"explored_cells": {},
@@ -203,6 +204,7 @@ func save_game_manager_data():
 		team_data_copy.score_data.combo_time_left = score_manager_object.get_combo_time_left()
 		team_data_copy.score_data.score = score_manager_object.score
 		team_data_copy.score_data.combo = score_manager_object.combo
+		team_data_copy.score_data.kills = score_manager_object.kills
 		team_data_copy.score_data.team = score_manager_object.team
 		
 		for player in GameManager.Teams[team_id].players:

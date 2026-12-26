@@ -52,5 +52,18 @@ func test_hud_display_still_counts_up_to_a_higher_total():
 	hud.set_actual_score(500)
 	assert_eq(hud.display_score, 100, "counts up in _process(), doesn't jump")
 
+func test_every_bounty_is_a_kill():
+	var score_manager = add_child_autofree(load("res://src/score_manager/ScoreManager.tscn").instantiate())
+	score_manager.set_team(0)
+	GameManager.Teams = {0: {"players": [], "score_manager": score_manager}}
+
+	for i in 3:
+		score_manager.add_bounty(100)
+	assert_eq(score_manager.kills, 3)
+
+	# A combo payout adds score, not kills.
+	score_manager._on_ComboTimer_timeout()
+	assert_eq(score_manager.kills, 3)
+
 func after_each():
 	GameManager.Teams = {}

@@ -8,6 +8,7 @@ const EARLY_COMBO_BONUSES := [20, 50, 100, 200, 250, 300, 350, 400]
 
 var score = 0
 var combo = 0
+var kills = 0
 var team = 0
 var default_timer_duration = 10.0
 
@@ -20,11 +21,13 @@ func load_data(save_data: Dictionary):
 	"combo_time_left": 0.0,
 	"score": 0,
 	"combo": 0,
+	"kills": 0,
 	"team": 0,
 	}
 	"""
 	score = save_data.score
 	combo = save_data.combo
+	kills = save_data.kills
 	team = save_data.team
 	_set_timer_from_load(save_data.combo_time_left)
 
@@ -32,6 +35,7 @@ func load_data(save_data: Dictionary):
 func add_bounty(bounty):
 	score += bounty
 	combo += 1
+	kills += 1
 	_restart_combo_timer()
 
 func _restart_combo_timer():

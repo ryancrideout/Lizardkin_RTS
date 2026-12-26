@@ -1,16 +1,7 @@
 extends Control
 
-const REASON_TEXT := {
-	MatchController.EndReason.LAST_TEAM_STANDING: "Last team standing",
-	MatchController.EndReason.NEUTRALS_CLEARED: "All neutrals defeated",
-	MatchController.EndReason.PLAYERS_ELIMINATED: "All units lost",
-	MatchController.EndReason.TIME_UP: "Time's up",
-	MatchController.EndReason.KILL_TARGET_REACHED: "Bounty complete",
-	MatchController.EndReason.TEAM_WIPED_OUT: "A team lost every unit. Highest score wins",
-}
-
 @onready var headline_label: Label = $CenterContainer/VBoxContainer/HeadlineLabel
-@onready var reason_label: Label = $CenterContainer/VBoxContainer/ReasonLabel
+@onready var kills_label: Label = $CenterContainer/VBoxContainer/KillsLabel
 @onready var score_label: Label = $CenterContainer/VBoxContainer/ScoreLabel
 @onready var grade_label: Label = $CenterContainer/VBoxContainer/GradeLabel
 @onready var new_high_score_label: Label = $CenterContainer/VBoxContainer/NewHighScoreLabel
@@ -34,9 +25,9 @@ func _ready() -> void:
 func set_match_controller(match_controller: MatchController) -> void:
 	_match_controller = match_controller
 
-func show_result(reason: int, winning_team: int, my_team: int, is_pvp: bool, my_score: int) -> void:
+func show_result(reason: int, winning_team: int, my_team: int, is_pvp: bool, my_score: int, my_kills: int) -> void:
 	headline_label.text = headline(reason, winning_team, my_team, is_pvp)
-	reason_label.text = REASON_TEXT.get(reason, "")
+	kills_label.text = "Units killed %d" % my_kills
 	score_label.text = "Score %08d" % my_score   # 8 digits, like the score HUD
 	var map_info := _map_info()
 	var grade := ""
@@ -91,6 +82,8 @@ func _offer_high_score(map_info: MapInfo, score: int, grade: String) -> void:
 	initials_edit.select_all()
 
 func _on_back_button_pressed() -> void:
+	# _on_match_ended paused the tree; a paused tree stays paused across a scene change.
+	get_tree().paused = false
 	var was_multiplayer := GameManager.get_game_type() == GameManager.MULTI_PLAYER
 	GameManager.is_loaded_game = false
 	# Free the ScoreManagers (and their combo timers) with the old game.

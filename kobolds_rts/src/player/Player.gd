@@ -70,10 +70,14 @@ func connect_match_controller(match_controller: MatchController) -> void:
 	match_controller.match_ended.connect(_on_match_ended)
 
 func _on_match_ended(reason: int, winning_team: int, final_scores: Dictionary) -> void:
-	# Stop input but don't pause the tree: the other peers keep getting updates
-	# until they leave. The camera still moves, so you can look at the map.
+	# Freeze the match: units, timers and the camera stop. The end screen keeps running
+	# (process mode Always). In multiplayer each peer pauses its own tree; the match is
+	# over, so nothing needs syncing, and NetworkManager (Always) still handles leaving.
+	get_tree().paused = true
 	player_input.set_process(false)
 	player_input.set_process_unhandled_input(false)
 	pause_menu.visible = false
+	pause_menu.disabled = true
+	var my_kills: int = GameManager.Teams[team].score_manager.kills
 	end_screen.show_result(reason, winning_team, team,
-		GameManager.Teams.size() >= 2, final_scores.get(team, 0))
+		GameManager.Teams.size() >= 2, final_scores.get(team, 0), my_kills)

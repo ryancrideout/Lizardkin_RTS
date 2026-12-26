@@ -13,6 +13,7 @@ font_color = Color(0.735357, 1, 0.735357, 1)
 font_color = Color(1, 0.84313726, 0, 1)
 
 [node name="EndScreen" type="Control" unique_id=1772935108]
+process_mode = 3
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -48,9 +49,9 @@ text = "Victory!!!"
 label_settings = SubResource("LabelSettings_d3hhw")
 horizontal_alignment = 1
 
-[node name="ReasonLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1861368102]
+[node name="KillsLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1861368102]
 layout_mode = 2
-text = "Last team standing"
+text = "Units killed 0"
 horizontal_alignment = 1
 
 [node name="ScoreLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=219271681]

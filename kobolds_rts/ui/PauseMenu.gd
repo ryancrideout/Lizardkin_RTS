@@ -6,6 +6,9 @@ extends Control
 @onready var load_game_button = $MarginContainer/VBoxContainer/LoadGame
 var camera_position
 var zoom_level
+# True once the match has ended (Player._on_match_ended). The end screen owns the screen
+# then, and toggling pause would unpause the game behind it.
+var disabled := false
 
 func _ready():
 	# Hide buttons that shouldn't be in the pause menu for Multiplayer.
@@ -51,11 +54,9 @@ func _on_restart_pressed() -> void:
 		_resume()
 		_hide_menu()
 		GameManager.is_loaded_game = false
-		var present_scene = get_tree().current_scene
-		var map_scene = load(GameManager.current_map_scene_path).instantiate()
-		get_tree().root.add_child(map_scene)
-		get_tree().set_current_scene(map_scene)
-		present_scene.queue_free()
+		# change_scene_to_file frees the old map before the new one enters the tree, so
+		# the two never exist at the same time. 
+		get_tree().change_scene_to_file(GameManager.current_map_scene_path)
 
 func _on_exit_to_main_menu_pressed() -> void:
 	_resume()
@@ -105,6 +106,8 @@ func _hide_menu():
 	visible = false
 
 func handle_pause_call():
+	if disabled:
+		return
 	# Halt camera movement regardless if we're in single player or multiplayer.
 	get_parent().get_parent().camera.is_paused = true
 	get_parent().get_parent().camera.position_smoothing_enabled = false
