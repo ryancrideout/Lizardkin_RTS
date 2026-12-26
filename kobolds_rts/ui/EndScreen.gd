@@ -27,7 +27,7 @@ func set_match_controller(match_controller: MatchController) -> void:
 
 func show_result(reason: int, winning_team: int, my_team: int, is_pvp: bool, my_score: int, my_kills: int) -> void:
 	headline_label.text = headline(reason, winning_team, my_team, is_pvp)
-	kills_label.text = "Units killed %d" % my_kills
+	kills_label.text = "Units killed: %d" % my_kills
 	score_label.text = "Score %08d" % my_score   # 8 digits, like the score HUD
 	var map_info := _map_info()
 	var grade := ""
