@@ -408,6 +408,14 @@ func _any_ownerless_unit() -> Unit:
 			return unit
 	return null
 
+# One neutral Lizardkin. PvP tests need this: with two slots filled, every unit on the
+# test map has an owner, so _any_ownerless_unit() finds nothing.
+func _spawn_neutral() -> Unit:
+	var lizardkin := preload("res://src/units/lizardkin/Lizardkin.tscn")
+	var names: Array[String] = _game.get_node("MapSpawner").spawn_group(
+		{lizardkin: 1}, [Vector2(600, 600)] as Array[Vector2], GameManager.NEUTRAL_PLAYER_ID)
+	return _game.get_node(names[0])
+
 func test_score_condition_wiped_out_team_can_still_win():
 	await _start_pvp()
 	var controller := _controller()
@@ -453,7 +461,8 @@ func test_kill_target_ends_pvp_on_score():
 	controller.kill_target = 1
 	watch_signals(controller)
 	_set_score(_player_node(2).team, 900)
-	controller._on_unit_died(_any_ownerless_unit())
+	# Fixed 2026-12-26: in PvP every test-map unit has an owner, so spawn the neutral.
+	controller._on_unit_died(_spawn_neutral())
 	var params := _end_params(controller)
 	assert_eq(params[0], EndReason.KILL_TARGET_REACHED)
 	assert_eq(params[1], _player_node(2).team)

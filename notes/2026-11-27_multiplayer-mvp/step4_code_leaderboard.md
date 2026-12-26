@@ -138,7 +138,12 @@ func _load() -> void:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return
-	var parsed = JSON.parse_string(file.get_as_text())
+	# JSON.new().parse() reports a broken file through its return value. The static
+	# JSON.parse_string() also prints an engine error, which GUT counts as a failure.
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) != OK:
+		return
+	var parsed = json.data
 	if not parsed is Dictionary or not parsed.get("boards") is Dictionary:
 		return
 	# JSON numbers come back as floats; 1.0 == 1 is true.
