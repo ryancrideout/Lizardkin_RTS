@@ -23,3 +23,5 @@ const MODE_NAMES := {
 @export var score_attack: bool = false
 @export var neutral_kill_target: int = 0
 @export var grade_thresholds: Array[int] = []
+## Test and debug maps. Shown in the editor and in debug exports, hidden in release exports.
+@export var dev_only: bool = false

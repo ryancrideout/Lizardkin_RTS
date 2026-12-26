@@ -8,4 +8,5 @@ script = ExtResource("1_0m42j")
 display_name = "Stress Test Map"
 scene_path = "res://maps/StressTestMap/StressTestMap.tscn"
 thumbnail = ExtResource("2_36ac6")
+dev_only = true
 metadata/_custom_type_script = "uid://bfsxed7i4b4ic"
