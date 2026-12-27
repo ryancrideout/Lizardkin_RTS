@@ -22,6 +22,9 @@ func _ready():
 	_populate_resolution_options()
 	_populate_display_mode_options()
 	_update_resolution_control_availability()
+	if OS.has_feature("web"):
+		for node in [$ScreenResolutionLabel, screen_resolution_option_button, $DisplayModeLabel, display_mode_option_button]:
+			node.visible = false
 
 func _update_resolution_control_availability() -> void:
 	screen_resolution_option_button.disabled = (OptionsManager.display_mode != Window.MODE_WINDOWED)
@@ -39,6 +42,7 @@ func _on_ScrollRateSlider_drag_ended(value_changed: bool) -> void:
 		OptionsManager.scroll_rate = scroll_rate_slider.value
 
 func _on_DoneButton_pressed() -> void:
+	OptionsManager.save_options()
 	var present_scene = get_tree().current_scene
 	previous_scene.visible = true
 	if pause_menu != null:
