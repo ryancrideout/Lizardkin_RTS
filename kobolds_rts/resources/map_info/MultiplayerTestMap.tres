@@ -12,4 +12,5 @@ max_players = 2
 thumbnail = ExtResource("2_86o35")
 for_multiplayer = true
 supported_modes = Array[int]([1, 2, 0])
+dev_only = true
 metadata/_custom_type_script = "uid://bfsxed7i4b4ic"

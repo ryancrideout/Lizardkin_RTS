@@ -8,4 +8,5 @@ script = ExtResource("1_hp8o5")
 display_name = "Single Player Test Map"
 scene_path = "res://maps/SingleplayerTestMap/SingleplayerTestMap.tscn"
 thumbnail = ExtResource("2_cuygg")
+dev_only = true
 metadata/_custom_type_script = "uid://bfsxed7i4b4ic"

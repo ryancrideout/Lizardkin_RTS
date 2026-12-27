@@ -12,6 +12,7 @@ var threshold = 5
 var mouse_step = 5
 var keyboard_step = 10
 var viewport_size
+var _mouse_in_window := true
 
 var panning = false
 var is_paused = false
@@ -26,6 +27,8 @@ const RESERVED_UI_STRIP_HEIGHT = 126.0
 func _ready() -> void:
 	viewport_size = get_window().content_scale_size
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
+	get_window().mouse_exited.connect(func(): _mouse_in_window = false)
+	get_window().mouse_entered.connect(func(): _mouse_in_window = true)
 
 func set_camera_parameters():
 	_recalculate_view_limits()
@@ -76,6 +79,10 @@ func _handle_keyboard_movement() -> void:
 			position.y += keyboard_step * OptionsManager.scroll_rate
 
 func _handle_mouse_movement() -> void:
+	# The last mouse position stays put when the mouse leaves the window (or the browser
+	# canvas), often right at an edge. Don't keep scrolling toward it.
+	if not _mouse_in_window:
+		return
 	# Edge scrolling when the mouse gets close to the edge
 	var local_mouse_position = get_viewport().get_mouse_position()
 	if local_mouse_position.x < threshold:

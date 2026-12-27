@@ -20,7 +20,7 @@ func set_category(new_category: MapInfo.Category) -> void:
 
 func _populate_map_list() -> void:
 	# Any map one player can play, including ones that are also multiplayer (Bounty).
-	current_maps = MapRegistry.get_maps(category).filter(func(map): return map.min_players <= 1)
+	current_maps = MapRegistry.get_single_player_maps(category)
 	map_item_list.clear()
 	selected_map = null
 	map_preview.texture = null

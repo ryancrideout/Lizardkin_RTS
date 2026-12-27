@@ -4,6 +4,7 @@ extends Control
 @onready var restart_button = $MarginContainer/VBoxContainer/Restart
 @onready var save_game_button = $MarginContainer/VBoxContainer/SaveGame
 @onready var load_game_button = $MarginContainer/VBoxContainer/LoadGame
+@onready var exit_game_button = $MarginContainer/VBoxContainer/ExitGame
 var camera_position
 var zoom_level
 # True once the match has ended (Player._on_match_ended). The end screen owns the screen
@@ -25,6 +26,8 @@ func _ready():
 		save_game_button.visible = false
 	if not SaveLoadManager.has_save():
 		load_game_button.disabled = true
+	if OS.has_feature("web"):
+		exit_game_button.disabled = true
 
 func _on_resume_pressed() -> void:
 	_resume()

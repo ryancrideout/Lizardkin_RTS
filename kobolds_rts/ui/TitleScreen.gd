@@ -2,6 +2,10 @@ extends Control
 
 func _ready() -> void:
 	OptionsManager.load_options()
+	if OS.has_feature("web"):
+		# quit() can't close a browser tab.
+		$MarginContainer/VBoxContainer/Exit.disabled = true
+		$MarginContainer/VBoxContainer/MultiPlayer.disabled = true
 
 func _on_single_player_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/SinglePlayerMenu.tscn")
