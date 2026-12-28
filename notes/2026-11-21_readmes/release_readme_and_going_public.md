@@ -45,6 +45,8 @@ Making the repo public publishes every commit's email. Deleting files or changin
 
 I'd pick **1**. Nobody browsing a portfolio repo reads old PR pages. The repo URL changes, so update the itch.io page's GitHub link afterwards.
 
+**Dev decision (2026-12-28): option 3, keep the one repo.** The 93 PR pages are worth more to him than hiding the email, and he'd rather be upfront if anyone asks: he worked on it on his work laptop, using the Claude subscription he was told he could use for anything as long as it was under the work email. So skip the rewrite. Before flipping to public, it's still worth getting the "fine to publish" part in writing (see the note under Part 3). Since there's no rewrite, `notes/` can only leave the current files, not the history (1b).
+
 **If you go with option 1, it's also the one chance to take `notes/` out of history** (1b) in the same rewrite: add `--path notes --invert-paths` to a second `git filter-repo` run on the same fresh clone. Do this only if you decide in 1b that you want them gone from history too, not just from the current files.
 
 Make sure future commits use the personal identity: `git config --global user.email` and, in the working copy, `git config user.email` (a per-repo setting overrides the global one).
@@ -56,6 +58,8 @@ Two earlier opinions disagreed: `readmes.md` (11/21) said keep them, they show h
 **Recommended:**
 - **Move `notes/` out of the public repo.** Keep it locally or in a private repo (the private archive from 1a works). Add `notes/` to `.gitignore` if you keep it in the working folder.
 - **Replace it with 2-3 short design records in your own voice** under `docs/decisions/`, e.g. "Host-authoritative state sync, not lockstep", "Save/load: saving references to units that don't exist yet at load time", "Polled vision queries instead of always-on areas". Format: Context / Decision / Alternatives / Consequences, half a page each. These are the "Engineering notes" links in the README. They're optional for going public; the README stands without them.
+
+**Dev decision (2026-12-28): keep `notes/` in the public repo.** It's an honest record of how AI was used, and transparency is the guiding principle. The design records in his own voice move to interview prep (later). What follows from this: since reviewers will see `notes/`, the README should **explain** it instead of letting them discover it. See the "How this was built" section added to the Part 2 draft.
 
 ### 1c. Small cleanups
 
@@ -108,6 +112,13 @@ Windows, macOS and Linux downloads on the same page add online and LAN multiplay
   polled shape queries.
 <!-- When the design records exist, link them here: docs/decisions/... -->
 
+## How this was built
+
+I wrote and tested every line of game code myself. I used Claude (Anthropic's AI) as the code reviewer
+and design partner a solo project doesn't have: it diagnosed bugs, wrote up designs and drafted tests, and
+I decided what to build, typed the changes in by hand, and checked its work, which sometimes meant
+correcting it. Those write-ups are in [`notes/`](notes/), dated, as a record of how the project was made.
+
 ## Running it
 
 1. Install [Godot 4.6](https://godotengine.org/download/).
@@ -153,6 +164,7 @@ Notes on the draft:
 ## Part 3: Flipping it public
 
 1. Part 1 done (identity cleaned or decided, `notes/` decided, cleanups in), README pushed.
+   - **Since the history keeps the work account (1a decision):** permission to *use* the subscription isn't quite the same as permission to *publish* code written on a work laptop under a work account. Many employment agreements have an IP clause about work done with company equipment or accounts. A one-line written OK ("I'm making my personal game project's repo public; some commits are under my work account, is that fine?") in Slack or email settles it, and gives you a clean answer if it ever comes up in an interview.
 2. **Settings → General → Danger Zone → Change visibility → Public.**
 3. Check from a logged-out (incognito) window: README renders, badge is green, the itch.io link works, the file list looks tidy at the top.
 4. **Branch protection** is free on public repos: Settings → Branches → protect `main`, require the `test` status check.
