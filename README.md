@@ -7,7 +7,7 @@ Solo project, in active development.
 **▶ [Play it in your browser on itch.io](https://frudgey.itch.io/lizardkin-rts)** (single player).
 Windows, macOS and Linux downloads on the same page add online and LAN multiplayer.
 
-[Tests](https://github.com/ryancrideout/Lizardkin_RTS/actions/workflows/tests.yml/badge.svg)](https://github.com/ryancrideout/Lizardkin_RTS/actions/workflows/tests.yml)
+[[Tests](https://github.com/ryancrideout/Lizardkin_RTS/actions/workflows/tests.yml/badge.svg)](https://github.com/ryancrideout/Lizardkin_RTS/actions/workflows/tests.yml)
 
 ## What's in it (v0.7.0)
 
