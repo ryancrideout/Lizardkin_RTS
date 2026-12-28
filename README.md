@@ -4,6 +4,12 @@ The real-time strategy game that I'm making in Godot 4.6, with a combo system (t
 
 Solo project, in active development.
 
+<img width="1279" height="717" alt="Screenshot_5" src="https://github.com/user-attachments/assets/0cdd3435-1ff4-4d0b-8972-79d443eae5a4" />
+<img width="1279" height="717" alt="Screenshot_4" src="https://github.com/user-attachments/assets/9bab86a3-d0f5-4168-9b5e-a6850c64a205" />
+<img width="1274" height="717" alt="Screenshot_3" src="https://github.com/user-attachments/assets/5faa7206-8629-4142-89ef-0c8daa839270" />
+<img width="1273" height="716" alt="Screenshot_2" src="https://github.com/user-attachments/assets/cc7cc022-2960-4883-8c59-fbffa4f74640" />
+<img width="1269" height="715" alt="Screenshot_1" src="https://github.com/user-attachments/assets/d375f4cb-46e7-43f0-9e15-bc25688b57e7" />
+
 **▶ [Play it in your browser on itch.io](https://frudgey.itch.io/lizardkin-rts)** (single player).
 Windows, macOS and Linux downloads on the same page add online and LAN multiplayer.
 
